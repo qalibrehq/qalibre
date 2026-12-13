@@ -1,15 +1,19 @@
 # Qalibre
 
-Every call gets a receipt. Reply `/remember` to a call about a Robinhood Chain token, and Qalibre comes back to the same message with what the chain recorded, block number included.
+Every call gets a receipt. Paste a call about a Robinhood Chain token from X, and Qalibre checks it against the chain from the block the post went out, then prints what actually happened, block numbers included.
 
 ## How it works
 
-- **Index.** A rolling week of every Uniswap v4 pool on Robinhood Chain (about 15,000 a week), every Pons launch since the first one, and names for all of them. A cold start takes a few minutes.
-- **Any older token, on demand.** Put a contract address in the call and Qalibre searches the whole chain for that token's pools in seconds. It prices from the deepest pool paired with ETH, then USDG, so fake pools with no liquidity are ignored.
-- **Lock.** On `/remember`, Qalibre reads the call (plain rules first, an AI classifier only when the rules can't tell), and snapshots the token at the current block: supply, the creator's balance, the dead address, pool price and liquidity. The public RPC keeps no history, so everything the receipt needs is captured at lock time.
-- **Live alarms.** Every 20 seconds each open call is checked. If the dev wallet moves out 1% of supply or more, more than half the pool's liquidity is pulled, or the price halves, Qalibre says so in the thread right away. A target that is hit, a burn that happens or a "dev won't sell" that breaks is settled early.
-- **Come back.** Otherwise, when the call is due (24 hours by default, or "in 3 days", "by Friday"), it judges the claim from the two snapshots and replies to the original message. Every receipt has a page at `/r/<id>`.
-- **Copies.** If an earlier token uses the same ticker, the receipt links it. A ticker shared by several tokens is never guessed.
+- **Read the post.** Qalibre reads a public X post through X's oEmbed endpoint (the one websites use to embed posts), so no paid API is needed. The time comes from the post's ID: X IDs carry the millisecond they were created.
+- **Lock it in the past.** It finds the last block at or before that time, then rebuilds the token's state at that block. The public RPC keeps state for only the last few thousand blocks but keeps every log, so balances are today's minus every transfer since, and the price is the one the pool's last swap left behind. Rebuilt state matches the node's own answer exactly wherever both exist.
+- **Old calls settle at once.** When a call's window (24 hours by default, or "in 3 days", "by Friday") has already closed, Qalibre rebuilds the state at the closing block too and prints the verdict straight away. Newer calls are watched live.
+- **Watched live.** Every 20 seconds each open call is checked. A target that is hit, a burn that happens or a "dev won't sell" that breaks is settled early. In Telegram, a dev wallet moving out 1% of supply or more, more than half the pool's liquidity pulled, or the price halving is also posted in the thread as it happens.
+- **Reply on X.** Every receipt has a page at `/r/<id>` and a picture at `/r/<id>.png`. One button opens a reply under the original post, from the visitor's own account.
+- **Pages for everyone.** Every X handle (`/@handle`), token (`/t/<address>`) and creator wallet (`/c/<address>`) has a page with its full record.
+- **Index.** A rolling week of every Uniswap v4 pool on Robinhood Chain, every Pons launch, and names for all of them. Any older token is found on demand by its contract address. Prices come from the deepest pool paired with ETH, then USDG.
+- **Copies.** If an earlier token uses the same ticker, the receipt says so. A ticker shared by several tokens is never guessed: the visitor picks, deepest pool first.
+- **Every language.** Receipt pictures fetch just the characters they need from Google Fonts when a post is written in Chinese, Japanese, Korean, Thai, Arabic, Hebrew or Hindi.
+- **Telegram, optionally.** With a bot token set, replying `/remember` under a call in a Telegram group works too.
 
 Verdicts: `HELD UP`, `DIDN'T HOLD`, or `ON RECORD` when the claim can't be checked (for example "dev won't sell" when the creator held nothing).
 
@@ -17,26 +21,27 @@ Verdicts: `HELD UP`, `DIDN'T HOLD`, or `ON RECORD` when the claim can't be check
 
 ```
 npm install
-cp .env.example .env        # add TELEGRAM_BOT_TOKEN from @BotFather
-npm start                   # http://127.0.0.1:8787, bot, indexer and watcher in one process
+npm start                   # http://127.0.0.1:8787: site, indexer and watcher in one process
 npm test
 ```
 
-Without a bot token the pages, indexer and watcher still run.
+`TELEGRAM_BOT_TOKEN` in `.env` turns on the Telegram bot.
 
 ## Deploy
 
-One Node process with a SQLite file. In production set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` so the file is a replica of a Turso database and survives restarts, `BASE_URL` to the public site, and `PUBLIC_URL` on hosts that sleep when idle. `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on the AI classifier (Cloudflare Workers AI).
+One Node process with a SQLite file. In production set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` so the file is a replica of a Turso database and survives restarts, `BASE_URL` to the public site, and `PUBLIC_URL` on hosts that sleep when idle. `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on the AI classifier (Cloudflare Workers AI), which also reads calls written in other languages.
 
 ## Files
 
-- `src/index.js` web server, bot, loops
-- `src/engine.js` index, lock, live alarms, comebacks
-- `src/chain.js` JSON-RPC reads: pools, launches, names, balances, pool state
+- `src/index.js` web server, routes, loops, optional bot
+- `src/x.js` reading a public X post
+- `src/engine.js` index, calls from X and Telegram, live alarms, receipts
+- `src/chain.js` JSON-RPC reads, block by time, state rebuilt at past blocks
 - `src/alarms.js` when to speak up before the deadline
-- `src/claims.js` token, kind of promise, when to come back
+- `src/claims.js` token, kind of promise, when to check
 - `src/verdict.js` facts and verdicts from two snapshots
-- `src/pages.js` home, receipt page, The Roll
+- `src/pages.js` every page
+- `src/card.js` receipt pictures
 - `src/db.js` SQLite / Turso storage
 
 ## License

@@ -17,6 +17,38 @@ const C = { ink: '#16181C', teal: '#0E7C66', red: '#D8432B', cream: '#EDE6D9', p
 const TONE = { held: C.teal, broke: C.red, recorded: C.ink, watching: C.teal }
 const LEAD = { held: 'Held up.', broke: 'Didn’t hold.', recorded: 'On record.', watching: 'Watching.' }
 
+// Calls come in every language. When a post uses a script the bundled fonts don't cover, fetch just
+// those characters from Google Fonts (a text= subset is a few kilobytes), cache them, and add them as
+// fallback fonts for that one card.
+// The script is read from the characters themselves; satori's language guess is often 'unknown'.
+const scriptOf = (t) =>
+  /[\u3040-\u30ff]/.test(t) ? 'Noto Sans JP' : /[\uac00-\ud7af\u1100-\u11ff]/.test(t) ? 'Noto Sans KR'
+    : /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(t) ? 'Noto Sans SC' : /[\u0e00-\u0e7f]/.test(t) ? 'Noto Sans Thai'
+    : /[\u0600-\u06ff]/.test(t) ? 'Noto Sans Arabic' : /[\u0590-\u05ff]/.test(t) ? 'Noto Sans Hebrew' : /[\u0900-\u097f]/.test(t) ? 'Noto Sans Devanagari' : null
+const glyphCache = new Map()
+/** Fonts covering the characters of `text` that the bundled fonts lack, fetched as a small subset. */
+async function extraFonts(text) {
+  const chars = [...new Set([...text].filter((c) => c.codePointAt(0) > 0x24f && !/\p{Extended_Pictographic}/u.test(c)))].join('')
+  const family = scriptOf(chars)
+  if (!chars || !family) return []
+  const key = family + '|' + chars
+  if (!glyphCache.has(key)) {
+    glyphCache.set(key, (async () => {
+      try {
+        const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@500;800&text=${encodeURIComponent(chars)}`, { signal: AbortSignal.timeout(6000) }).then((r) => r.text())
+        const out = []
+        for (const m of css.matchAll(/font-weight: (\d+);\s*src: url\(([^)]+)\) format\('(?:truetype|opentype)'\)/g)) {
+          const r = await fetch(m[2], { signal: AbortSignal.timeout(6000) })
+          if (r.ok && /font|octet/.test(r.headers.get('content-type') || '')) out.push({ name: family, data: await r.arrayBuffer(), weight: Number(m[1]), style: 'normal' })
+        }
+        return out
+      } catch { return [] }
+    })())
+    if (glyphCache.size > 300) glyphCache.delete(glyphCache.keys().next().value)
+  }
+  return glyphCache.get(key)
+}
+
 // A tiny element builder: h('div', style, ...children). Satori wants display:flex on anything with several children.
 const h = (type, style = {}, ...children) => {
   const kids = children.flat().filter((c) => c !== null && c !== undefined && c !== false)
@@ -57,7 +89,7 @@ function slip(w, j, base) {
 export async function receiptCard(w, j, baseUrl) {
   const base = baseUrl.replace(/^https?:\/\//, '')
   const state = j ? j.verdict : 'watching'
-  const claim = clip(pretty(w), 120)
+  const claim = clip(pretty(w).split('\n')[0], 110)
   const eye = state === 'broke' ? C.ledr : C.led
   const tree = h('div', { width: 1200, height: 630, background: C.cream, position: 'relative', fontFamily: 'B', color: C.ink },
     slip(w, j, base),
@@ -77,6 +109,7 @@ export async function receiptCard(w, j, baseUrl) {
         'qalibre'),
     ),
   )
-  const svg = await satori(tree, { width: 1200, height: 630, fonts: FONTS })
+  const extra = await extraFonts(`${w.claim} ${w.caller} ${w.symbol}`)
+  const svg = await satori(tree, { width: 1200, height: 630, fonts: [...FONTS, ...extra] })
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng()
 }

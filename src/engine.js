@@ -1,5 +1,6 @@
 // The engine: indexes every pool and token, locks claims, fires live alarms, and comes back with receipts.
-import { pools, poolsOf, launches, labels, poolStates, snapshot, head, ETH, USDG } from './chain.js'
+import { pools, poolsOf, launches, labels, poolStates, snapshot, stateAt, blockAt, head, ETH, USDG } from './chain.js'
+import { readPost } from './x.js'
 import { tokenRef, kindOf, horizon, aiKind } from './claims.js'
 import { judge, VERDICT } from './verdict.js'
 import { check } from './alarms.js'
@@ -71,7 +72,7 @@ export function engine(db, cfg) {
     const rows = db.all('SELECT * FROM tokens WHERE symbol = ? COLLATE NOCASE ORDER BY first_block ASC LIMIT 6', ref.symbol)
     if (!rows.length) return { error: `No $${esc(ref.symbol)} launched this week or on Pons. Put its contract address in the call and I'll find it anywhere on Robinhood Chain.` }
     if (rows.length > 1)
-      return { error: `${rows.length === 6 ? 'Six or more' : rows.length} tokens use $${esc(ref.symbol)}. The first one is <code>${rows[0].address}</code>.\nPut the contract address in the call so I check the right one.` }
+      return { error: `${rows.length === 6 ? 'Six or more' : rows.length} tokens use $${esc(ref.symbol)}. The first one is <code>${rows[0].address}</code>.\nPut the contract address in the call so I check the right one.`, candidates: rows, symbol: ref.symbol }
     return complete(rows[0], rows[0].address)
   }
 
@@ -103,7 +104,7 @@ export function engine(db, cfg) {
     const states = await poolStates(candidates.map((p) => p.id))
     let pick = null
     states.forEach((s, i) => { if (!pick || BigInt(s.liq) > BigInt(pick.s.liq)) pick = { p: candidates[i], s } })
-    return { id: pick.p.id, tokenIs0: pick.p.c0 === token ? 1 : 0, quote: pick.p.c0 === token ? pick.p.c1 : pick.p.c0 }
+    return { id: pick.p.id, block: pick.p.block, tokenIs0: pick.p.c0 === token ? 1 : 0, quote: pick.p.c0 === token ? pick.p.c1 : pick.p.c0 }
   }
 
   async function remember(m) {
@@ -152,14 +153,77 @@ export function engine(db, cfg) {
     return send(m.chat.id, lines.join('\n'), msg, links(id, tok.address, tok.symbol))
   }
 
+  // ---- calls from X -----------------------------------------------------------
+  const MAX_AGE = 30 * 86400
+  const plain = (s) => s.replace(/<[^>]+>/g, '')
+
+  /** Reads an X post, locks the call at the block the post went out, and settles it at once if its time
+   *  has already passed. Returns { id } for the receipt, or { need: 'token', post, why } / { error }. */
+  async function fromX(link, tokenAddress) {
+    const post = await readPost(link)
+    if (post.error) return post
+    const existing = db.get('SELECT id FROM watches WHERE x_id = ?', post.id)
+    if (existing) return { id: existing.id }
+    const t = now()
+    if (post.time > t + 60) return { error: 'That post’s time is in the future, which X IDs don’t allow. Check the link.' }
+    if (t - post.time > MAX_AGE) return { error: 'Qalibre checks calls from the last 30 days. That post is older.' }
+    const ref = tokenAddress ? { address: tokenAddress } : tokenRef(post.text)
+    if (!ref) return { need: 'token', post, why: 'The post doesn’t name a token by $TICKER or contract address.' }
+    const tok = await resolveToken(ref)
+    if (tok.candidates) return { need: 'token', post, why: `More than one token is called $${tok.symbol}. Pick the one this call is about, or paste its contract address.`, choices: await byDepth(tok.candidates) }
+    if (tok.error) return { need: 'token', post, why: ref.symbol ? `Qalibre hasn’t indexed a $${ref.symbol}. It knows every Pons launch and every token from the last week.` : plain(tok.error) }
+
+    let k = kindOf(post.text)
+    if (k.kind === 'none') k = await aiKind(post.text)
+    const pool = await bestPool(tok.address)
+    const cur = await snapshot(tok.address, tok.creator, pool?.id)
+    const lockBlock = await blockAt(post.time)
+    const s0 = await stateAt(tok.address, tok.creator, pool?.id, pool?.block ?? 0, lockBlock, cur)
+    const due = post.time + horizon(post.text, post.time)
+    const copy = db.get('SELECT address, first_block FROM tokens WHERE symbol = ? COLLATE NOCASE AND first_block < ? ORDER BY first_block ASC LIMIT 1', tok.symbol, tok.first_block)
+    let r
+    try {
+      r = db.run(
+        `INSERT INTO watches (src, chat_id, x_id, x_name, caller, claim, kind, target, token, symbol, creator, pool, token_is0, quote, copy_of, copy_block, lock_block, lock_time, due, supply, dev0, dead0, sqrt0, liq0)
+         VALUES ('x','',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        post.id, post.name.slice(0, 60), '@' + post.handle, post.text.slice(0, 500), k.kind, k.target ?? null, tok.address, tok.symbol, tok.creator, pool?.id ?? null, pool?.tokenIs0 ?? null, pool?.quote ?? null,
+        copy?.address ?? null, copy?.first_block ?? null, lockBlock, post.time, due, s0.supply, s0.dev, s0.dead, s0.sqrt, s0.liq,
+      )
+    } catch {
+      // Two people pasted the same post at once: the first one wins.
+      const again = db.get('SELECT id FROM watches WHERE x_id = ?', post.id)
+      if (again) return { id: again.id }
+      throw new Error('could not save the call')
+    }
+    const id = Number(r.lastInsertRowid)
+    // The call's time is already up: settle it now, at the block its window closed.
+    if (due <= t) {
+      const w = db.get('SELECT * FROM watches WHERE id = ?', id)
+      const dueBlock = await blockAt(due)
+      await close(w, await stateAt(tok.address, tok.creator, pool?.id, pool?.block ?? 0, dueBlock, cur), null, due)
+    }
+    return { id }
+  }
+
+  /** Tokens sharing a ticker, deepest pool first, so the one people actually trade is usually on top. */
+  async function byDepth(rows) {
+    const pools = rows.flatMap((r) => db.all('SELECT id, c0, c1 FROM pools WHERE c0 = ? OR c1 = ? ORDER BY block DESC LIMIT 4', r.address, r.address).map((p) => ({ ...p, token: r.address })))
+    const states = await poolStates(pools.map((p) => p.id)).catch(() => [])
+    const depth = {}
+    states.forEach((st, i) => { const t = pools[i].token; if (BigInt(st.liq) > BigInt(depth[t] ?? 0)) depth[t] = st.liq })
+    return rows.map((r) => ({ address: r.address, symbol: r.symbol, name: r.name, first_block: r.first_block, liq: depth[r.address] ?? '0' }))
+      .sort((a, b) => (BigInt(b.liq) > BigInt(a.liq) ? 1 : BigInt(b.liq) < BigInt(a.liq) ? -1 : a.first_block - b.first_block))
+  }
+
   const links = (id, token, symbol) => buttons([[{ text: 'Open receipt', url: `${cfg.BASE_URL}/r/${id}` }, { text: `Every call on $${symbol}`, url: `${cfg.BASE_URL}/t/${token}` }]])
 
   // ---- alarms and comebacks ---------------------------------------------------
-  async function close(w, s, verdict) {
-    Object.assign(w, { dev1: s.dev, dead1: s.dead, sqrt1: s.sqrt, check_block: s.block, check_time: now() })
+  async function close(w, s, verdict, at = now()) {
+    Object.assign(w, { dev1: s.dev, dead1: s.dead, sqrt1: s.sqrt, check_block: s.block, check_time: at })
     const j = judge(w)
     if (verdict) j.verdict = verdict
     db.run("UPDATE watches SET status = 'done', verdict = ?, check_block = ?, check_time = ?, dev1 = ?, dead1 = ?, sqrt1 = ? WHERE id = ?", j.verdict, w.check_block, w.check_time, w.dev1, w.dead1, w.sqrt1, w.id)
+    if (!w.chat_id) return
     const text = receiptText(w, j, !!verdict)
     const png = await receiptCard(w, j, cfg.BASE_URL).catch((e) => console.log('card failed', e.message))
     const r = png && text.length <= 1024 ? await sendPhoto(w.chat_id, png, text, w.claim_msg, links(w.id, w.token, w.symbol)) : null
@@ -171,11 +235,17 @@ export function engine(db, cfg) {
     for (const w of rows) {
       try {
         const s = await snapshot(w.token, w.creator, w.pool)
-        if (w.due <= now()) { await close(w, s, null); continue }
+        if (w.due <= now()) {
+          // Checked late (a restart, a slow RPC): judge the state at the deadline, not now.
+          const late = now() - w.due > 120
+          const pb = late && w.pool ? db.get('SELECT block FROM pools WHERE id = ?', w.pool)?.block ?? 0 : 0
+          await close(w, late ? await stateAt(w.token, w.creator, w.pool, pb, await blockAt(w.due), s) : s, null, late ? w.due : now())
+          continue
+        }
         const r = check(w, s, JSON.parse(w.alarms || '{}'))
         db.run('UPDATE watches SET alarms = ? WHERE id = ?', JSON.stringify(r.state), w.id)
         if (r.resolve) { await close(w, s, r.resolve); continue }
-        for (const a of r.alarms)
+        if (w.chat_id) for (const a of r.alarms)
           await send(w.chat_id, `<b>Live alarm</b> on Receipt No. ${w.id}: ${esc(a.text)}.\nBlock ${fmt(s.block)} · ${cfg.BASE_URL}/r/${w.id}`, w.claim_msg)
       } catch (e) {
         console.log('watch failed', w.id, e.message)
@@ -220,7 +290,8 @@ export function engine(db, cfg) {
   /** A caller's page: every call they made, newest first. Callers are known by their public @username. */
   function callerData(name) {
     const handle = '@' + name.replace(/^@/, '')
-    const calls = db.all('SELECT * FROM watches WHERE caller = ? COLLATE NOCASE ORDER BY id DESC LIMIT 200', handle)
+    // Pages belong to X handles: a Telegram username is a different person's namespace.
+    const calls = db.all("SELECT * FROM watches WHERE caller = ? COLLATE NOCASE AND src = 'x' ORDER BY lock_time DESC LIMIT 200", handle)
     return calls.length ? { handle: calls[0].caller, calls } : null
   }
 
@@ -235,5 +306,5 @@ export function engine(db, cfg) {
     return { address: tokens[0].creator, tokens, count, calls, per, reused, source: tokens[0].creator_src }
   }
 
-  return { index, remember, watch, tokenData, callerData, creatorData }
+  return { index, remember, fromX, watch, tokenData, callerData, creatorData }
 }

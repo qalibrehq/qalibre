@@ -1,4 +1,5 @@
-// qalibre.app pages: the home hero, a receipt, The Roll. One stylesheet, no build step.
+// qalibre.app pages: paste a call from X, its receipt, The Roll, and a page for every caller, token and creator.
+// One stylesheet, no build step.
 import { judge, VERDICT } from './verdict.js'
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -18,7 +19,7 @@ export const span = (secs) => {
 }
 const addTo = (env) => `https://t.me/${esc(env.BOT_USERNAME)}?startgroup=true`
 /** A caller's name, linked to their page when it is a public @username. */
-export const who = (caller) => (/^@\w{3,}$/.test(caller || '') ? `<a class="ul" href="/${esc(caller)}">${esc(caller)}</a>` : esc(caller))
+export const who = (caller, src = 'x') => (src === 'x' && /^@\w{1,15}$/.test(caller || '') ? `<a class="ul" href="/${esc(caller)}">${esc(caller)}</a>` : esc(caller))
 const tagOf = (w) => [w.status === 'done' ? w.verdict : w.status, w.status === 'done' ? VERDICT[w.verdict] : w.status === 'failed' ? 'NOT CHECKED' : 'WATCHING']
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const ago = (t) => {
@@ -45,6 +46,22 @@ const CSS = `
 .who b{display:block;font-size:17px;font-weight:600;margin:28px 0 8px}
 .who p{font-size:15px;line-height:1.55;color:var(--mute)}
 @media (max-width:900px){.how ol{grid-template-columns:1fr}.who{grid-template-columns:1fr 1fr}.how{padding-top:60px}}
+/* paste a call */
+.paste{display:flex;gap:10px;margin-top:34px;max-width:580px;padding:7px;background:var(--paper);border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
+.paste input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 12px;border:0;background:transparent;color:var(--ink);outline:none}
+.paste button{font:inherit;font-weight:600;font-size:16px;border:0;border-radius:11px;padding:0 20px;background:var(--ink);color:#fff;cursor:pointer;white-space:nowrap}
+.paste button[disabled]{background:var(--teal);cursor:wait}
+.hero section{min-width:0}
+@media (max-width:600px){.paste{flex-direction:column;box-shadow:3px 3px 0 var(--ink)}.paste button{padding:14px 18px}.proof{gap:22px 30px}}
+.hint{font-size:14px;color:var(--mute);margin-top:14px}
+.post{background:var(--paper);border-radius:16px;padding:18px 20px;margin-top:22px;max-width:520px;box-shadow:0 0 0 1px rgba(22,24,28,.08),0 8px 24px rgba(60,45,25,.06)}
+.post .ph{font-size:15px}.post .ph span{color:var(--mute);margin-left:4px}
+.post p{font-size:17px!important;color:var(--ink)!important;margin-top:8px!important;white-space:pre-line;word-break:break-word}
+.post a{display:inline-block;font-size:12.5px;color:var(--mute);margin-top:12px}
+.pick{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.pick:hover{background:rgba(255,254,249,.6)}
+.tg{max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,80px) 90px;font-size:15px;color:var(--mute)}
+.tg a{color:var(--ink)}
 /* people */
 .kicker{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);margin-bottom:12px}
 .rec{font-size:19px;color:#544E44;margin-top:14px;max-width:640px;line-height:1.5}
@@ -166,7 +183,7 @@ h1 em{font-style:normal;color:var(--teal)}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.stage{min-height:780px;margin-top:20px}.links span{display:none}.blk{display:none}.rp{grid-template-columns:1fr}.pr{transform:scale(.8);transform-origin:top center}}
 `
 
-const shell = (env, title, body, desc = 'Qalibre remembers calls on Robinhood Chain and comes back with the receipt.', image = null) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
+const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks it against Robinhood Chain and prints the receipt, block numbers included.', image = null) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <link rel="icon" href="/brand/avatar.png">
@@ -176,9 +193,9 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 <style>${CSS}</style></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
 <div class="blk m"><i></i>printing at block <span id="head">…</span></div>
-<div class="links"><a href="/roll"><span>The Roll</span></a><a class="cta" href="${addTo(env)}">Add to Telegram</a></div></nav>
+<div class="links"><a href="/roll"><span>The Roll</span></a><a class="cta" href="/#check">Check a call</a></div></nav>
 ${body}
-<script>(async()=>{try{const r=await fetch('/api/head');const j=await r.json();document.getElementById('head').textContent=j.block.toLocaleString('en-US')}catch{}})()</script>
+<script>document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…'}));(async()=>{try{const r=await fetch('/api/head');const j=await r.json();document.getElementById('head').textContent=j.block.toLocaleString('en-US')}catch{}})()</script>
 </body></html>`
 
 const bars = Array.from({ length: 46 }, (_, i) => `<i style="width:${[1, 2, 1, 3, 1, 2, 2, 1][i % 8]}px;margin-right:${[2, 1, 3, 1, 2, 2, 1, 3][(i * 3) % 8]}px"></i>`).join('')
@@ -190,7 +207,7 @@ function slip(env, w, j) {
   <div class="hr"></div>
   <div class="kv"><span>CALLER</span><b>${esc(w.caller)}</b></div>
   <div class="kv"><span>TOKEN</span><b>$${esc(w.symbol)}</b></div>
-  <div class="claim">"${esc(clip(pretty(w), 140))}"</div>
+  <div class="claim">"${esc(clip(pretty(w).split('\n')[0], w.src === 'x' ? 70 : 140))}"</div>
   <div class="kv"><span>LOCKED</span><b>blk ${fmt(w.lock_block)}</b></div>
   ${j ? `<div class="mid">· · · ${span(w.check_time - w.lock_time)} LATER · · ·</div>${rows}` : `<div class="mid">· · · WATCHING · · ·</div><div class="kv"><span>comes back</span><b>${new Date(w.due * 1000).toUTCString().slice(5, 22)} UTC</b></div>`}
   ${w.copy_of ? `<div class="cp">COPY. An earlier $${esc(w.symbol)} launched first: ${short(w.copy_of)}.</div>` : ''}
@@ -205,13 +222,15 @@ const DEMO = {
 }
 const DEMO_J = { verdict: 'broke', facts: [['dev wallet', 'moved out 6.2% of supply', 'bad'], ['price since the call', '−41%', 'bad']] }
 
+const pasteForm = (value = '', token = '') => `<form class="paste" action="/x" method="post" id="check"><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button>Print the receipt</button></form>`
+
 export const home = (env) =>
   shell(env, 'Qalibre: every call gets a receipt', `<main class="hero">
   <section>
     <h1>Every call<br>gets a<br><em>receipt.</em></h1>
-    <p class="sub">Reply <b>/remember</b> to any call about a Robinhood Chain token. Qalibre locks it, watches the chain, and comes back to the same message with what the chain recorded, <b>block number included.</b></p>
-    <div class="try"><a class="chip m" href="https://t.me/${esc(env.BOT_USERNAME)}"><span>/remember</span> under any call</a><span class="or">on Telegram now, X next</span></div>
-    <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Paste a token address to see every call on it" autocomplete="off" spellcheck="false"><button>Look up</button></form>
+    <p class="sub">Paste any call from X. Qalibre finds the block it was posted at, follows Robinhood Chain from there, and prints what really happened, <b>block numbers included.</b></p>
+    ${pasteForm()}
+    <p class="hint">Old calls get their verdict on the spot. Newer ones are watched live until their time is up.</p>
     <div class="proof"><div><b class="m">On chain</b>every line links to a block</div><div><b class="m">Unbiased</b>no opinions, only records</div><div><b class="m">Copies caught</b>linked to the first token</div></div>
   </section>
   <section class="stage" aria-label="The Qalibre printer printing a receipt">
@@ -222,34 +241,53 @@ export const home = (env) =>
   </section>
 </main>
 <section class="how" id="start">
-  <h2>Start in ten seconds.</h2>
+  <h2>Three steps, no account.</h2>
   <ol>
-    <li><span class="n m">01</span><b>Add Qalibre to your group.</b><p>One tap and no settings. It stays quiet until someone asks for it.</p></li>
-    <li><span class="n m">02</span><b>Reply <code class="m">/remember</code> under a call.</b><p>Any Robinhood Chain token, by ticker or contract address. Say “by Friday” and it comes back Friday, otherwise in a day.</p></li>
-    <li><span class="n m">03</span><b>Get the receipt.</b><p>If the dev dumps or the pool is pulled, you hear it in the thread right away. Either way, the receipt lands under the original message.</p></li>
+    <li><span class="n m">01</span><b>Copy the link to a call.</b><p>Any post on X that names a Robinhood Chain token, by $TICKER or contract address.</p></li>
+    <li><span class="n m">02</span><b>Paste it here.</b><p>Qalibre locks the call at the block the post went out, so it doesn’t matter when you paste it.</p></li>
+    <li><span class="n m">03</span><b>Reply with the receipt.</b><p>One tap posts it under the original call, from your own account, where everyone who saw the call sees how it ended.</p></li>
   </ol>
-  <div class="go"><a class="cta big" href="${addTo(env)}">Add Qalibre to a group</a><a class="ghost" href="https://t.me/${esc(env.BOT_USERNAME)}">Or try it in a private chat</a></div>
+  <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Or look up a token by its address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
 </section>
 <section class="who">
-  <div><b>Traders</b><p>Paste any token and see every call made on it, and how each one ended.</p></div>
+  <div><b>Traders</b><p>Before you follow a call, see how that caller’s last ones ended. Every X handle has a page.</p></div>
   <div><b>Callers</b><p>Every call you get right is on your page with its block number. Proof travels.</p></div>
-  <div><b>Trackers</b><p>Spot something off about a token? One reply, and the whole group hears it the moment the dev wallet moves.</p></div>
+  <div><b>Trackers</b><p>Paste a call from last week and get the verdict in seconds, then reply with it where everyone can see.</p></div>
   <div><b>Projects</b><p>Make a promise in public, and let the chain stamp it when you keep it.</p></div>
-</section>`)
+</section>
+${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}`)
+
+/** When the post doesn't say which token it means: show the post, ask for the contract address. */
+export const needToken = (env, post, why, choices = []) =>
+  shell(env, 'Which token? · Qalibre', `<main class="page"><div class="rp"><div>
+  <div class="post"><div class="ph"><b>${esc(post.name)}</b><span class="m">@${esc(post.handle)}</span></div><p>${esc(post.text)}</p><a class="m" href="${esc(post.url)}" rel="noopener">${new Date(post.time * 1000).toUTCString().slice(5, 22)} UTC · view on X</a></div></div>
+  <div><h2>Which token?</h2><p>${esc(why)}${choices.length ? '' : ' Paste its contract address and Qalibre will find it anywhere on Robinhood Chain.'}</p>
+  ${choices.length ? `<div class="list" style="margin-top:22px">${choices.map((c) => `<form action="/x" method="post" style="margin:0"><input type="hidden" name="u" value="${esc(post.url)}"><input type="hidden" name="token" value="${esc(c.address)}"><button class="pick"><span><span class="sym">$${esc(clip(c.symbol || '?', 14))}</span><span class="m">${esc(short(c.address))}</span></span><span class="m">${BigInt(c.liq) > 0n ? 'trading' : 'no liquidity'} · first seen blk ${fmt(c.first_block)}</span></button></form>`).join('')}</div><p class="m" style="font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6">Listed: tokens Qalibre has indexed with this ticker (every Pons launch and every token from the last week). If the right one isn’t here, paste its address below.</p>` : ''}
+  <form class="paste" action="/x" method="post" style="margin-top:24px"><input type="hidden" name="u" value="${esc(post.url)}"><input class="m" name="token" placeholder="0x… contract address" pattern="\\s*0x[a-fA-F0-9]{40}\\s*" required autocomplete="off" spellcheck="false"><button>Print the receipt</button></form></div>
+</div></main>`)
+
+/** A post that couldn't be read or checked: say why, and let them try another. */
+export const pasteError = (env, why, value) =>
+  shell(env, 'Couldn’t check that · Qalibre', `<main class="page" style="max-width:720px"><div class="rolltitle" style="text-align:left"><h2>Couldn’t check that.</h2><p style="font-size:18px;margin-top:14px;color:#544E44">${esc(why)}</p></div>${pasteForm(value)}</main>`)
 
 export function receiptPage(env, w, j) {
   const title = `${j ? VERDICT[j.verdict] : 'Watching'}: "${clip(pretty(w), 60)}"`
-  const lead = j
-    ? { held: 'Held up.', broke: "Didn't hold.", recorded: 'On record.' }[j.verdict]
-    : 'Watching.'
+  const lead = j ? { held: 'Held up.', broke: 'Didn’t hold.', recorded: 'On record.' }[j.verdict] : 'Watching.'
+  const x = w.src === 'x'
+  const said = x ? 'posted this about' : 'said this about'
   const text = j
-    ? `${who(w.caller)} said this about $${esc(w.symbol)} at block ${fmt(w.lock_block)}. Qalibre came back at block ${fmt(w.check_block)} and printed what the chain recorded in between.`
-    : `${who(w.caller)} said this about $${esc(w.symbol)} at block ${fmt(w.lock_block)}. Qalibre comes back on ${new Date(w.due * 1000).toUTCString().slice(0, 22)} UTC with the receipt.`
+    ? `${who(w.caller, w.src)} ${said} $${esc(w.symbol)} at block ${fmt(w.lock_block)}. Qalibre checked it at block ${fmt(w.check_block)} and printed what the chain recorded in between.`
+    : `${who(w.caller, w.src)} ${said} $${esc(w.symbol)} at block ${fmt(w.lock_block)}. Qalibre is watching it live and prints the receipt on ${new Date(w.due * 1000).toUTCString().slice(0, 22)} UTC, sooner if the chain answers first.`
+  const url = `${env.BASE_URL}/r/${w.id}`
+  const replyText = j ? `${lead} Checked against Robinhood Chain at block ${fmt(w.check_block)}.` : `Locked at block ${fmt(w.lock_block)}. Qalibre is watching this call.`
+  const reply = `https://x.com/intent/post?in_reply_to=${esc(w.x_id)}&text=${encodeURIComponent(replyText)}&url=${encodeURIComponent(url)}`
+  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${lead} ${w.caller} on $${w.symbol}`)}&url=${encodeURIComponent(url)}`
+  const post = x ? `<div class="post"><div class="ph"><b>${esc(w.x_name || w.caller)}</b><span class="m">${esc(w.caller)}</span></div><p>${esc(w.claim)}</p><a class="m" href="https://x.com/${esc(w.caller.slice(1))}/status/${esc(w.x_id)}" rel="noopener">${new Date(w.lock_time * 1000).toUTCString().slice(5, 22)} UTC · view on X</a></div>` : ''
   return shell(env, `${title} · Qalibre`, `<main class="page"><div class="rp">
   <div>${slip(env, w, j)}</div>
-  <div><h2 class="${j?.verdict || ''}">${lead}</h2><p>${text}</p>
-    <p class="m" style="font-size:13px">Token <a class="ul" href="/t/${esc(w.token)}">${esc(w.token)}</a><br>Creator ${w.creator ? `<a class="ul" href="/c/${esc(w.creator)}">${esc(w.creator)}</a>` : 'unknown'}</p>
-    <div class="actions"><a class="cta" href="https://x.com/intent/post?text=${encodeURIComponent(`${lead} ${env.BASE_URL}/r/${w.id}`)}">Share receipt</a><a class="ghost" href="/t/${esc(w.token)}">All calls on $${esc(w.symbol)}</a></div></div>
+  <div><h2 class="${j?.verdict || ''}">${lead}</h2><p>${text}</p>${post}
+    <div class="actions">${x ? `<a class="cta" href="${reply}" rel="noopener">Reply on X with this receipt</a><a class="ghost" href="${share}" rel="noopener">Share</a>` : `<a class="cta" href="${share}" rel="noopener">Share receipt</a>`}<a class="ghost" href="/t/${esc(w.token)}">All calls on $${esc(w.symbol)}</a></div>
+    <p class="m" style="font-size:13px;margin-top:26px">Token <a class="ul" href="/t/${esc(w.token)}">${esc(w.token)}</a><br>Creator ${w.creator ? `<a class="ul" href="/c/${esc(w.creator)}">${esc(w.creator)}</a>` : 'unknown'}</p></div>
 </div></main>`, text.replace(/<[^>]+>/g, ''), `${env.BASE_URL}/r/${w.id}.png`)
 }
 
@@ -262,7 +300,7 @@ export function roll(env, rows) {
     <div class="v"><span>${esc(w.caller)} · $${esc(w.symbol)}</span><span class="tag ${state}">${label}</span></div></a>`
   }).join('')
   return shell(env, 'The Roll · Qalibre', `<main class="page"><div class="rolltitle"><h2>The Roll</h2><p>Every call Qalibre is watching, and every receipt it printed.</p></div>
-  <div class="roll">${items || '<div class="empty">Nothing on the roll yet. Reply /remember to a call in Telegram and it prints here.</div>'}</div></main>`)
+  <div class="roll">${items || '<div class="empty">Nothing on the roll yet. <a class="ul" href="/#check">Paste a call from X</a> and it prints here.</div>'}</div></main>`)
 }
 
 export const notFound = (env, why) => shell(env, 'Not found · Qalibre', `<main class="page"><div class="rolltitle"><h2>Nothing here.</h2><p>${why ? esc(why.replace(/<[^>]+>/g, '')) + ' ' : ''}<a class="ul" href="/roll">See The Roll</a></p></div></main>`)
@@ -292,7 +330,7 @@ export function tokenPage(env, t, d) {
   <h2>$${esc(t.symbol)}</h2><div class="nm">${esc(t.name || '')}</div>
   <div class="ad m">${esc(t.address)} · first seen at block ${fmt(t.first_block)} · creator ${t.creator ? `<a class="ul" href="/c/${esc(t.creator)}">${esc(creator)}</a>` : 'unknown'}</div>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
-  <div class="sec"><h3>What was said, and what happened</h3><div class="list">${calls || `<div class="r"><span>No calls on $${esc(t.symbol)} yet. Reply /remember under one and it lands here.</span></div>`}</div></div>
+  <div class="sec"><h3>What was said, and what happened</h3><div class="list">${calls || `<div class="r"><span>No calls on $${esc(t.symbol)} yet. <a class="ul" href="/#check">Paste one from X</a> and it lands here.</span></div>`}</div></div>
   ${d.copyCount > 1 ? `<div class="sec"><h3>Every $${esc(t.symbol)} seen, oldest first</h3><div class="list">${copies}</div>${d.copyCount > d.copies.length ? `<p class="m" style="margin-top:10px;font-size:13px;color:var(--mute)">Showing the first ${d.copies.length} of ${fmt(d.copyCount)} Qalibre has indexed.</p>` : ''}</div>` : ''}
   ${d.siblings.length ? `<div class="sec"><h3>Other tokens from this creator</h3><div class="list">${made}</div></div>` : ''}
   <p class="m" style="font-size:12.5px;color:var(--mute);line-height:1.7">Qalibre sees every Pons launch, every token that started trading on Uniswap v4 in the last week, and any token someone looks up. Counts and “earliest seen” cover those.</p>
@@ -321,12 +359,12 @@ export function callerPage(env, d) {
   const facts = [['Calls', fmt(d.calls.length), ''], ['Held up', fmt(n.held), n.held ? 'good' : ''], ['Didn\u2019t hold', fmt(n.broke), n.broke ? 'bad' : ''], ['Watching now', fmt(n.open), '']]
   const desc = `${d.handle} on Qalibre: ${d.calls.length} calls on Robinhood Chain, ${n.held} held up, ${n.broke} didn\u2019t.`
   return shell(env, `${d.handle} \u00b7 Qalibre`, `<main class="tk">
-  <div class="kicker m">Caller</div><h2>${esc(d.handle)}</h2>
+  <div class="kicker m">Caller on X</div><h2>${esc(d.handle)}</h2><div class="ad m"><a class="ul" href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">x.com/${esc(d.handle.slice(1))}</a></div>
   <p class="rec">${record} Every call below links to its receipt and the blocks it was checked at.</p>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>
   <div class="sec"><h3>Tokens called</h3><div class="list">${tokens.map((w) => `<a href="/t/${esc(w.token)}"><span><span class="sym">$${esc(w.symbol)}</span><span class="m">${esc(short(w.token))}</span></span><span class="m">${((n) => `${n} call${n === 1 ? '' : 's'}`)(d.calls.filter((c) => c.token === w.token).length)}</span></a>`).join('')}</div></div>
-  <p class="m" style="font-size:12.5px;color:var(--mute);line-height:1.7">A call counts here when someone replies /remember to it. \u201cOn record\u201d calls, where the chain can\u2019t settle the claim, are listed but not counted as held or broken.</p>
+  <p class="m" style="font-size:12.5px;color:var(--mute);line-height:1.7">A call counts here when someone pastes it into Qalibre. Calls are locked at the block the post went out. \u201cOn record\u201d calls, where the chain can\u2019t settle the claim, are listed but not counted as held or broken.</p>
 </main>`, desc)
 }
 

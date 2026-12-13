@@ -1,4 +1,5 @@
-// Qalibre server: pages, the Telegram bot, the indexer and the live watcher in one process.
+// Qalibre server: the site where calls from X are pasted and checked, the indexer, the live watcher,
+// and the optional Telegram bot, in one process.
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { open } from './db.js'
@@ -6,7 +7,7 @@ import { engine } from './engine.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError } from './pages.js'
 import { receiptCard } from './card.js'
 
 const cfg = {
@@ -18,6 +19,20 @@ const eng = engine(db, cfg)
 
 // ---- web ----------------------------------------------------------------------
 let cachedHead = { at: 0, block: 0 }
+
+// Each check reads the chain for a few seconds, so one visitor gets 20 new checks an hour.
+const quota = new Map()
+const allowed = (ip) => {
+  const t = Date.now(), list = (quota.get(ip) || []).filter((x) => t - x < 3_600_000)
+  if (list.length >= 20) return false
+  list.push(t); quota.set(ip, list)
+  return true
+}
+const form = (req) => new Promise((resolve) => {
+  let b = ''
+  req.on('data', (c) => { b += c; if (b.length > 4096) req.destroy() })
+  req.on('end', () => resolve(new URLSearchParams(b)))
+})
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
@@ -35,6 +50,19 @@ const server = createServer(async (req, res) => {
       return res.end(readFileSync(new URL(`../assets/brand/${brand[1]}.png`, import.meta.url)))
     }
     if (p === '/') return html(home(cfg))
+    // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
+    if (p === '/x') {
+      const q = req.method === 'POST' ? await form(req) : url.searchParams
+      const link = (q.get('u') || '').trim()
+      const token = (q.get('token') || '').match(/0x[a-fA-F0-9]{40}/)?.[0]
+      if (!link) { res.writeHead(302, { location: '/#check' }); return res.end() }
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+      if (!allowed(ip)) return html(pasteError(cfg, 'That’s 20 checks in an hour from here. Try again a little later.', link), 429)
+      const r = await eng.fromX(link, token).catch((e) => { console.log('x check failed', e.message); return { error: 'The chain didn’t answer in time. Try again in a minute.' } })
+      if (r.id) { res.writeHead(303, { location: `/r/${r.id}` }); return res.end() }
+      if (r.need) return html(needToken(cfg, r.post, r.why, r.choices))
+      return html(pasteError(cfg, r.error, link), 400)
+    }
     if (p === '/roll') return html(roll(cfg, db.all('SELECT * FROM watches ORDER BY id DESC LIMIT 60')))
     const png = p.match(/^\/r\/(\d+)\.png$/)
     if (png) {

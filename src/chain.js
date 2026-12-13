@@ -147,3 +147,84 @@ export async function snapshot(token, creator, pool) {
     liq: res[5] ? (BigInt(res[5]) & ((1n << 128n) - 1n)).toString() : '0',
   }
 }
+
+// ---- the past -----------------------------------------------------------------
+// The public node keeps state for only the last few thousand blocks, but it keeps every log forever.
+// So the state at an older block is rebuilt from logs: balances are today's minus every transfer since,
+// and the price is the one the pool's last swap left behind.
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+const SWAP = keccak256(toHex('Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)'))
+const ZERO = '0x0000000000000000000000000000000000000000'
+const topic = (a) => '0x' + a.toLowerCase().slice(2).padStart(64, '0')
+const word = (data, i) => BigInt('0x' + data.slice(2 + 64 * i, 66 + 64 * i))
+
+/** The last block at or before a unix time. Narrows in batched rounds of 16 blocks, so a search
+ *  across the whole chain takes a handful of requests rather than thirty in a row. */
+export async function blockAt(ts) {
+  const stamps = async (ns) => (await rpc(ns.map((n) => ['eth_getBlockByNumber', [toHex(n), false]]))).map((b) => Number(BigInt(b.timestamp)))
+  let hi = await head()
+  const [tHi, tBack] = await stamps([hi, hi - 100_000])
+  if (ts >= tHi) return hi
+  let lo = 0
+  // Start from a guess based on the recent block rate, then bracket it.
+  const guess = Math.max(0, Math.floor(hi - (tHi - ts) * (100_000 / Math.max(1, tHi - tBack))))
+  const pads = [2_000, 50_000, 1_000_000]
+  const edges = await stamps(pads.flatMap((pad) => [Math.max(0, guess - pad), Math.min(hi, guess + pad)]))
+  const k = pads.findIndex((_, i) => edges[2 * i] <= ts && edges[2 * i + 1] > ts)
+  if (k >= 0) [lo, hi] = [Math.max(0, guess - pads[k]), Math.min(hi, guess + pads[k])]
+  while (hi - lo > 1) {
+    const step = Math.max(1, Math.ceil((hi - lo) / 16))
+    const points = []
+    for (let n = lo + step; n < hi; n += step) points.push(n)
+    if (!points.length) break
+    const t = await stamps(points)
+    let nlo = lo, nhi = hi
+    points.forEach((n, i) => { if (t[i] <= ts) nlo = n; else if (n < nhi) nhi = n })
+    for (let i = 0; i < points.length; i++) if (t[i] > ts) { nhi = points[i]; break }
+    ;[lo, hi] = [nlo, nhi]
+  }
+  return lo
+}
+
+const sum = (list) => list.reduce((s, l) => s + BigInt(l.data === '0x' ? 0 : l.data), 0n)
+
+/** Price and liquidity a pool had at a block: what its last swap at or before the block left behind. */
+async function poolAt(pool, poolBlock, block) {
+  for (let size = 20_000, to = block; to >= poolBlock; size *= 4) {
+    const from = Math.max(poolBlock, to - size + 1)
+    const found = await logs({ address: POOL_MANAGER, topics: [SWAP, pool] }, from, to)
+    if (found.length) {
+      const l = found[found.length - 1]
+      return { sqrt: (word(l.data, 2) & ((1n << 160n) - 1n)).toString(), liq: (word(l.data, 3) & ((1n << 128n) - 1n)).toString() }
+    }
+    to = from - 1
+  }
+  if (block < poolBlock) return { sqrt: '0', liq: '0' }
+  // No swap yet: the price the pool opened at.
+  const [init] = await logs({ address: POOL_MANAGER, topics: [INITIALIZE, pool] }, poolBlock, poolBlock)
+  return { sqrt: init ? (word(init.data, 3) & ((1n << 160n) - 1n)).toString() : '0', liq: '0' }
+}
+
+/** The same fields as snapshot(), as they stood at an earlier block. `now` is a fresh snapshot. */
+export async function stateAt(token, creator, pool, poolBlock, block, now) {
+  if (block >= now.block - 64) return now
+  const from = block + 1, to = now.block
+  const flow = (fromAddr, toAddr) => logs({ address: token, topics: [TRANSFER, fromAddr ? topic(fromAddr) : null, toAddr ? topic(toAddr) : null] }, from, to).then(sum)
+  const [devOut, devIn, deadIn, deadOut, minted, burned, p] = await Promise.all([
+    creator ? flow(creator, null) : 0n,
+    creator ? flow(null, creator) : 0n,
+    flow(null, DEAD),
+    flow(DEAD, null),
+    flow(ZERO, null),
+    flow(null, ZERO),
+    pool ? poolAt(pool, poolBlock, block) : { sqrt: '0', liq: '0' },
+  ])
+  return {
+    block,
+    supply: (BigInt(now.supply) - minted + burned).toString(),
+    dev: creator ? (BigInt(now.dev) + devOut - devIn).toString() : '0',
+    dead: (BigInt(now.dead) - deadIn + deadOut).toString(),
+    sqrt: p.sqrt,
+    liq: p.liq,
+  }
+}

@@ -71,11 +71,18 @@ export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
   if (url) db.sync()
   db.exec(SCHEMA)
   // Additive migrations for databases created by earlier versions.
-  for (const sql of ['ALTER TABLE watches ADD COLUMN caller_id TEXT']) {
+  for (const sql of [
+    'ALTER TABLE watches ADD COLUMN caller_id TEXT',
+    // Calls read from X: the post, its author's display name and when it went out. src is 'x' or 'tg'.
+    "ALTER TABLE watches ADD COLUMN src TEXT NOT NULL DEFAULT 'tg'",
+    'ALTER TABLE watches ADD COLUMN x_id TEXT',
+    'ALTER TABLE watches ADD COLUMN x_name TEXT',
+  ]) {
     try { db.exec(sql) } catch {}
   }
   db.exec('CREATE INDEX IF NOT EXISTS watches_caller ON watches (caller COLLATE NOCASE)')
   db.exec('CREATE INDEX IF NOT EXISTS watches_token ON watches (token)')
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS watches_x ON watches (x_id) WHERE x_id IS NOT NULL')
   db.exec('CREATE INDEX IF NOT EXISTS tokens_creator ON tokens (creator)')
   const clean = (row) => {
     if (row && '_metadata' in row) delete row._metadata
