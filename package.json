@@ -1,0 +1,21 @@
+{
+  "name": "qalibre",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Every call gets a receipt: a Telegram bot that watches claims about Robinhood Chain tokens and comes back with what the chain recorded.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "libsql": "^0.5.29",
+    "satori": "^0.65.0",
+    "viem": "^2.21.0"
+  }
+}
