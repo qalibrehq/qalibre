@@ -62,11 +62,11 @@ a{color:inherit;text-decoration:none}
 h1{font-size:clamp(56px,7.4vw,112px);line-height:.95;letter-spacing:-.05em;font-weight:600;margin-top:30px}
 h1 em{font-style:normal;background:linear-gradient(100deg,#0B6E5A 10%,#17B48C 55%,#0E7C66 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{max-width:520px;font-size:20px;line-height:1.55;color:var(--ink2);margin-top:28px}
-.paste{display:flex;gap:8px;margin-top:38px;max-width:580px;padding:7px;background:var(--paper);border-radius:999px;box-shadow:var(--sh2);transition:box-shadow .25s}
+.paste{display:flex;gap:8px;margin-top:38px;max-width:580px;padding:6px;background:var(--paper);border-radius:14px;box-shadow:0 1px 2px rgba(17,18,20,.06),0 0 0 1px rgba(17,18,20,.06);transition:box-shadow .25s}
 .paste:focus-within{box-shadow:0 0 0 4px rgba(14,124,102,.16),var(--sh2)}
 .paste input{flex:1;min-width:0;font:inherit;font-size:16px;padding:13px 18px;border:0;background:transparent;color:var(--ink);outline:none}
 .paste input::placeholder{color:#9A9EA5}
-.paste button{font:inherit;font-weight:500;font-size:15px;border:0;border-radius:999px;padding:0 24px;background:var(--ink);color:#fff;cursor:pointer;white-space:nowrap;transition:transform .2s,background .2s}
+.paste button{font:inherit;font-weight:500;font-size:15px;border:0;border-radius:10px;padding:0 24px;background:var(--ink);color:#fff;cursor:pointer;white-space:nowrap;transition:transform .2s,background .2s}
 .paste button:hover{background:#20252C}.paste button:active{transform:scale(.98)}
 .paste button[disabled]{background:var(--teal);cursor:wait}
 .assure{list-style:none;padding:0 0 0 12px;display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;font-size:14px;color:var(--ink2)}
@@ -261,7 +261,7 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 const SITE_JS = `
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the paste: a printing screen with honest steps while the server reads the chain */
-document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…';
+document.querySelectorAll('form.paste,form.line').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…';
   const o=document.getElementById('printing');if(!o)return;o.hidden=false;const li=[...o.querySelectorAll('li')];let i=0;li[0].className='on';
   const t=setInterval(()=>{if(i<li.length-1){li[i].className='done';li[++i].className='on'}else clearInterval(t)},1700)}));
 /* the block counter: polls the chain and ticks between polls at the measured rate */
@@ -497,6 +497,57 @@ const STORY_CSS = `
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 `
 
+/** The classic layer: serif headlines, ink on paper, no decoration. Loaded last, so it wins. */
+const CLASSIC = `
+:root{--bg:#F5F3EE;--ink:#111214;--ink2:#4A4D52;--mute:#8A8C90}
+body{background:var(--bg)}
+h1,h2,.rp h2,.tk h2,.rolltitle h2,.ac h1,.hi h1,.ph1 h1,.end h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.015em}
+h1 em,.hl h1 em{font-style:italic;background:none;-webkit-text-fill-color:currentColor;color:inherit}
+.kicker{color:var(--mute);font-size:14px;font-weight:500}
+.nav{padding:26px clamp(20px,5vw,56px)}
+.nav.stuck{background:rgba(245,243,238,.9)}
+.brand{font-size:19px;letter-spacing:-.02em}
+.links{gap:30px;font-size:15px}
+.links a.on:before{display:none}.links a.on{color:var(--ink)}
+.me{width:30px;height:30px}
+/* home */
+.hw{max-width:1240px;margin:0 auto;padding:90px clamp(20px,5vw,56px) 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:72px;align-items:center}
+.hl h1{font-size:clamp(64px,8.6vw,136px);line-height:.94;margin:0;animation:fadeup 1.1s cubic-bezier(.16,1,.3,1) both}
+.hs{font-size:20px;line-height:1.6;color:var(--ink2);max-width:540px;margin-top:34px;animation:fadeup 1.1s cubic-bezier(.16,1,.3,1) .1s both}
+.line{display:flex;align-items:center;gap:16px;max-width:560px;margin-top:44px;padding:0 0 14px;box-shadow:inset 0 -1.5px 0 var(--ink);animation:fadeup 1.1s cubic-bezier(.16,1,.3,1) .18s both}
+.line input{flex:1;min-width:0;font:inherit;font-size:18px;border:0;background:transparent;color:var(--ink);outline:none;padding:6px 0}
+.line input::placeholder{color:#A3A5A9}
+.line button{font:inherit;font-size:16px;font-weight:500;border:0;background:var(--ink);color:#fff;border-radius:10px;padding:11px 20px;cursor:pointer;transition:background .2s}
+.line button:hover{background:#2A2C30}.line button[disabled]{background:var(--teal)}
+.hn{font-size:14px;color:var(--mute);margin-top:16px}
+.obj{margin:0;display:flex;justify-content:center;animation:fadeup 1.3s cubic-bezier(.16,1,.3,1) .25s both}
+.obj .slip{width:330px;transform:rotate(2deg);box-shadow:none;filter:drop-shadow(0 30px 40px rgba(30,25,15,.16)) drop-shadow(0 2px 3px rgba(30,25,15,.08))}
+.three{max-width:1240px;margin:0 auto;padding:110px clamp(20px,5vw,56px) 0;display:grid;grid-template-columns:repeat(3,1fr);gap:56px}
+.three p{font-size:17px;line-height:1.6;color:var(--ink2)}.three b{display:block;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;color:var(--ink);letter-spacing:-.01em;margin-bottom:8px;line-height:1.1}
+.ledger{max-width:1240px;margin:0 auto;padding:130px clamp(20px,5vw,56px) 0}
+.lh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:26px}
+.lh h2{font-size:clamp(40px,4.6vw,60px)}.lh a{font-size:15px;color:var(--ink2)}.lh a:hover{color:var(--ink)}
+.lr{display:grid;grid-template-columns:110px minmax(0,1fr) 220px 50px;gap:24px;align-items:baseline;padding:20px 0;transition:opacity .2s}
+.lr+.lr{margin-top:2px}
+.ledger:hover .lr{opacity:.45}.ledger .lr:hover{opacity:1}
+.vd{font-size:14px;font-weight:600}.vd.held{color:var(--teal)}.vd.broke{color:var(--red)}.vd.watching,.vd.recorded,.vd.failed{color:var(--mute)}
+.q{font-family:'Instrument Serif',Georgia,serif;font-size:24px;line-height:1.25;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.by{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag{font-size:14px;color:var(--mute);text-align:right}
+/* quieter everywhere else */
+.steps div,.rules div,.faq details{background:none;box-shadow:none;padding:0}
+.steps{gap:56px}.ic{display:none}.steps b{margin-top:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;letter-spacing:-.01em}
+.rules{gap:44px 56px}.rules b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:28px}
+.faq{gap:28px}.faq summary{font-size:19px}
+.ph1{text-align:left;max-width:1240px;padding-left:clamp(20px,5vw,56px);padding-right:clamp(20px,5vw,56px)}.ph1 .lead{margin-left:0}
+.ph1 h1{font-size:clamp(56px,7vw,110px)}
+.end{text-align:left;max-width:1240px;margin:0 auto;padding-left:clamp(20px,5vw,56px);padding-right:clamp(20px,5vw,56px)}.end .wrap{padding:0;max-width:none}.end .lead{margin-left:0}.end .paste{margin-left:0}
+.spot:after{display:none}[data-mag]{transform:none!important}
+.foot{margin-top:160px}
+@media (max-width:960px){.hw{grid-template-columns:1fr;gap:56px;padding-top:40px}.obj .slip{width:300px}.three{grid-template-columns:1fr;gap:34px;padding-top:80px}
+ .lr{grid-template-columns:1fr auto;gap:4px 16px}.lr .q{grid-column:1/-1;white-space:normal}.lr .by{grid-column:1}.lr .ag{grid-row:1;grid-column:2}.ledger{padding-top:90px}}
+@media (prefers-reduced-motion:reduce){.hl h1,.hs,.line,.obj{animation:none}}
+`
+
 /** A follow button: browser notifications for a receipt, a caller or a token. */
 const fkey = (kind, ref) => `${kind}:${kind === 'caller' ? String(ref).toLowerCase().replace(/^@?/, '@') : String(ref).toLowerCase()}`
 /** A follow button. Follows live on the account; signed out, it leads to sign-in. */
@@ -511,19 +562,19 @@ const hue = (u) => (u.wallet ? parseInt(u.wallet.slice(2, 8), 16) % 360 : 165)
 const avatarStyle = (u) => `background:linear-gradient(135deg,hsl(${hue(u)} 75% 68%),hsl(${(hue(u) + 50) % 360} 60% 38%))`
 
 const NAV = [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works'], ['/faq', 'Questions']]
-const navFor = (env) => (env.user ? [['/home', 'Your feed'], ...NAV.slice(0, 2), ['/faq', 'Questions']] : NAV)
+const navFor = (env) => (env.user ? [['/home', 'Your feed'], ['/roll', 'Receipts'], ['/callers', 'Callers']] : [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works']])
 const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks it against Robinhood Chain and tells you whether it held up.', image = null, here = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <link rel="icon" href="/brand/icon-192.png"><link rel="apple-touch-icon" href="/brand/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#F6F4EF">
 ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>${CSS}${MOTION}${STORY_CSS}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>${CSS}${MOTION}${STORY_CSS}${CLASSIC}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
-<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : `<a href="/signin"${here === '/signin' ? ' class="on"' : ''}>Sign in</a>`}<a class="cta" href="${env.user ? '/#check' : '/signin'}" data-mag>${env.user ? 'Check a call' : 'Get started'}</a></div>
+<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : `<a href="/signin"${here === '/signin' ? ' class="on"' : ''}>Sign in</a>`}</div>
 <button class="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
-<div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/how">How it works</a>${env.user ? `<a href="/settings">Your account</a>` : `<a href="/signin">Sign in</a>`}<a class="cta" href="${env.user ? '/#check' : '/signin'}">${env.user ? 'Check a call' : 'Get started, it’s free'}</a></div></nav>
+<div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/faq">Questions</a>${env.user ? '<a href="/settings">Your account</a>' : '<a href="/signin">Sign in</a>'}</div></nav>
 ${body}
 <footer class="foot"><div class="wrap"><div class="fi">
   <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens, read straight from the chain and never edited afterwards.</p></div>
@@ -594,45 +645,26 @@ const FAQ = [
   ['How do notifications work?', 'Sign in, follow a caller or a token, and turn notifications on once. Your browser then tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
 ]
 
-const tkt = (w, i) => {
-  const [state, label] = tagOf(w)
-  return `<a class="tw" href="${w.example ? '/#check' : `/r/${w.id}`}" style="--r:${[-2, 1.6, -1.2, 2.2, -1.6, 1.1][i % 6]}deg"><div class="tkt"><div class="h"><span class="tag ${state}">${label}</span><span>${w.example ? 'example' : ago(w.lock_time)}</span></div><div class="cl">“${esc(clip(pretty(w).split('\n')[0], 72))}”</div><div>${esc(w.caller)} on $${esc(clip(w.symbol, 12))}</div></div></a>`
-}
-const words = (t, cls = '') => t.split(' ').map((x) => `<span${cls ? ` class="${cls}"` : ''}>${x}</span>`).join(' ')
-const STEPS = [
-  ['The call goes out.', 'Someone posts that the dev will never sell. Thousands of people read it, and almost none of them will ever find out how it ended.'],
-  ['The chain keeps going.', 'Qalibre pins the call to the second it was posted, then follows every transfer and every trade of that token on Robinhood Chain from there.'],
-  ['The receipt prints.', 'When the call’s time is up, the result is printed and stamped. Reply with it under the original post, so everyone who saw the call sees how it ended.'],
-]
-
 export const home = (env, d = { stats: {}, latest: [] }) => {
-  const real = (d.latest || []).slice(0, 10)
-  const items = real.length >= 4 ? real : [...real, ...DEMOS.map(([w, j]) => ({ ...w, status: 'done', verdict: j.verdict }))]
-  return shell(env, 'Qalibre: every call gets a receipt', `<header class="top">
-  <a class="eyebrow fade" href="/how"><i></i>Live on Robinhood Chain</a>
-  <h1 class="rise"><span class="ln"><span>Every call gets</span></span><span class="ln"><span>a <em>receipt.</em></span></span></h1>
-  <p class="sub fade" style="--d:.3s">Paste a link to any call on X. Qalibre goes back to the second it was posted, follows Robinhood Chain from there, and tells you plainly whether it held up.</p>
-  <div class="fade" style="--d:.45s">${pasteForm()}</div>
-  <ul class="assure fade" style="--d:.55s"><li>Free</li><li>No sign-up needed to check</li><li>Old calls answered in seconds</li></ul>
-</header>
-<section class="story" aria-label="How a call becomes a receipt"><div class="pin">
-  <div><div class="kicker">How it works</div><div class="dots"><i class="on"></i><i></i><i></i></div>
-    <div class="capbox">${STEPS.map(([h, t], i) => `<div class="cap${i === 0 ? ' on' : ''}"><h2>${h}</h2><p>${t}</p></div>`).join('')}</div></div>
-  <div class="stw" aria-hidden="true"><div class="st">
-    <div class="xcard"><div class="av a1"></div><div><div class="xn"><b>moonboi</b><span>@moonboi_rh</span></div><p>Dev will never sell. $MOONCAT is the one, loading every dip.</p></div></div>
-    <div class="shadow"></div>
-    <div class="pr"><div class="feet"><i></i><i></i></div><div class="body"></div><div class="grille"><i></i><i></i><i></i></div><div class="btn"></div>
-      <div class="screen"><div class="eyes"><div class="eye"></div><div class="eye"></div></div></div><div class="slot"></div></div>
-    <div class="feed"><div class="paper">${slip(env, DEMO, DEMO_J)}</div></div>
-  </div></div>
-</div></section>
-<section class="dark say"><div class="wrap"><p>${words('A call is words. The chain keeps the numbers.')} ${words('Qalibre prints the difference.', 't')}</p></div></section>
-<section class="wall"><div class="wrap"><div class="sh"><div><div class="kicker">Just printed</div><h2>Fresh off the printer.</h2></div><a class="ghost arrow" href="/roll">All receipts</a></div></div>
-  <div class="beltw"><div class="belt">${[...items, ...items].map(tkt).join('')}</div></div></section>
-<section class="end" data-r><div class="wrap"><h2>Got a call you want checked?</h2><p class="lead">Paste it below. Most receipts print in a few seconds.</p>${pasteForm('', '', false)}
-  ${env.user ? '' : `<p class="tg">Want a feed of the callers you watch? <a class="ul" href="/signin">Create a free account</a>.</p>`}
-  <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Or look up a token by its address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
-  ${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}</div></section>`)
+  const rows = (d.latest || []).slice(0, 6).map((w) => {
+    const [state, label] = tagOf(w)
+    return `<a class="lr" href="/r/${w.id}"><span class="vd ${state}">${label.charAt(0) + label.slice(1).toLowerCase()}</span><span class="q">“${esc(clip(pretty(w).split('\n')[0], 80))}”</span><span class="by">${esc(w.caller)} on $${esc(clip(w.symbol, 12))}</span><span class="ag">${ago(w.lock_time)}</span></a>`
+  }).join('')
+  return shell(env, 'Qalibre: every call gets a receipt', `<main class="hw">
+  <section class="hl">
+    <h1>Every call<br>gets a <em>receipt.</em></h1>
+    <p class="hs">Paste a link to any call on X about a Robinhood Chain token. Qalibre reads the chain from the second it was posted and tells you, plainly, whether it held up.</p>
+    <form class="line" action="/x" method="post" id="check"><input name="u" placeholder="Paste a link to a post on X" autocomplete="off" spellcheck="false" required><button>Check</button></form>
+    <p class="hn">Free, and no sign-up needed.</p>
+  </section>
+  <figure class="obj">${slip(env, DEMO, DEMO_J)}</figure>
+</main>
+<section class="three">
+  <p><b>Paste a call.</b> Any post on X that names a token, by its ticker or its address.</p>
+  <p><b>It goes back in time.</b> The post’s own timestamp fixes the moment Qalibre measures from.</p>
+  <p><b>The chain decides.</b> Held up, didn’t hold, or on record. A receipt is never edited.</p>
+</section>
+${rows ? `<section class="ledger"><div class="lh"><h2>Recent receipts</h2><a href="/roll">See all</a></div>${rows}</section>` : ''}`)
 }
 
 const ICONS = [
