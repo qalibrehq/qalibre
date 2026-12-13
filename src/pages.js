@@ -236,6 +236,29 @@ h1 em{font-style:normal;color:var(--teal)}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.stage{min-height:780px;margin-top:20px}.links span{display:none}.blk{display:none}.rp{grid-template-columns:1fr}.pr{transform:scale(.8);transform-origin:top center}}
 `
 
+const SITE_JS = `
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the paste: a printing screen with honest steps while the server reads the chain */
+document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…';
+  const o=document.getElementById('printing');if(!o)return;o.hidden=false;const li=[...o.querySelectorAll('li')];let i=0;li[0].className='on';
+  const t=setInterval(()=>{if(i<li.length-1){li[i].className='done';li[++i].className='on'}else clearInterval(t)},1700)}));
+/* the block counter: polls the chain and ticks between polls at the measured rate */
+(()=>{const els=[...document.querySelectorAll('[data-head]')];if(!els.length)return;let base=0,at=0,rate=8;
+  const show=()=>{if(!base)return;const n=Math.floor(base+Math.min(rate*(performance.now()-at)/1000,rate*6));const s=n.toLocaleString('en-US');els.forEach(e=>e.textContent=s)};
+  const poll=async()=>{try{const j=await (await fetch('/api/head')).json();const now=performance.now();if(base&&j.block>base){const r=(j.block-base)/((now-at)/1000);if(r>0&&r<60)rate=rate*.6+r*.4}if(j.block>=base){base=j.block;at=now}}catch(e){}};
+  poll();setInterval(poll,4000);setInterval(show,still?1000:90)})();
+/* the hero prints each example in turn; the printer's eyes take the verdict's colour */
+(()=>{const p=document.getElementById('paper'),st=document.getElementById('stage'),tp=document.getElementById('ex');if(!p||!tp||still)return;
+  const ex=[...tp.content.children],leds=st.dataset.leds.split(',');let i=0;
+  p.addEventListener('animationiteration',()=>{i=(i+1)%ex.length;p.innerHTML=ex[i].innerHTML;st.style.setProperty('--vled',leds[i])})})();
+/* sections rise into view; numbers count up */
+(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;el.classList.add('in');io.unobserve(el);
+  el.querySelectorAll('[data-n]').forEach(b=>{const end=+b.dataset.n;if(still||!end)return;const t0=performance.now();const f=(t)=>{const k=Math.min(1,(t-t0)/1100),v=Math.round(end*(1-Math.pow(1-k,3)));b.textContent=v.toLocaleString('en-US');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}),{rootMargin:'0px 0px -12% 0px'});
+  document.querySelectorAll('[data-r]').forEach(el=>io.observe(el))})();
+/* the nav settles onto a frosted bar once the page scrolls */
+(()=>{const n=document.querySelector('.nav');const f=()=>n.classList.toggle('stuck',scrollY>8);addEventListener('scroll',f,{passive:true});f()})();
+`
+
 const FOLLOW_JS = `
 const FK='qalibre.follows',fs=new Set(JSON.parse(localStorage.getItem(FK)||'[]'));
 const say=(b,t)=>{let n=b.parentNode.querySelector('.note');if(!n){n=document.createElement('p');n.className='note';b.parentNode.append(n)}n.textContent=t};
@@ -256,6 +279,83 @@ document.querySelectorAll('.follow').forEach(b=>{paint(b);b.addEventListener('cl
   }catch(e){say(b,'Couldn\\u2019t turn on notifications. Try again in a moment.')}finally{b.disabled=false}
 })});`
 
+/** Motion and finish: entrances, the ticker, the method section, the printing screen. All of it stops
+ *  for visitors who ask their device for less motion. */
+const MOTION = `
+html{scroll-behavior:smooth}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.055;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.nav{position:sticky;top:0;transition:background .3s,box-shadow .3s,padding .3s}
+.nav.stuck{background:rgba(237,230,217,.78);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 1px 0 rgba(22,24,28,.07);padding-top:16px;padding-bottom:16px}
+.cta,.ghost,.paste button,.follow,.look button{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background .18s}
+.cta:hover,.paste button:hover,.look button:hover{transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(22,24,28,.55)}
+.cta:active,.paste button:active,.ghost:active,.follow:active{transform:translateY(0) scale(.98)}
+.paste{transition:box-shadow .25s,transform .25s}
+.paste:focus-within{box-shadow:5px 5px 0 var(--ink),0 0 0 6px rgba(14,124,102,.14);transform:translate(-1px,-1px)}
+.rise .ln{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
+.rise .ln>span{display:block;animation:up 1s cubic-bezier(.16,1,.3,1) both}
+.rise .ln:nth-child(2)>span{animation-delay:.08s}.rise .ln:nth-child(3)>span{animation-delay:.16s}
+.fade{animation:fadeup .9s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes up{from{transform:translateY(105%)}to{transform:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mood{0%,60%{background:var(--led);box-shadow:0 0 10px rgba(59,227,185,.9),0 0 28px rgba(59,227,185,.45)}62%,96%{background:var(--vled);box-shadow:0 0 10px var(--vled),0 0 30px var(--vled)}}
+.js [data-r]{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
+.js [data-r].in{opacity:1;transform:none}
+.js [data-r] li,.js [data-r] .it,.js [data-r] dl>div,.js .who>div{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+.js [data-r].in li,.js [data-r].in .it,.js [data-r].in dl>div,.js .who.in>div{opacity:1;transform:none}
+${Array.from({ length: 8 }, (_, i) => `.js [data-r].in li:nth-child(${i + 1}),.js [data-r].in .it:nth-child(${i + 1}),.js [data-r].in dl>div:nth-child(${i + 1}),.js .who.in>div:nth-child(${i + 1}){transition-delay:${(0.12 + i * 0.07).toFixed(2)}s}`).join('\n')}
+.cards .it{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.cards .it:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 0 0 1px rgba(22,24,28,.08),0 22px 40px -14px rgba(60,45,25,.28)}
+/* the ticker */
+.ticker{position:relative;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);margin-top:170px;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tt{display:flex;width:max-content;animation:roll 60s linear infinite}
+.ticker:hover .tt{animation-play-state:paused}
+.tt a{display:flex;align-items:center;gap:10px;padding:15px 30px;font-size:14px;white-space:nowrap;border-right:1px dashed var(--line)}
+.tt a span{color:var(--mute)}.tt .tag{font-size:11px}
+@keyframes roll{to{transform:translateX(-50%)}}
+/* the method */
+.chain{background:#121417;color:#F3EFE7;margin:40px clamp(12px,2vw,28px);border-radius:28px;padding:90px clamp(24px,6vw,90px) 70px;overflow:hidden;position:relative}
+.chain:before{content:'';position:absolute;inset:0;background:radial-gradient(60% 50% at 80% 0%,rgba(59,227,185,.12),transparent 70%);pointer-events:none}
+.chain .kicker{color:#8C9590}.chain h2{font-size:clamp(46px,6.4vw,92px);font-weight:800;letter-spacing:-.05em;line-height:.9}
+.chain p{font-size:19px;line-height:1.55;color:#B9B4AA;margin-top:22px;max-width:520px}
+.rail{position:relative;margin:64px calc(-1 * clamp(24px,6vw,90px)) 0;height:190px}
+.track{display:flex;gap:10px;width:max-content;animation:blocks 34s linear infinite;padding-top:96px}
+.track i{width:64px;height:64px;border-radius:12px;background:#1D2024;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);display:flex;flex-wrap:wrap;gap:5px;padding:12px;align-content:flex-start}
+.track s{width:9px;height:9px;border-radius:3px;background:#2B3036;animation:tx 3.2s infinite;animation-delay:calc(var(--t) * -.29s)}
+.track s:nth-child(2){animation-delay:calc(var(--t) * -.41s)}.track s:nth-child(3){animation-delay:calc(var(--t) * -.17s)}
+@keyframes tx{0%,70%,100%{background:#2B3036}78%{background:#3BE3B9;box-shadow:0 0 8px #3BE3B9}}
+@keyframes blocks{to{transform:translateX(-50%)}}
+.pin{position:absolute;top:0;display:flex;flex-direction:column;gap:3px;padding-left:16px;border-left:2px solid}
+.pin:after{content:'';position:absolute;left:-2px;top:100%;height:96px;border-left:2px dashed;opacity:.6}
+.pin span{font-size:11px;letter-spacing:1.6px}.pin b{font-size:15px;font-weight:500}.pin em{font-style:normal;font-size:13px;color:#8C9590}
+.pin.a{left:22%;border-color:#F3EFE7;color:#F3EFE7}.pin.b{left:64%;border-color:#FF5A3C;color:#FF5A3C}
+.pin.b b{color:#F3EFE7}
+.diff{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:30px;font-size:14px;color:#8C9590;align-items:baseline}
+.diff b{font-weight:500;margin-left:6px}.diff b.bad{color:#FF5A3C}.diff .ex{margin-left:auto;font-size:12px}
+/* the printing screen */
+.printing{position:fixed;inset:0;z-index:80;background:rgba(237,230,217,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;animation:fadeup .4s both}
+.printing[hidden]{display:none}
+.pc{background:var(--paper);border-radius:22px;padding:34px 36px 30px;box-shadow:0 30px 80px -30px rgba(60,45,25,.5),0 0 0 1px rgba(22,24,28,.06);min-width:min(420px,90vw)}
+.pmini{width:96px;height:62px;border-radius:24px;background:linear-gradient(#FBF8F1,#E2D9C8);box-shadow:inset 0 2px 0 #fff,0 8px 16px -6px rgba(60,45,25,.35);display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.pmini b{width:64px;height:30px;border-radius:12px;background:#0D1112;display:flex;gap:10px;align-items:center;justify-content:center}
+.pmini i{width:14px;height:6px;border-radius:3px;background:var(--led);box-shadow:0 0 8px var(--led);animation:blink 2.4s infinite}
+.pc ol{list-style:none;padding:0;margin:0;font-size:16px}
+.pc li{padding:7px 0 7px 28px;position:relative;color:#B3AC9F;transition:color .3s}
+.pc li:before{content:'';position:absolute;left:2px;top:13px;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+.pc li.on{color:var(--ink)}.pc li.on:before{box-shadow:inset 0 0 0 1.5px var(--teal);animation:pulse 1s infinite}
+.pc li.done{color:var(--ink)}.pc li.done:before{background:var(--teal);box-shadow:none}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 5px var(--teal)}}
+/* receipts arrive: the slip feeds out, then the stamp lands */
+.rp .slip{animation:feedin 1s cubic-bezier(.16,1,.3,1) both}
+.rp .stamp{animation:slam .45s cubic-bezier(.3,1.6,.5,1) 1s both}
+.rp h2{animation:fadeup .8s cubic-bezier(.16,1,.3,1) .15s both}
+@keyframes feedin{from{clip-path:inset(0 0 100% 0);transform:translateY(-24px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes slam{from{opacity:0;transform:rotate(-6deg) scale(1.8)}to{opacity:1;transform:rotate(-6deg) scale(1)}}
+/* the footer's wordmark */
+.huge{font-weight:800;font-size:clamp(90px,21vw,330px);letter-spacing:-.06em;line-height:.8;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(22,24,28,.3);padding-top:60px;user-select:none;overflow:hidden}
+@media (max-width:900px){.pin.a{left:6%}.pin.b{left:50%}.diff .ex{margin-left:0}.chain{padding-top:60px}}
+@media (prefers-reduced-motion:reduce){.rise .ln>span,.fade,.tt,.track,.track s,.rp .slip,.rp .stamp,.rp h2,.pmini i{animation:none!important}.js [data-r],.js [data-r] *{opacity:1!important;transform:none!important;transition:none!important}html{scroll-behavior:auto}}
+`
+
 /** A follow button: browser notifications for a receipt, a caller or a token. */
 const follow = (kind, ref, off, on, done) => `<button class="follow" data-kind="${kind}" data-ref="${esc(ref)}" data-off="${esc(off)}" data-on="${esc(on)}" data-done="${esc(done)}">${esc(off)}</button>`
 
@@ -266,17 +366,18 @@ const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks i
 ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>${CSS}</style></head><body>
+<style>${CSS}${MOTION}</style><style>.ticker+.stats,.ticker~.stats{margin-top:70px}</style><script>document.documentElement.classList.add('js')</script></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
-<div class="blk m"><i></i>printing at block <span id="head">…</span></div>
+<div class="blk m"><i></i>printing at block <span data-head>…</span></div>
 <div class="links"><a href="/roll"><span>The Roll</span></a><a href="/callers"><span>Callers</span></a><a href="/#how"><span>How it works</span></a><a class="cta" href="/#check">Check a call</a></div></nav>
 ${body}
-<footer class="foot"><div class="fi">
+<footer class="foot"><div class="huge" aria-hidden="true">qalibre</div><div class="fi">
   <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens. Every number is read from the chain and tied to a block. Nothing is edited afterwards.</p></div>
   <div><b>Use it</b><a href="/#check">Check a call</a><a href="/roll">The Roll</a><a href="/callers">Callers</a><a href="/#how">How a call is judged</a></div>
   <div><b>Know it</b><a href="/#faq">Questions</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}<span class="m">Robinhood Chain · 4663</span></div>
 </div></footer>
-<script>document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…'}));(async()=>{try{const r=await fetch('/api/head');const j=await r.json();document.getElementById('head').textContent=j.block.toLocaleString('en-US')}catch{}})();document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}</script>
+<div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the block it went out', 'Rebuilding the chain at that block', 'Checking it against its deadline', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
+<script>${SITE_JS}document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}</script>
 </body></html>`
 
 const bars = Array.from({ length: 46 }, (_, i) => `<i style="width:${[1, 2, 1, 3, 1, 2, 2, 1][i % 8]}px;margin-right:${[2, 1, 3, 1, 2, 2, 1, 3][(i * 3) % 8]}px"></i>`).join('')
@@ -298,10 +399,17 @@ function slip(env, w, j) {
 </div>`
 }
 
-const DEMO = {
-  id: 417, example: true, token: '0x0000000000000000000000000000000000000000', caller: '@moonboi_rh', symbol: 'MOONCAT', claim: 'Dev will never sell.', lock_block: 136712408, check_block: 137058151, lock_time: 0, check_time: 86400, copy_of: '0x5a3e000000000000000000000000000000000c1f',
-}
-const DEMO_J = { verdict: 'broke', facts: [['dev wallet', 'moved out 6.2% of supply', 'bad'], ['price since the call', '−41%', 'bad']] }
+// The hero prints these in turn: one that didn't hold, two that did. All marked EXAMPLE on the slip.
+const Z = '0x0000000000000000000000000000000000000000'
+const DEMOS = [
+  [{ id: 417, example: true, token: Z, caller: '@moonboi_rh', symbol: 'MOONCAT', claim: 'Dev will never sell.', lock_block: 136712408, check_block: 137058151, lock_time: 0, check_time: 86400, copy_of: '0x5a3e000000000000000000000000000000000c1f' },
+    { verdict: 'broke', facts: [['dev wallet', 'moved out 6.2% of supply', 'bad'], ['price since the call', '−41%', 'bad']] }, '#FF5A3C'],
+  [{ id: 418, example: true, token: Z, caller: '@3x_or_bust_rh', symbol: 'GLOW', claim: '$GLOW does 3x by Friday.', lock_block: 136402118, check_block: 136921775, lock_time: 0, check_time: 259200 },
+    { verdict: 'held', facts: [['price since the call', '+212%', 'good'], ['dev wallet', 'no change', '']] }, '#3BE3B9'],
+  [{ id: 419, example: true, token: Z, caller: '@burnbook_rh', symbol: 'EMBER', claim: 'Burning 10% of supply tonight.', lock_block: 137011602, check_block: 137044930, lock_time: 0, check_time: 43200 },
+    { verdict: 'held', facts: [['burned since the call', '10.00% of supply', 'good'], ['price since the call', '+18%', 'good']] }, '#3BE3B9'],
+]
+const [DEMO, DEMO_J] = DEMOS[0]
 
 const pasteForm = (value = '', token = '') => `<form class="paste" action="/x" method="post" id="check"><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button>Print the receipt</button></form>`
 
@@ -333,25 +441,29 @@ const FAQ = [
 
 export const home = (env, d = { stats: {}, latest: [] }) => {
   const n = d.stats || {}
-  const stats = n.total ? `<section class="stats"><div><b>${fmt(n.total)}</b><span>calls on record</span></div><div><b class="good">${fmt(n.held || 0)}</b><span>held up</span></div><div><b class="bad">${fmt(n.broke || 0)}</b><span>didn’t hold</span></div><div><b>${fmt(n.watching || 0)}</b><span>being watched now</span></div><div><b>${fmt(n.callers || 0)}</b><span>callers with a page</span></div></section>` : ''
-  const latest = d.latest?.length ? `<section class="latest"><div class="sh"><h2>Just printed.</h2><a class="ghost" href="/roll">See The Roll</a></div><div class="cards">${d.latest.map(mini).join('')}</div></section>` : ''
+  const stats = n.total ? `<section class="stats" data-r><div><b data-n="${n.total}">${fmt(n.total)}</b><span>calls on record</span></div><div><b class="good" data-n="${n.held || 0}">${fmt(n.held || 0)}</b><span>held up</span></div><div><b class="bad" data-n="${n.broke || 0}">${fmt(n.broke || 0)}</b><span>didn’t hold</span></div><div><b data-n="${n.watching || 0}">${fmt(n.watching || 0)}</b><span>being watched now</span></div><div><b data-n="${n.callers || 0}">${fmt(n.callers || 0)}</b><span>callers with a page</span></div></section>` : ''
+  const tick = (w) => { const [state, label] = tagOf(w); return `<a href="/r/${w.id}"><b class="tag ${state}">${label}</b>${esc(w.caller)} on $${esc(clip(w.symbol, 12))}<span>“${esc(clip(pretty(w).split('\n')[0], 54))}”</span></a>` }
+  const ticker = d.latest?.length >= 3 ? `<div class="ticker" aria-label="Latest receipts"><div class="tt">${[...d.latest, ...d.latest].map(tick).join('')}</div></div>` : ''
+  const latest = d.latest?.length ? `<section class="latest" data-r><div class="sh"><h2>Just printed.</h2><a class="ghost" href="/roll">See The Roll</a></div><div class="cards">${d.latest.map(mini).join('')}</div></section>` : ''
   return shell(env, 'Qalibre: every call gets a receipt', `<main class="hero">
   <section>
-    <h1>Every call<br>gets a<br><em>receipt.</em></h1>
-    <p class="sub">Paste any call from X. Qalibre finds the block it was posted at, follows Robinhood Chain from there, and prints what really happened, <b>block numbers included.</b></p>
-    ${pasteForm()}
-    <p class="hint">Old calls get their verdict on the spot. Newer ones are watched live until their time is up.</p>
+    <h1 class="rise"><span class="ln"><span>Every call</span></span><span class="ln"><span>gets a</span></span><span class="ln"><span><em>receipt.</em></span></span></h1>
+    <p class="sub fade" style="--d:.35s">Paste any call from X. Qalibre finds the exact block it went out, follows Robinhood Chain from there, and prints what really happened. <b>Block numbers included.</b></p>
+    <div class="fade" style="--d:.5s">${pasteForm()}</div>
+    <p class="hint fade" style="--d:.6s">Old calls get their verdict in seconds. New ones are watched live, block by block.</p>
     <div class="proof"><div><b class="m">On chain</b>every line links to a block</div><div><b class="m">Unbiased</b>no opinions, only records</div><div><b class="m">Copies caught</b>linked to the first token</div></div>
   </section>
-  <section class="stage" aria-label="The Qalibre printer printing a receipt">
+  <section class="stage" id="stage" aria-label="The Qalibre printer printing example receipts" style="--vled:#FF5A3C" data-leds="${DEMOS.map((x) => x[2]).join(',')}">
     <div class="glow"></div><div class="shadow"></div>
     <div class="pr"><div class="feet"><i></i><i></i></div><div class="body"></div><div class="seam"></div><div class="grille"><i></i><i></i><i></i></div><div class="btn"></div>
       <div class="screen"><div class="eyes"><div class="eye"></div><div class="eye"></div></div></div><div class="slot"></div></div>
-    <div class="feed"><div class="paper">${slip(env, DEMO, DEMO_J)}</div></div>
+    <div class="feed"><div class="paper" id="paper">${slip(env, DEMO, DEMO_J)}</div></div>
+    <template id="ex">${DEMOS.map(([w, j]) => `<div>${slip(env, w, j)}</div>`).join('')}</template>
   </section>
 </main>
+${ticker}
 ${stats}
-<section class="how" id="start">
+<section class="how" id="start" data-r>
   <h2>Three steps, no account.</h2>
   <ol>
     <li><span class="n m">01</span><b>Copy the link to a call.</b><p>Any post on X that names a Robinhood Chain token, by $TICKER or contract address.</p></li>
@@ -361,17 +473,25 @@ ${stats}
   <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Look up a token address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
 </section>
 ${latest}
-<section class="rules" id="how">
+<section class="chain" data-r>
+  <div class="ci"><div class="kicker m">The method</div><h2>Two blocks.<br>One verdict.</h2>
+    <p>A call is words. The chain keeps numbers: what a token held at the block the post went out, and what it held when the call’s time was up. Qalibre reads both and prints the difference.</p></div>
+  <div class="rail" aria-hidden="true"><div class="track">${Array.from({ length: 48 }, (_, i) => `<i style="--t:${(i * 37) % 11}"><s></s><s></s><s></s></i>`).join('')}</div>
+    <div class="pin a"><span class="m">LOCKED</span><b class="m">blk 136,712,408</b><em>the post goes out</em></div>
+    <div class="pin b"><span class="m">CHECKED</span><b class="m">blk 137,058,151</b><em>its time is up</em></div></div>
+  <div class="diff m"><span>dev wallet <b class="bad">moved out 6.2% of supply</b></span><span>price <b class="bad">−41%</b></span><span>verdict <b class="bad">DIDN’T HOLD</b></span><span class="ex">the example receipt above</span></div>
+</section>
+<section class="rules" id="how" data-r>
   <div class="rl"><div class="kicker m">How a call is judged</div><h2>Rules you can read in a minute.</h2><p>Qalibre reads what the post promises, then compares the chain at two blocks: the one the post went out at, and the one it was checked at. Nothing else counts.</p></div>
   <dl>${RULES.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 </section>
-<section class="who">
+<section class="who" data-r>
   <div><b>Traders</b><p>Before you follow a call, see how that caller’s last ones ended. Every X handle has a page.</p></div>
   <div><b>Callers</b><p>Every call you get right is on your page with its block number. Proof travels.</p></div>
   <div><b>Trackers</b><p>Paste a call from last week and get the verdict in seconds, then reply with it where everyone can see.</p></div>
   <div><b>Projects</b><p>Make a promise in public, and let the chain stamp it when you keep it.</p></div>
 </section>
-<section class="faq" id="faq"><h2>Questions.</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
+<section class="faq" id="faq" data-r><h2>Questions.</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
 ${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}`)
 }
 
