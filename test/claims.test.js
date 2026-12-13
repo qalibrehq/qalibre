@@ -43,3 +43,11 @@ test('verdicts come only from the chain', () => {
   assert.equal(judge({ ...base, kind: 'target', target: 2, dev0: '0', dev1: '0', sqrt1: '500' }).verdict, 'held')
   assert.equal(judge({ ...base, kind: 'up', dev0: '0', dev1: '0', sqrt1: '2000' }).verdict, 'broke')
 })
+
+import { signal } from '../src/api.js'
+test('api signal: a broken promise or a copy means caution, held promises mean clean', () => {
+  assert.equal(signal({ held: 2, broke: 1 }, false), 'caution')
+  assert.equal(signal({ held: 0, broke: 0 }, true), 'caution')
+  assert.equal(signal({ held: 3, broke: 0 }, false), 'clean')
+  assert.equal(signal({ held: 0, broke: 0 }, false), 'unknown')
+})

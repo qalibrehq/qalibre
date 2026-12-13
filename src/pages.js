@@ -815,7 +815,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
  .tape{margin-top:32px;padding:26px 20px 30px}.tpl li{grid-template-columns:1fr;gap:4px}.tph b{font-size:19px}.tpf{flex-direction:column;align-items:flex-start;gap:14px}
  .caller-card{padding:20px}
  .endframe{padding:72px 12px 0}.ef{border-radius:28px;gap:18px;padding:36px 20px 28px}
- .foot{padding:44px 0 34px}.foot-in{flex-direction:column;align-items:flex-start;gap:16px}.foot nav{display:grid;grid-template-columns:repeat(3,auto);gap:10px 26px;justify-content:start}
+ .foot{padding:44px 0 34px}.foot-in{flex-direction:column;align-items:flex-start;gap:16px}.foot-in{flex-direction:column-reverse!important;align-items:stretch!important;gap:22px!important}.foot nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.foot nav a{padding:11px 0;font-size:15px;color:var(--ink);border-bottom:1px solid rgba(16,35,28,.08)}.foot-in>span{font-size:13px;color:var(--mute)}
 }
 
 /* the thread plays */
@@ -977,6 +977,19 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .gcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));background:#fff;border-radius:24px;padding:24px 28px 26px;text-align:center;display:flex;flex-direction:column;align-items:center;box-shadow:0 30px 60px -30px rgba(16,35,28,.45),0 0 0 1px rgba(16,35,28,.04)}
 .gcard b{margin-top:12px;font-size:19px;letter-spacing:-.02em}.gcard p{margin:6px 0 18px;font-size:15px;color:var(--ink2);text-wrap:balance}.gcard .bn{height:46px}
 @media (max-width:900px){.ghost-b .brd{padding:4px}.gl{max-width:40vw}.gcard{top:28px;transform:translateX(-50%)}}
+
+.dv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.dv-pn{background:#fff;border-radius:24px;padding:26px 28px}.dv-pn+.dv-pn{margin-top:16px}.dv-pn h3{font-size:18px;letter-spacing:-.02em;margin-bottom:8px}
+.dv-ep{padding:16px 0;border-top:1px solid #EFEBE2}.dv-ep:first-of-type{border-top:0}
+.dv-ep code{font-family:'Geist Mono',monospace;font-size:14px;color:var(--ink)}.dv-ep code b{font-weight:600;color:var(--green);margin-right:6px}
+.dv-ep p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--ink2)}
+.dv-sg{display:flex;gap:14px;align-items:baseline;padding:10px 0}.dv-sg .tag{flex:none;width:84px;margin:0!important;box-sizing:border-box;padding:4px 0;border-radius:8px;text-align:center;font-style:normal;font-size:13px;font-weight:600}.dv-sg p{font-size:15px;line-height:1.55;color:var(--ink2)}
+.dv-un{background:#EFEBE2;color:var(--ink2)}.dv-note{margin-top:14px;font-size:13.5px;line-height:1.6;color:var(--mute)}
+.dv-side{position:sticky;top:96px}
+.dv-code{background:#10231C;border-radius:20px;overflow:hidden}.dv-code+.dv-code{margin-top:12px}
+.dv-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}.dv-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dv-bar span{margin-left:8px;font-size:12px;color:rgba(243,239,230,.55)}
+.dv-code pre{margin:0;padding:18px 20px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1.65;color:#E7F3EC;overflow-x:auto;white-space:pre}
+@media (max-width:900px){.dv{grid-template-columns:1fr}.dv-side{position:static}.dv-pn{padding:22px 20px}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
 @media (max-width:900px){
  .links{display:none}.nav .bn-small{margin-left:auto}
  .frame{height:auto;min-height:0;padding-bottom:calc(312px * .52 + 64px)}.hbot .pbw{--s:.52!important}.hbot{bottom:36px}.fslip,.coin,.ex{display:none}.hbot{width:auto}
@@ -1032,7 +1045,7 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 <button class="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
 <div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/faq">Questions</a>${env.user ? '<a href="/settings">Your account</a>' : '<a href="/signin">Sign in</a>'}</div></nav>
 ${body}
-<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav></div></footer>
+<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav></div></footer>
 <div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the moment it went out', 'Rebuilding the chain at that moment', 'Checking what happened next', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
 <script>${SITE_JS}document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}${HERO_JS}</script>
 </body></html>`
@@ -1236,6 +1249,52 @@ export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHer
 </div></section>
 ${endPanel()}`,
   'How Qalibre turns a call on X into a receipt from Robinhood Chain, and the rules every call is judged by.', null, '/how')
+
+/** The public API, documented on one page. */
+export const devPage = (env) => {
+  const b = esc(env.BASE_URL)
+  const eps = [
+    ['GET', '/api/v1/token/{address}', 'Everything Qalibre has on a token: its creator, how the creator’s “won’t sell” promises turned out, every call made about it, and a one-word signal.'],
+    ['GET', '/api/v1/caller/{handle}', 'A caller’s record on X: calls made, how many held up, and their latest receipts.'],
+    ['GET', '/api/v1/receipt/{id}', 'One receipt: the claim, the verdict, and the two blocks it was read at.'],
+  ]
+  const sample = `{
+  "symbol": "MOONCAT",
+  "signal": "caution",
+  "creator": {
+    "tokens": 4,
+    "dev_promises": {
+      "checked": 3,
+      "held": 0,
+      "broke": 3
+    }
+  },
+  "copycat": false,
+  "calls": {
+    "total": 7,
+    "held": 1,
+    "broke": 4
+  },
+  "receipts": [ … ]
+}`
+  return shell(env, 'Developers · Qalibre', `${pageHero('Developers', 'Ask the chain before you act.', 'A free, open read API for apps, wallets and AI agents. Before buying a token, ask what its creator promised and whether it held.')}
+<section class="sec tight"><div class="wrap dv">
+  <div class="dv-main">
+    <div class="dv-pn"><h3>Endpoints</h3>${eps.map(([m, path, d]) => `<div class="dv-ep"><code><b>${m}</b> ${path}</code><p>${d}</p></div>`).join('')}</div>
+    <div class="dv-pn"><h3>The signal</h3>
+      <div class="dv-sg"><span class="tag broke">caution</span><p>The creator broke a “won’t sell” promise, or the token copies an earlier one.</p></div>
+      <div class="dv-sg"><span class="tag held">clean</span><p>The creator’s promises were checked and every one held.</p></div>
+      <div class="dv-sg"><span class="tag dv-un">unknown</span><p>Nothing checked yet. Not a warning, just no history.</p></div>
+      <p class="dv-note">The signal is arithmetic on chain data, never an opinion. Every answer links the receipts behind it so anyone can check.</p></div>
+  </div>
+  <div class="dv-side">
+    <div class="dv-code"><div class="dv-bar"><i></i><i></i><i></i><span>Request</span></div><pre>curl ${b}/api/v1/token/0x4f2a…9c1e</pre></div>
+    <div class="dv-code"><div class="dv-bar"><i></i><i></i><i></i><span>Response</span></div><pre>${esc(sample)}</pre></div>
+    <p class="dv-note">No key needed. JSON with open CORS, 600 requests an hour per address, answers cached for a minute.</p>
+  </div>
+</div></section>
+${endPanel()}`, 'The Qalibre API: what a token’s creator promised on X and whether it held, read from Robinhood Chain.', null, '/developers')
+}
 
 /** Questions, on their own page. */
 export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('Questions', 'Good to know.', 'The short answers to what people ask most. Anything else, paste a call and read the receipt. It explains itself.')}

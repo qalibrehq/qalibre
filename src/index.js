@@ -8,9 +8,10 @@ import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
 import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
+import { api } from './api.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -19,6 +20,7 @@ const cfg = {
 const db = open()
 const push = pusher(db, cfg.BASE_URL)
 const eng = engine(db, cfg, push)
+const pub = api(db, cfg.BASE_URL)
 const acct = accounts(db, push, cfg)
 // Only same-site paths are allowed as a place to return to after signing in.
 const safeNext = (n) => (/^\/(?!\/)[\w\-/@.?=&%]*$/.test(n || '') ? n : '/home')
@@ -73,6 +75,14 @@ const server = createServer(async (req, res) => {
   const mustSignIn = () => go(`/signin?next=${encodeURIComponent(p + url.search)}`)
   try {
     if (p === '/api/health') return res.end('ok')
+    if (p.startsWith('/api/v1/')) {
+      const h = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' }
+      if (!allowed('v:' + ip, 600)) { res.writeHead(429, h); return res.end(JSON.stringify({ error: 'Too many requests. The limit is 600 an hour.' })) }
+      const m = p.match(/^\/api\/v1\/(token|caller|receipt)\/([^/]+)$/)
+      const r = !m ? { status: 404, body: { error: 'Unknown endpoint. See /developers.' } }
+        : m[1] === 'token' ? pub.token(m[2]) : m[1] === 'caller' ? pub.caller(decodeURIComponent(m[2])) : pub.receipt(m[2])
+      res.writeHead(r.status, h); return res.end(JSON.stringify(r.body, null, 2))
+    }
     if (p === '/api/head') {
       if (Date.now() - cachedHead.at > 4000) cachedHead = { at: Date.now(), block: await head() }
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'max-age=4' })
@@ -148,6 +158,7 @@ const server = createServer(async (req, res) => {
     if (p === '/callers') return html(board(env, eng.boardData()))
     if (p === '/how') return html(howPage(env))
     if (p === '/faq') return html(faqPage(env))
+    if (p === '/developers') return html(devPage(env))
     // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
     if (p === '/x') {
       const q = req.method === 'POST' ? await form(req) : url.searchParams
