@@ -31,8 +31,8 @@ const CSS = `
 :root{--bg:#F6F4EF;--paper:#FFFFFF;--ink:#0B0D10;--ink2:#444951;--mute:#7C8189;--soft:#EEEBE4;--teal:#0E7C66;--led:#3BE3B9;--red:#D8432B;--ledr:#FF5A3C;
  --sh:0 1px 2px rgba(11,13,16,.04),0 8px 24px -12px rgba(11,13,16,.14);--sh2:0 2px 6px rgba(11,13,16,.05),0 28px 56px -24px rgba(11,13,16,.26)}
 *{margin:0;box-sizing:border-box}
-html{background:var(--bg);overflow-x:hidden;scroll-behavior:smooth}
-body{font-family:'Geist',system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+html{background:var(--bg);overflow-x:clip;scroll-behavior:smooth}
+body{font-family:'Geist',system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}
 .m{font-family:'Geist Mono',ui-monospace,monospace}
 a{color:inherit;text-decoration:none}
 ::selection{background:rgba(59,227,185,.35)}
@@ -277,6 +277,24 @@ document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',(
 (()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;el.classList.add('in');io.unobserve(el);
   el.querySelectorAll('[data-n]').forEach(b=>{const end=+b.dataset.n;if(still||!end)return;const t0=performance.now();const f=(t)=>{const k=Math.min(1,(t-t0)/1100),v=Math.round(end*(1-Math.pow(1-k,3)));b.textContent=v.toLocaleString('en-US');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}),{rootMargin:'0px 0px -12% 0px'});
   document.querySelectorAll('[data-r]').forEach(el=>io.observe(el))})();
+/* the story: scroll-linked, the call slides into the printer and the receipt feeds out */
+(()=>{const sec=document.querySelector('.story');if(!sec)return;const st=sec.querySelector('.st'),stw=sec.querySelector('.stw'),x=sec.querySelector('.xcard'),caps=[...sec.querySelectorAll('.cap')],dots=[...sec.querySelectorAll('.dots i')];
+  const fit=()=>{const mob=innerWidth<960;const sc=Math.min(1,(innerHeight-(mob?370:150))/860,stw.clientWidth/480);st.style.transform='scale('+sc+')';stw.style.height=(860*sc)+'px'};
+  const cl=(v)=>v<0?0:v>1?1:v,seg=(p,a,b)=>cl((p-a)/(b-a)),ease=(t)=>1-Math.pow(1-t,3);let last=-1,q=0;
+  const tick=()=>{q=0;const r=sec.getBoundingClientRect();const p=still?1:cl(-r.top/Math.max(1,r.height-innerHeight));if(Math.abs(p-last)<.0005)return;last=p;
+    const a=ease(seg(p,.04,.3));x.style.transform='translateY('+(a*232)+'px) scale('+(1-a*.72)+')';x.style.opacity=String(1-seg(p,.22,.3));
+    const k=ease(seg(p,.33,.8));st.style.setProperty('--k',k.toFixed(4));st.classList.toggle('run',k>0&&k<1);st.classList.toggle('done',p>.84);
+    const i=p<.33?0:p<.68?1:2;caps.forEach((c,j)=>c.classList.toggle('on',j===i));dots.forEach((d,j)=>d.classList.toggle('on',j===i))};
+  fit();tick();addEventListener('resize',()=>{fit();last=-1;tick()});addEventListener('scroll',()=>{if(!q)q=requestAnimationFrame(tick)},{passive:true})})();
+/* the statement lights up word by word as it passes */
+(()=>{const el=document.querySelector('.say p');if(!el)return;const ws=[...el.querySelectorAll('span')];let q=0;
+  const tick=()=>{q=0;const r=el.getBoundingClientRect();const p=still?1:Math.min(1,Math.max(0,(innerHeight*.82-r.top)/(r.height+innerHeight*.35)));const n=Math.round(p*ws.length);ws.forEach((w,i)=>w.classList.toggle('on',i<n))};
+  tick();addEventListener('scroll',()=>{if(!q)q=requestAnimationFrame(tick)},{passive:true})})();
+/* pointer details, only for devices that really hover */
+if(matchMedia('(hover: hover) and (pointer: fine)').matches&&!still){
+  document.querySelectorAll('.it,.rules>div,.steps>div,.faq details,.list a,.board a,.facts div,.pick').forEach((el)=>{el.classList.add('spot');el.addEventListener('pointermove',(e)=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})});
+  document.querySelectorAll('[data-mag]').forEach((b)=>{b.addEventListener('pointermove',(e)=>{const r=b.getBoundingClientRect();b.classList.add('near');b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.22)+'px,'+((e.clientY-r.top-r.height/2)*.3)+'px)'});
+    b.addEventListener('pointerleave',()=>{b.classList.remove('near');b.style.transform=''})})}
 /* the nav settles onto a frosted bar once the page scrolls */
 (()=>{const n=document.querySelector('.nav');const f=()=>n.classList.toggle('stuck',scrollY>8);addEventListener('scroll',f,{passive:true});f()})();
 `
@@ -335,6 +353,76 @@ ${Array.from({ length: 6 }, (_, i) => `.js [data-r].in :is(.ticks li,.it,.rules>
 @media (prefers-reduced-motion:reduce){.rise .ln>span,.fade,.paper,.body,.eye,.hero .stamp,.rp .slip,.rp .stamp,.rp h2,.pmini i,.eyebrow i{animation:none!important}.js [data-r],.js [data-r] *{opacity:1!important;transform:none!important;transition:none!important}html{scroll-behavior:auto}}
 `
 
+/** The home page's story, page transitions, spotlight and spring details. */
+const STORY_CSS = `
+@view-transition{navigation:auto}
+.nav{view-transition-name:nav}
+.links a.on{position:relative;isolation:isolate;color:var(--ink)}
+.links a.on:before{content:'';position:absolute;inset:-8px -13px;border-radius:999px;background:rgba(11,13,16,.065);z-index:-1;view-transition-name:navpill}
+::view-transition-old(root){animation:vt-out .22s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vt-in .55s cubic-bezier(.16,1,.3,1) both}
+::view-transition-group(navpill){animation-duration:.55s;animation-timing-function:cubic-bezier(.34,1.35,.64,1)}
+@keyframes vt-out{to{opacity:0;transform:translateY(-8px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(16px)}}
+.cta:active,.ghost:active,.paste button:active,.follow:active,.look button:active{transform:scale(.97)}
+[data-mag]{transition:transform .6s cubic-bezier(.34,1.56,.64,1)}
+[data-mag].near{transition:transform .15s ease-out}
+.spot{position:relative}
+.spot:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%),rgba(59,227,185,.16),transparent 62%)}
+.spot:hover:after{opacity:1}
+/* the opening */
+.top{position:relative;text-align:center;max-width:1160px;margin:0 auto;padding:96px clamp(20px,5vw,48px) 30px}
+.top:before{content:'';position:absolute;z-index:-1;left:-10%;right:-10%;top:-160px;height:900px;pointer-events:none;filter:blur(30px);
+ background:radial-gradient(30% 40% at 30% 40%,rgba(59,227,185,.26),transparent 70%),radial-gradient(28% 36% at 72% 34%,rgba(255,176,128,.24),transparent 72%),radial-gradient(30% 30% at 52% 80%,rgba(130,160,255,.14),transparent 72%)}
+.top h1{font-size:clamp(60px,9.4vw,150px);line-height:.9;margin-top:30px}
+.top .sub{margin:30px auto 0;max-width:620px;font-size:21px}
+.top .paste{margin:42px auto 0}
+.top .assure{justify-content:center;padding:0}
+/* the story: a call goes into the printer, the receipt comes out, pinned while you scroll */
+.story{position:relative;height:340vh}
+.pin{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:48px;max-width:1240px;margin:0 auto;padding:60px clamp(20px,5vw,48px) 0}
+.dots{display:flex;gap:8px;margin-bottom:30px}
+.dots i{width:26px;height:6px;border-radius:3px;background:#DCD8CF;transition:background .5s,width .5s cubic-bezier(.34,1.56,.64,1)}
+.dots i.on{background:var(--ink);width:46px}
+.capbox{position:relative;min-height:290px}
+.cap{position:absolute;inset:0 0 auto;opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1),filter .7s}
+.cap.on{opacity:1;transform:none;filter:none}
+.cap h2{font-size:clamp(40px,4.8vw,70px)}
+.cap p{font-size:19px;line-height:1.6;color:var(--ink2);margin-top:20px;max-width:470px}
+.stw{position:relative}
+.st{position:absolute;left:50%;top:0;width:480px;margin-left:-240px;height:860px;transform-origin:top center}
+.st .pr{top:150px}.st .shadow{top:428px}.st .feed{top:394px;height:470px}
+.st .paper{animation:none;transform:translateY(calc((var(--k,0) - 1) * 100%))}
+.st .body{animation:none}.st.run .body{animation:buzz 1.4s infinite}
+.st .eye{animation:blink 6s infinite;transition:background .3s,box-shadow .3s}
+.st.done .eye{background:var(--ledr);box-shadow:0 0 10px var(--ledr),0 0 30px var(--ledr)}
+.st .stamp{opacity:0;transform:rotate(-6deg) scale(1.9);transition:opacity .2s,transform .55s cubic-bezier(.3,1.8,.5,1)}
+.st.done .stamp{opacity:1;transform:rotate(-6deg) scale(1)}
+.xcard{position:absolute;left:50%;top:0;width:350px;margin-left:-175px;z-index:5;background:#fff;border-radius:18px;padding:16px 18px;box-shadow:var(--sh2);display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;text-align:left;transform-origin:50% 50%;will-change:transform,opacity}
+.xcard .av{width:40px;height:40px}.xcard p{font-size:15.5px;line-height:1.4;margin-top:3px}
+/* the statement */
+.say{padding:170px 0}
+.say p{font-size:clamp(40px,5.8vw,88px);font-weight:600;letter-spacing:-.045em;line-height:1.04;max-width:1060px;position:relative}
+.say span{opacity:.16;transition:opacity .35s}.say span.on{opacity:1}.say span.t{color:var(--led)}
+/* the wall of receipts */
+.wall{padding:150px 0 0;overflow:hidden}
+.beltw{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.belt{display:flex;gap:26px;width:max-content;padding:34px 13px 70px;animation:roll 80s linear infinite}
+.beltw:hover .belt{animation-play-state:paused}
+@keyframes roll{to{transform:translateX(-50%)}}
+.tw{flex:none;display:block;filter:drop-shadow(0 16px 20px rgba(40,30,15,.16));transform:rotate(var(--r));transition:transform .6s cubic-bezier(.34,1.56,.64,1)}
+.tw:hover{transform:rotate(0) translateY(-10px) scale(1.03)}
+.tkt{width:270px;background:#fff;padding:20px 20px 30px;font-family:'Geist Mono',monospace;font-size:12px;color:#7C8189;
+ -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,conic-gradient(from 135deg at 50% 100%,#000 90deg,#0000 0) bottom/14px 8px repeat-x;mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,conic-gradient(from 135deg at 50% 100%,#000 90deg,#0000 0) bottom/14px 8px repeat-x}
+.tkt .h{display:flex;justify-content:space-between;align-items:center}
+.tkt .cl{font-family:'Geist',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.28;color:var(--ink);margin:16px 0 14px;word-break:break-word;min-height:46px}
+@media (max-width:960px){.top{padding-top:56px}.top .sub{font-size:18px}
+ .pin{grid-template-columns:1fr;align-content:start;gap:6px;padding-top:84px}.capbox{min-height:200px}.cap h2{font-size:36px}.cap p{font-size:16px;margin-top:12px}.dots{margin-bottom:18px}
+ .say{padding:110px 0}.wall{padding-top:100px}}
+@media (prefers-reduced-motion:reduce){.story{height:auto}.pin{position:static;height:auto;padding-top:80px}.belt{animation:none}.say span{opacity:1}
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+`
+
 /** A follow button: browser notifications for a receipt, a caller or a token. */
 const follow = (kind, ref, off, on, done) => `<button class="follow" data-kind="${kind}" data-ref="${esc(ref)}" data-off="${esc(off)}" data-on="${esc(on)}" data-done="${esc(done)}">${esc(off)}</button>`
 
@@ -346,9 +434,9 @@ const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks i
 ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>${CSS}${MOTION}</style><script>document.documentElement.classList.add('js')</script></head><body>
+<style>${CSS}${MOTION}${STORY_CSS}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
-<div class="links">${NAV.map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}<a class="cta" href="/#check">Check a call</a></div></nav>
+<div class="links">${NAV.map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}<a class="cta" href="/#check" data-mag>Check a call</a></div></nav>
 ${body}
 <footer class="foot"><div class="wrap"><div class="fi">
   <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens, read straight from the chain and never edited afterwards.</p></div>
@@ -389,7 +477,7 @@ const DEMOS = [
 ]
 const [DEMO, DEMO_J] = DEMOS[0]
 
-const pasteForm = (value = '', token = '', id = true) => `<form class="paste" action="/x" method="post"${id ? ' id="check"' : ''}><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button>Check it</button></form>`
+const pasteForm = (value = '', token = '', id = true) => `<form class="paste" action="/x" method="post"${id ? ' id="check"' : ''}><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button data-mag>Check it</button></form>`
 
 /** A receipt card for lists: verdict, what was said, who said it. */
 const mini = (w) => {
@@ -417,39 +505,41 @@ const FAQ = [
   ['How do notifications work?', 'Follow a receipt, a caller or a token and your browser tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
 ]
 
+const tkt = (w, i) => {
+  const [state, label] = tagOf(w)
+  return `<a class="tw" href="${w.example ? '/#check' : `/r/${w.id}`}" style="--r:${[-2, 1.6, -1.2, 2.2, -1.6, 1.1][i % 6]}deg"><div class="tkt"><div class="h"><span class="tag ${state}">${label}</span><span>${w.example ? 'example' : ago(w.lock_time)}</span></div><div class="cl">“${esc(clip(pretty(w).split('\n')[0], 72))}”</div><div>${esc(w.caller)} on $${esc(clip(w.symbol, 12))}</div></div></a>`
+}
+const words = (t, cls = '') => t.split(' ').map((x) => `<span${cls ? ` class="${cls}"` : ''}>${x}</span>`).join(' ')
+const STEPS = [
+  ['The call goes out.', 'Someone posts that the dev will never sell. Thousands of people read it, and almost none of them will ever find out how it ended.'],
+  ['The chain keeps going.', 'Qalibre pins the call to the second it was posted, then follows every transfer and every trade of that token on Robinhood Chain from there.'],
+  ['The receipt prints.', 'When the call’s time is up, the result is printed and stamped. Reply with it under the original post, so everyone who saw the call sees how it ended.'],
+]
+
 export const home = (env, d = { stats: {}, latest: [] }) => {
-  const latest = d.latest?.length ? `<section class="block" data-r><div class="wrap"><div class="sh"><div><div class="kicker">Just printed</div><h2>Fresh off the printer.</h2></div><a class="ghost arrow" href="/roll">All receipts</a></div><div class="cards">${d.latest.slice(0, 6).map(mini).join('')}</div></div></section>` : ''
-  return shell(env, 'Qalibre: every call gets a receipt', `<main class="hero">
-  <section class="lede">
-    <a class="eyebrow fade" href="/how"><i></i>Live on Robinhood Chain</a>
-    <h1 class="rise"><span class="ln"><span>Every call</span></span><span class="ln"><span>gets a</span></span><span class="ln"><span><em>receipt.</em></span></span></h1>
-    <p class="sub fade" style="--d:.35s">Paste a link to any call on X. Qalibre goes back to the moment it was posted, follows Robinhood Chain from there, and tells you plainly whether it held up.</p>
-    <div class="fade" style="--d:.5s">${pasteForm()}</div>
-    <ul class="assure fade" style="--d:.6s"><li>Free to use</li><li>No account or wallet</li><li>Old calls answered in seconds</li></ul>
-  </section>
-  <section class="stage" id="stage" aria-label="The Qalibre printer printing example receipts" style="--vled:#FF5A3C" data-leds="${DEMOS.map((x) => x[2]).join(',')}">
-    <div class="glow"></div><div class="shadow"></div>
+  const real = (d.latest || []).slice(0, 10)
+  const items = real.length >= 4 ? real : [...real, ...DEMOS.map(([w, j]) => ({ ...w, status: 'done', verdict: j.verdict }))]
+  return shell(env, 'Qalibre: every call gets a receipt', `<header class="top">
+  <a class="eyebrow fade" href="/how"><i></i>Live on Robinhood Chain</a>
+  <h1 class="rise"><span class="ln"><span>Every call gets</span></span><span class="ln"><span>a <em>receipt.</em></span></span></h1>
+  <p class="sub fade" style="--d:.3s">Paste a link to any call on X. Qalibre goes back to the second it was posted, follows Robinhood Chain from there, and tells you plainly whether it held up.</p>
+  <div class="fade" style="--d:.45s">${pasteForm()}</div>
+  <ul class="assure fade" style="--d:.55s"><li>Free to use</li><li>No account or wallet</li><li>Old calls answered in seconds</li></ul>
+</header>
+<section class="story" aria-label="How a call becomes a receipt"><div class="pin">
+  <div><div class="kicker">How it works</div><div class="dots"><i class="on"></i><i></i><i></i></div>
+    <div class="capbox">${STEPS.map(([h, t], i) => `<div class="cap${i === 0 ? ' on' : ''}"><h2>${h}</h2><p>${t}</p></div>`).join('')}</div></div>
+  <div class="stw" aria-hidden="true"><div class="st">
+    <div class="xcard"><div class="av a1"></div><div><div class="xn"><b>moonboi</b><span>@moonboi_rh</span></div><p>Dev will never sell. $MOONCAT is the one, loading every dip.</p></div></div>
+    <div class="shadow"></div>
     <div class="pr"><div class="feet"><i></i><i></i></div><div class="body"></div><div class="grille"><i></i><i></i><i></i></div><div class="btn"></div>
       <div class="screen"><div class="eyes"><div class="eye"></div><div class="eye"></div></div></div><div class="slot"></div></div>
-    <div class="feed"><div class="paper" id="paper">${slip(env, DEMO, DEMO_J)}</div></div>
-    <template id="ex">${DEMOS.map(([w, j]) => `<div>${slip(env, w, j)}</div>`).join('')}</template>
-  </section>
-</main>
-<section class="block" data-r><div class="wrap two">
-  <div><div class="kicker">How it works</div><h2>Paste a link.<br>The chain answers.</h2>
-    <ul class="ticks"><li><span><b>Copy any call.</b> Any post on X that names a Robinhood Chain token, by its ticker or its address.</span></li><li><span><b>Paste it here.</b> The call is pinned to the moment it went out, so it never matters when you paste it.</span></li><li><span><b>Reply with the receipt.</b> It lands right under the original post, where everyone who saw the call can see how it ended.</span></li></ul>
-    <a class="ghost arrow more" href="/how">See how calls are judged</a></div>
-  <div class="thread" aria-hidden="true">
-    <div class="xp"><div class="av a1"></div><div><div class="xn"><b>moonboi</b><span>@moonboi_rh · 1d</span></div><p>Dev will never sell. $MOONCAT is the one, loading every dip.</p></div></div>
-    <div class="xp"><div class="av a2"></div><div><div class="xn"><b>Tracker</b><span>@onchain_tracker · now</span></div><p>Here’s how that went.</p>
-      <div class="lc"><div class="lcs"><span class="stamp broke">DIDN’T HOLD</span></div><div class="lct"><b>“Dev will never sell.”</b><span>The dev wallet moved out 6.2% of supply. Price is down 41%.</span><em>qalibre.app</em></div></div></div></div>
-  </div>
+    <div class="feed"><div class="paper">${slip(env, DEMO, DEMO_J)}</div></div>
+  </div></div>
 </div></section>
-<section class="dark" data-r><div class="wrap">
-  <div class="kicker">Why you can trust it</div><h2>A call is words.<br>The chain keeps the numbers.</h2>
-  <div class="trio"><div><b>Read from the chain</b><p>Every fact on a receipt comes from Robinhood Chain’s own records. No opinions, no sentiment, no guessing.</p></div><div><b>Pinned to the moment</b><p>The post’s own timestamp fixes the point Qalibre measures from, so nobody can move a call after the fact.</p></div><div><b>Printed once</b><p>A receipt is never edited. If the post is deleted, the receipt still holds what it said.</p></div></div>
-</div></section>
-${latest}
+<section class="dark say"><div class="wrap"><p>${words('A call is words. The chain keeps the numbers.')} ${words('Qalibre prints the difference.', 't')}</p></div></section>
+<section class="wall"><div class="wrap"><div class="sh"><div><div class="kicker">Just printed</div><h2>Fresh off the printer.</h2></div><a class="ghost arrow" href="/roll">All receipts</a></div></div>
+  <div class="beltw"><div class="belt">${[...items, ...items].map(tkt).join('')}</div></div></section>
 <section class="end" data-r><div class="wrap"><h2>Got a call you want checked?</h2><p class="lead">Paste it below. Most receipts print in a few seconds.</p>${pasteForm('', '', false)}
   <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Or look up a token by its address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
   ${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}</div></section>`)
