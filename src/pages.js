@@ -548,6 +548,139 @@ h1 em,.hl h1 em{font-style:italic;background:none;-webkit-text-fill-color:curren
 @media (prefers-reduced-motion:reduce){.hl h1,.hs,.line,.obj{animation:none}}
 `
 
+/** Paper and ink, with green and brass. Loaded last. */
+const PAPERINK = `
+:root{--bg:#F6F4EF;--paper:#FFFFFF;--paper2:#ECE8DF;--ink:#111214;--ink2:#5B5E66;--mute:#A3A39C;--soft:#ECE8DF;--green:#0F4D3A;--green2:#13603F;--mint:#6CC3A0;--brass:#B08D57;--teal:#0F4D3A;--red:#A33A2B;--ease:cubic-bezier(.3,.6,.1,1)}
+body{background:var(--bg);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-feature-settings:'cv11','ss01'}
+h1,h2,h3,.rp h2,.tk h2,.rolltitle h2,.ac h1,.hi h1,.ph1 h1,.end h2{font-family:'Inter',system-ui,sans-serif;font-weight:600}
+h1{font-size:clamp(46px,6.6vw,86px);line-height:.98;letter-spacing:-.048em;text-wrap:balance}
+h2{font-size:clamp(32px,4.2vw,52px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1 span,h2 span{display:block}h1 em{font-style:normal;color:var(--green);background:none;-webkit-text-fill-color:currentColor}
+.g{color:var(--green)}.mint{color:var(--mint)}.center{text-align:center}.narrow{margin-left:auto;margin-right:auto}
+.wrap{max-width:1160px;padding:0 max(20px,env(safe-area-inset-left,0px))}
+/* nav */
+.nav{height:68px;padding:0 max(20px,calc((100vw - 1160px)/2));background:rgba(246,244,239,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);gap:24px}
+.nav.stuck{background:rgba(246,244,239,.86)}
+.brand{color:var(--ink)}
+.links{margin-left:auto;gap:24px;font-size:15px;color:var(--ink2)}.links a.on{color:var(--ink)}
+.me{width:34px;height:34px}
+/* buttons */
+.bn,.cta{display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 24px;border-radius:14px;background:var(--green);color:#F6F4EF!important;font-weight:600;font-size:16px;border:0;cursor:pointer;transition:transform .15s var(--ease),background .2s;box-shadow:none}
+.bn:hover,.cta:hover{background:var(--green2);transform:none;box-shadow:none}.bn:active,.cta:active{transform:scale(.98)}
+.bn-small{height:40px;padding:0 16px;font-size:14px;border-radius:11px;white-space:nowrap;flex:none}
+.bn-light{background:#F6F4EF;color:var(--green)!important;margin-top:30px}.bn-light:hover{background:#fff}
+.ghost{height:54px;padding:0 22px;border-radius:14px;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(17,18,20,.14);font-weight:600}
+.ghost:hover{background:rgba(17,18,20,.04);box-shadow:inset 0 0 0 1.5px rgba(17,18,20,.14);transform:none}
+.actions .cta,.actions .ghost,.fw .follow{height:46px}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:6px}
+/* type helpers */
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:14px;font-weight:600;color:var(--green);background:none;box-shadow:none;padding:0}
+.eyebrow.center{justify-content:center}
+.ring{width:12px;height:12px;border-radius:6px;box-shadow:inset 0 0 0 3.5px var(--brass),inset 0 0 0 12px var(--bg);position:relative}
+.ring:after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--brass);opacity:0;animation:ringp 2.4s var(--ease) infinite}
+@keyframes ringp{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+.lede{padding-top:0!important;margin:26px 0 0;max-width:34em;font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:var(--ink2)}
+.bt{margin:22px 0 0;max-width:36em;font-size:17px;line-height:1.65;color:var(--ink2)}
+.note{margin:18px 0 0;font-size:14px;line-height:1.55;color:var(--mute);max-width:36em}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--ink2)}
+.kicker b{color:var(--green);font-variant-numeric:tabular-nums}.kicker.gold{color:#D9C49D}
+/* paste */
+.paste{display:flex;gap:10px;margin-top:34px;max-width:560px;padding:0;background:transparent;box-shadow:none;border-radius:0}
+.paste:focus-within{box-shadow:none}
+.paste input{height:54px;flex:1 1 auto;min-width:0;padding:0 18px;border-radius:14px;background:#fff;font-size:16px;box-shadow:inset 0 0 0 1.5px rgba(17,18,20,.1);transition:box-shadow .2s}
+.paste input:focus{box-shadow:inset 0 0 0 1.5px var(--green)}
+.paste button{height:54px;padding:0 22px;border-radius:14px;background:var(--green);color:#F6F4EF;font-weight:600;font-size:16px}
+.paste button:hover{background:var(--green2)}
+/* hero */
+.hero{display:block;min-height:0;padding:clamp(20px,5vh,72px) 0 clamp(56px,8vw,110px)}.hero:before{display:none}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,80px);align-items:center}
+.hero h1{font-size:clamp(46px,min(6.6vw,11vh),86px)}
+/* the phone plays the product */
+.phone{justify-self:center;width:min(360px,100%);aspect-ratio:9/17;border-radius:46px;background:var(--ink);padding:11px;box-shadow:0 40px 80px -36px rgba(15,77,58,.45),0 18px 36px -24px rgba(17,18,20,.5)}
+.phone-top{height:64px;border-radius:36px 36px 0 0;background:#FBFAF7;display:flex;align-items:center;gap:10px;padding:0 20px;font-size:14px}
+.phone-top small{display:block;color:var(--mute);font-size:12px}
+.av{width:34px;height:34px;border-radius:50%;flex:none}
+.a1{background:conic-gradient(from 90deg,#2F5E7A 0 50%,#6E5A3A 0 100%)}.a2{background:conic-gradient(from 200deg,#5C4A86 0 50%,#2E6E5E 0 100%)}
+.chat{height:calc(100% - 64px);border-radius:0 0 36px 36px;background:#E7E2D7;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden}
+.msg{max-width:88%;border-radius:16px;padding:9px 12px;font-size:13px;line-height:1.4;background:#fff;box-shadow:0 1px 1px rgba(17,18,20,.06)}
+.msg.in b{font-weight:500}.msg .meta{display:block;margin-top:4px;font-size:11px;color:var(--mute)}
+.msg.out{align-self:flex-end;background:#DCEFD9}
+.typing{display:flex;align-items:center;gap:4px;color:var(--ink2)}
+.typing i{width:5px;height:5px;border-radius:3px;background:var(--mute);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}.typing span{margin-left:6px;font-size:12px}
+@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}
+.msg.card{padding:4px;max-width:96%}
+.rc{background:#fff;border-radius:12px;padding:12px 14px 14px;font-family:'Geist Mono',monospace;font-size:11px;color:var(--ink2);box-shadow:inset 0 0 0 1px #EEE9DF}
+.rch{display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.rc p{font-family:'Inter',sans-serif;font-weight:600;font-size:16px;letter-spacing:-.02em;color:var(--ink);margin:8px 0 6px}
+.rc .kv{padding:2px 0}.rc .kv b.bad{color:var(--red)}
+.rc .stamp{display:block;font-size:15px;padding:3px 10px;margin:10px auto 0;border-width:2.5px;color:var(--red);border-color:var(--red)}
+.done b{display:block;font-size:14px;font-weight:600}.done span{font-size:12px;color:var(--ink2)}
+.s1,.s2,.s3,.s4{animation-duration:11s;animation-iteration-count:infinite;animation-timing-function:var(--ease);animation-fill-mode:both}
+.s1{animation-name:s1}.s2{animation-name:s2}.s3{animation-name:s3}.s4{animation-name:s4}
+.press{animation:pressq 11s infinite}
+@keyframes s1{0%,4%{opacity:0;transform:translateY(10px)}8%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes s2{0%,10%{opacity:0;max-height:0;padding-block:0;margin-top:-8px}13%,27%{opacity:1;max-height:40px;padding-block:9px;margin-top:0}30%,100%{opacity:0;max-height:0;padding-block:0;margin-top:-8px}}
+@keyframes s3{0%,29%{opacity:0;transform:translateY(14px) scale(.98);max-height:0}34%,94%{opacity:1;transform:none;max-height:300px}100%{opacity:0;max-height:300px}}
+@keyframes s4{0%,58%{opacity:0;transform:translateY(10px);max-height:0;padding-block:0}62%,94%{opacity:1;transform:none;max-height:80px;padding-block:9px}100%{opacity:0;max-height:80px}}
+@keyframes pressq{0%,40%{opacity:0;transform:rotate(-6deg) scale(1.8)}44%{opacity:1;transform:rotate(-6deg) scale(.95)}47%,100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+/* bands */
+.band,.band-ink{background:#0C0D0E;color:var(--bg)}
+.stats-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding-block:38px}
+.stats b{display:block;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bg)}
+.stats span{font-size:14px;color:#A3A6AD}
+.section{padding:clamp(80px,11vw,150px) 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,7vw,100px);align-items:center}
+.band-green{background:var(--green);color:var(--bg)}.band-green .bt{color:rgba(246,244,239,.78)}
+.band-ink .note{color:#7D8088}.band-ink .note a{color:#C9CBD0}
+/* pillars */
+.pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:60px}
+.pillar{background:#fff;border-radius:26px;padding:14px 14px 28px;display:flex;flex-direction:column}
+.pillar .kicker{margin:24px 14px 10px}.pillar h3{margin:0 14px;font-size:clamp(22px,2.2vw,27px);letter-spacing:-.03em;line-height:1.15}
+.pillar>p:last-child{margin:12px 14px 0;color:var(--ink2);font-size:15px;line-height:1.6}
+.viz{background:var(--bg);border-radius:18px;padding:20px;min-height:168px;display:flex;flex-direction:column;justify-content:center}
+.minipost{display:flex;align-items:center;gap:10px}.minipost b{display:block;font-size:14px}.minipost small{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.vline{font-size:13px;color:var(--ink2);margin-top:14px;line-height:1.5}
+.tag{margin-left:auto;font-size:13px;font-weight:600;padding:4px 10px;border-radius:10px;letter-spacing:0;background:none}
+.tag.ok,.tag.held{color:var(--green);background:rgba(15,77,58,.08)}.tag.broke{color:var(--red);background:rgba(163,58,43,.08)}.tag.watching,.tag.recorded,.tag.failed{color:var(--ink2);background:rgba(17,18,20,.05)}
+.bars{display:grid;gap:16px}.bars div{display:grid;gap:8px;font-size:13px;color:var(--ink2)}
+.bars i{display:block;height:12px;width:var(--w);border-radius:6px;background:var(--paper2);transition:width 1.1s var(--ease) .4s}.bars i.r{background:var(--red)}
+.js [data-r]:not(.in) .bars i{width:0}
+.perms{list-style:none;margin:0;padding:0}
+.perms li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:14px;color:var(--ink2)}
+.perms b{color:var(--ink);font-weight:600}.perms b.bad{color:var(--red)}
+.js [data-r] .pillar{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js [data-r].in .pillar{opacity:1;transform:none}.js [data-r].in .pillar:nth-child(2){transition-delay:.12s}.js [data-r].in .pillar:nth-child(3){transition-delay:.24s}
+/* the caller card */
+.caller-card{background:#fff;color:var(--ink);border-radius:26px;padding:26px;max-width:440px;width:100%;justify-self:center;box-shadow:0 30px 60px -34px rgba(0,0,0,.5)}
+.cc-top{display:flex;align-items:center;gap:12px}.cc-top b{font-size:17px}.cc-top .vf{margin-left:10px}
+.cc-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 14px}
+.cc-stats div{background:var(--bg);border-radius:16px;padding:14px 16px}.cc-stats b{display:block;font-size:26px;letter-spacing:-.03em}.cc-stats span{font-size:13px;color:var(--ink2)}
+.caller-card .perms li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.okc{color:var(--green)!important}.bad2{color:var(--red)!important}
+.two.rev>:first-child{order:0}
+/* receipt cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:54px 0 40px}
+.cards img{width:100%;height:auto;border-radius:18px;box-shadow:0 24px 48px -30px rgba(17,18,20,.4)}
+.final{text-align:center}.final h2{margin-bottom:30px}.final .paste{margin:0 auto}.final .paste input{background:#1A1C1F;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12)}.final .paste button{background:var(--bg);color:var(--green)}.final .note{margin-left:auto;margin-right:auto}
+/* footer */
+.foot{margin-top:0;padding:34px 0 calc(34px + env(safe-area-inset-bottom));font-size:14px;color:var(--ink2)}
+.foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;max-width:1160px}.foot nav{display:flex;gap:22px;flex-wrap:wrap}.foot a:hover{color:var(--ink)}
+/* the rest of the site in the same system: white panels on paper, no shadows */
+.it,.list a,.list div.r,.board a,.facts div,.box,.pick,.empty,.post,.faq details,.steps div,.rules div{background:#fff;box-shadow:none;border-radius:20px}
+.faq details,.steps div,.rules div{padding:24px 26px}
+.it:hover,.list a:hover,.board a:hover{transform:none;box-shadow:none;background:#FCFBF8}
+.ac{box-shadow:none;border-radius:26px}
+.tabs{background:var(--paper2)}
+.ph1{text-align:center;max-width:860px}.ph1 .lead{margin:22px auto 0}
+.end{text-align:center}.end .lead{margin:18px auto 0}.end .paste{margin:36px auto 0}
+.chips a,.chip{background:var(--paper2)}
+.vf{background:rgba(15,77,58,.1);color:var(--green)}
+.three,.ledger,.hw{display:none}
+@media (max-width:880px){.links{display:none}.hero-in,.two{grid-template-columns:minmax(0,1fr)}.stats-in{grid-template-columns:repeat(2,minmax(0,1fr))}.pillars,.cards{grid-template-columns:minmax(0,1fr)}.pillars{margin-top:40px}
+ .nav .bn-small{margin-left:auto}.paste{flex-direction:column}.paste input{flex:none;width:100%}.paste button{width:100%}.phone{margin-top:20px}}
+@media (prefers-reduced-motion:reduce){.s2{display:none}.s1,.s3,.s4{opacity:1;transform:none;max-height:none;animation:none}.press{animation:none;opacity:1}.ring:after{animation:none}}
+`
+
 /** A follow button: browser notifications for a receipt, a caller or a token. */
 const fkey = (kind, ref) => `${kind}:${kind === 'caller' ? String(ref).toLowerCase().replace(/^@?/, '@') : String(ref).toLowerCase()}`
 /** A follow button. Follows live on the account; signed out, it leads to sign-in. */
@@ -561,26 +694,23 @@ const initial = (u) => (u.x_handle ? u.x_handle[1].toUpperCase() : '')
 const hue = (u) => (u.wallet ? parseInt(u.wallet.slice(2, 8), 16) % 360 : 165)
 const avatarStyle = (u) => `background:linear-gradient(135deg,hsl(${hue(u)} 75% 68%),hsl(${(hue(u) + 50) % 360} 60% 38%))`
 
+const LOGO = '<svg viewBox="0 -6 257 88" width="96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="8"><circle cx="24" cy="40" r="16"/><path d="M40 24 V78"/><circle cx="73" cy="40" r="16"/><path d="M89 24 V60"/><path d="M106 4 V60"/><path d="M123 24 V60"/><path d="M140 4 V60"/><circle cx="156" cy="40" r="16"/><path d="M189 24 V60 M189 42 A16 16 0 0 1 205 26"/><path d="M215 40 H247 M247 40 A16 16 0 1 0 242.3 51.3"/></g><circle cx="123" cy="10" r="5.6" fill="#B08D57"/><circle cx="123" cy="10" r="1.9" fill="#F6F4EF"/></svg>'
 const NAV = [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works'], ['/faq', 'Questions']]
-const navFor = (env) => (env.user ? [['/home', 'Your feed'], ['/roll', 'Receipts'], ['/callers', 'Callers']] : [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works']])
+const navFor = (env) => (env.user ? [['/home', 'Your feed'], ['/roll', 'Receipts'], ['/callers', 'Callers'], ['/faq', 'FAQ']] : [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works'], ['/faq', 'FAQ']])
 const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks it against Robinhood Chain and tells you whether it held up.', image = null, here = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <link rel="icon" href="/brand/icon-192.png"><link rel="apple-touch-icon" href="/brand/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#F6F4EF">
 ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>${CSS}${MOTION}${STORY_CSS}${CLASSIC}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
-<nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
-<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : `<a href="/signin"${here === '/signin' ? ' class="on"' : ''}>Sign in</a>`}</div>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>${CSS}${MOTION}${STORY_CSS}${PAPERINK}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
+<nav class="nav"><a class="brand" href="/" aria-label="Qalibre home">${LOGO}</a>
+<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}</div>${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : '<a class="bn bn-small" href="/signin">Sign in</a>'}<div hidden></div>
 <button class="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
 <div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/faq">Questions</a>${env.user ? '<a href="/settings">Your account</a>' : '<a href="/signin">Sign in</a>'}</div></nav>
 ${body}
-<footer class="foot"><div class="wrap"><div class="fi">
-  <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens, read straight from the chain and never edited afterwards.</p></div>
-  <div><b>Product</b><a href="/#check">Check a call</a><a href="/roll">Receipts</a><a href="/callers">Callers</a>${env.user ? '<a href="/home">Your feed</a>' : '<a href="/signin">Create an account</a>'}</div>
-  <div><b>Learn</b><a href="/how">How it works</a><a href="/how#rules">How a call is judged</a><a href="/faq">Questions</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</div>
-</div><div class="fb"><span>© ${new Date().getUTCFullYear()} Qalibre</span><span>Built on Robinhood Chain</span></div></div></footer>
+<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav></div></footer>
 <div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the moment it went out', 'Rebuilding the chain at that moment', 'Checking what happened next', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
 <script>${SITE_JS}document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}</script>
 </body></html>`
@@ -615,7 +745,7 @@ const DEMOS = [
 ]
 const [DEMO, DEMO_J] = DEMOS[0]
 
-const pasteForm = (value = '', token = '', id = true) => `<form class="paste" action="/x" method="post"${id ? ' id="check"' : ''}><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button data-mag>Check it</button></form>`
+const pasteForm = (value = '', token = '', id = true) => `<form class="paste" action="/x" method="post"${id ? ' id="check"' : ''}><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button>Check the call</button></form>`
 
 /** A receipt card for lists: verdict, what was said, who said it. */
 const mini = (w) => {
@@ -646,25 +776,69 @@ const FAQ = [
 ]
 
 export const home = (env, d = { stats: {}, latest: [] }) => {
-  const rows = (d.latest || []).slice(0, 6).map((w) => {
-    const [state, label] = tagOf(w)
-    return `<a class="lr" href="/r/${w.id}"><span class="vd ${state}">${label.charAt(0) + label.slice(1).toLowerCase()}</span><span class="q">“${esc(clip(pretty(w).split('\n')[0], 80))}”</span><span class="by">${esc(w.caller)} on $${esc(clip(w.symbol, 12))}</span><span class="ag">${ago(w.lock_time)}</span></a>`
-  }).join('')
-  return shell(env, 'Qalibre: every call gets a receipt', `<main class="hw">
-  <section class="hl">
-    <h1>Every call<br>gets a <em>receipt.</em></h1>
-    <p class="hs">Paste a link to any call on X about a Robinhood Chain token. Qalibre reads the chain from the second it was posted and tells you, plainly, whether it held up.</p>
-    <form class="line" action="/x" method="post" id="check"><input name="u" placeholder="Paste a link to a post on X" autocomplete="off" spellcheck="false" required><button>Check</button></form>
-    <p class="hn">Free, and no sign-up needed.</p>
-  </section>
-  <figure class="obj">${slip(env, DEMO, DEMO_J)}</figure>
-</main>
-<section class="three">
-  <p><b>Paste a call.</b> Any post on X that names a token, by its ticker or its address.</p>
-  <p><b>It goes back in time.</b> The post’s own timestamp fixes the moment Qalibre measures from.</p>
-  <p><b>The chain decides.</b> Held up, didn’t hold, or on record. A receipt is never edited.</p>
-</section>
-${rows ? `<section class="ledger"><div class="lh"><h2>Recent receipts</h2><a href="/roll">See all</a></div>${rows}</section>` : ''}`)
+  const n = d.stats || {}
+  const cards = (d.latest || []).filter((w) => w.status === 'done').slice(0, 3)
+  return shell(env, 'Qalibre: every call gets a receipt', `<section class="hero"><div class="wrap hero-in">
+  <div>
+    <p class="eyebrow"><span class="ring" aria-hidden="true"></span>Live on Robinhood Chain</p>
+    <h1><span>Every call</span><span class="g">gets a receipt.</span></h1>
+    <p class="lede">Paste any call from X about a Robinhood Chain token. Qalibre reads the chain from the second it was posted and tells you whether it held up.</p>
+    ${pasteForm()}
+    <p class="note">Free. No sign-up needed to check a call.</p>
+  </div>
+  <div class="phone" role="img" aria-label="A call on X, and the Qalibre receipt posted under it">
+    <div class="phone-top"><span class="av a1"></span><span><b>moonboi</b><small>@moonboi_rh</small></span></div>
+    <div class="chat">
+      <div class="msg in"><b>Dev will never sell. $MOONCAT is the one, loading every dip.</b><span class="meta">Yesterday · 2.1K views</span></div>
+      <div class="msg out s1">How did this one end?</div>
+      <div class="msg in s2 typing"><i></i><i></i><i></i><span>Reading the chain</span></div>
+      <div class="msg in card s3"><div class="rc"><div class="rch"><span>qalibre</span><span>24 hours later</span></div><p>“Dev will never sell.”</p><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2% of supply</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><span class="stamp broke press">DIDN’T HOLD</span></div></div>
+      <div class="msg in done s4"><b>Posted under the call</b><span>Everyone who saw it now sees how it ended.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band stats" aria-label="On record" data-r><div class="wrap stats-in">
+  <div><b data-n="${n.total || 0}">${fmt(n.total || 0)}</b><span>calls on record</span></div>
+  <div><b data-n="${n.held || 0}">${fmt(n.held || 0)}</b><span>held up</span></div>
+  <div><b data-n="${n.broke || 0}">${fmt(n.broke || 0)}</b><span>didn’t hold</span></div>
+  <div><b data-n="${n.callers || 0}">${fmt(n.callers || 0)}</b><span>callers with a record</span></div>
+</div></section>
+
+<section class="section" id="how"><div class="wrap">
+  <p class="eyebrow center">What every receipt gives you</p>
+  <h2 class="center"><span>Built so nobody can rewrite</span><span>what they said.</span></h2>
+  <div class="pillars" data-r>
+    <article class="pillar"><div class="viz"><div class="minipost"><span class="av a1"></span><div><b>@moonboi_rh</b><small>13 Dec, 16:01:07</small></div><span class="tag ok">Pinned</span></div><p class="vline">The block this post went out in is found from the post itself.</p></div>
+      <p class="kicker"><b>01</b> The moment</p><h3>Pinned to the second it was said.</h3><p>Every post on X carries the time it went out. Qalibre measures from that exact second, so it never matters when the call is pasted.</p></article>
+    <article class="pillar"><div class="viz"><div class="bars"><div><span>Price at the call</span><i style="--w:100%"></i></div><div><span>Price when checked</span><i class="r" style="--w:59%"></i></div></div></div>
+      <p class="kicker"><b>02</b> The judge</p><h3>The chain decides, nobody else.</h3><p>Prices, dev wallets and burns are read straight from Robinhood Chain. No opinions, no sentiment, no one to argue with.</p></article>
+    <article class="pillar"><div class="viz"><ul class="perms"><li><span>Verdict</span><b class="bad">Didn’t hold</b></li><li><span>Can be edited</span><b>Never</b></li><li><span>If the post is deleted</span><b>Kept</b></li></ul></div>
+      <p class="kicker"><b>03</b> The record</p><h3>Printed once. Kept for good.</h3><p>A receipt is never changed after it prints. Every caller and every token builds a public record, one receipt at a time.</p></article>
+  </div>
+</div></section>
+
+<section class="section band-green"><div class="wrap two rev">
+  <div class="caller-card" data-r><div class="cc-top"><span class="av a2"></span><div><b>@onchain_sam</b><span class="vf">Verified</span></div></div>
+    <div class="cc-stats"><div><b>7 of 9</b><span>calls held up</span></div><div><b>78%</b><span>record</span></div></div>
+    <ul class="perms"><li><span>“$EMBER burns 10% tonight”</span><b class="okc">Held up</b></li><li><span>“$GLOW 3x by Friday”</span><b class="okc">Held up</b></li><li><span>“Dev won’t sell $PIX”</span><b class="bad2">Didn’t hold</b></li></ul></div>
+  <div><p class="kicker gold">For callers</p><h2><span>Good calls deserve</span><span>a record.</span></h2>
+    <p class="bt">Every call you make is checked and kept on your own page. Prove your X handle is yours in a minute, and your page carries a verified mark, so people know the record is really you.</p>
+    <a class="bn bn-light" href="${env.user ? '/settings#claim' : '/signin?next=/settings'}">Verify your handle</a></div>
+</div></section>
+
+${cards.length ? `<section class="section"><div class="wrap">
+  <p class="eyebrow center">Just printed</p>
+  <h2 class="center"><span>Receipts worth sharing.</span><span>Calls worth checking.</span></h2>
+  <div class="cards" data-r>${cards.map((w) => `<a href="/r/${w.id}"><img src="/r/${w.id}.png" alt="Receipt: ${esc(clip(pretty(w), 60))}" width="1200" height="675" loading="lazy"></a>`).join('')}</div>
+  <p class="bt center narrow"><a class="ul" href="/roll">See every receipt</a></p>
+</div></section>` : ''}
+
+<section class="section final band-ink"><div class="wrap center">
+  <h2><span>Paste a call.</span><span class="mint">See how it really ended.</span></h2>
+  ${pasteForm('', '', false)}
+  <p class="note">Free on Robinhood Chain. ${env.user ? '' : '<a class="ul" href="/signin">Sign in</a> to follow callers and get alerts.'}</p>
+</div></section>`)
 }
 
 const ICONS = [
