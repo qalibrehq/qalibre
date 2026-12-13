@@ -8,7 +8,7 @@ import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage } from './pages.js'
 import { receiptCard } from './card.js'
 
 const cfg = {
@@ -87,6 +87,8 @@ const server = createServer(async (req, res) => {
     }
     if (p === '/') return html(home(cfg, eng.homeData()))
     if (p === '/callers') return html(board(cfg, eng.boardData()))
+    if (p === '/how') return html(howPage(cfg))
+    if (p === '/faq') return html(faqPage(cfg))
     // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
     if (p === '/x') {
       const q = req.method === 'POST' ? await form(req) : url.searchParams
