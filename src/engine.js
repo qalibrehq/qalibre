@@ -15,7 +15,11 @@ const PONS_START = 123312300
 // The rolling index starts a week back: about 750,000 blocks a day.
 const WINDOW = 5_250_000
 
-export function engine(db, cfg) {
+export function engine(db, cfg, push = null) {
+  // Everyone following the receipt, its caller (X calls only: Telegram names are another namespace) or its token.
+  const targets = (w) => [['r', w.id], ['token', w.token], ...(w.src === 'x' ? [['caller', w.caller]] : [])]
+  const tell = (w, msg) => push?.notify(targets(w), { url: `${cfg.BASE_URL}/r/${w.id}`, tag: `r${w.id}`, ...msg }).catch((e) => console.log('notify failed', e.message))
+
   // ---- index --------------------------------------------------------------
   function savePool(p) {
     db.run('INSERT OR IGNORE INTO pools (id, c0, c1, fee, spacing, hooks, block) VALUES (?,?,?,?,?,?,?)', p.id, p.c0, p.c1, p.fee, p.spacing, p.hooks, p.block)
@@ -196,6 +200,7 @@ export function engine(db, cfg) {
       throw new Error('could not save the call')
     }
     const id = Number(r.lastInsertRowid)
+    if (due > t) push?.notify([['caller', '@' + post.handle], ['token', tok.address]], { title: `New call from @${post.handle}`, body: `"${post.text.slice(0, 110)}" Qalibre is watching $${tok.symbol}.`, url: `${cfg.BASE_URL}/r/${id}`, tag: `r${id}` }).catch(() => {})
     // The call's time is already up: settle it now, at the block its window closed.
     if (due <= t) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', id)
@@ -223,6 +228,8 @@ export function engine(db, cfg) {
     const j = judge(w)
     if (verdict) j.verdict = verdict
     db.run("UPDATE watches SET status = 'done', verdict = ?, check_block = ?, check_time = ?, dev1 = ?, dead1 = ?, sqrt1 = ? WHERE id = ?", j.verdict, w.check_block, w.check_time, w.dev1, w.dead1, w.sqrt1, w.id)
+    db.run('INSERT INTO events (watch_id, block, time, kind, text) VALUES (?,?,?,?,?)', w.id, w.check_block, w.check_time, 'checked', verdict ? 'The chain answered early.' : 'Checked at the deadline.')
+    tell(w, { title: `${VERDICT[j.verdict]}: Receipt No. ${w.id}`, body: `${w.caller} on $${w.symbol}: "${pretty(w).slice(0, 100)}"` })
     if (!w.chat_id) return
     const text = receiptText(w, j, !!verdict)
     const png = await receiptCard(w, j, cfg.BASE_URL).catch((e) => console.log('card failed', e.message))
@@ -245,6 +252,10 @@ export function engine(db, cfg) {
         const r = check(w, s, JSON.parse(w.alarms || '{}'))
         db.run('UPDATE watches SET alarms = ? WHERE id = ?', JSON.stringify(r.state), w.id)
         if (r.resolve) { await close(w, s, r.resolve); continue }
+        for (const a of r.alarms) {
+          db.run('INSERT INTO events (watch_id, block, time, kind, text) VALUES (?,?,?,?,?)', w.id, s.block, now(), a.key, a.text.charAt(0).toUpperCase() + a.text.slice(1) + '.')
+          tell(w, { title: `Live alarm on $${w.symbol}`, body: `${a.text.charAt(0).toUpperCase() + a.text.slice(1)}. Receipt No. ${w.id}, ${w.caller}.` })
+        }
         if (w.chat_id) for (const a of r.alarms)
           await send(w.chat_id, `<b>Live alarm</b> on Receipt No. ${w.id}: ${esc(a.text)}.\nBlock ${fmt(s.block)} · ${cfg.BASE_URL}/r/${w.id}`, w.claim_msg)
       } catch (e) {
@@ -306,5 +317,24 @@ export function engine(db, cfg) {
     return { address: tokens[0].creator, tokens, count, calls, per, reused, source: tokens[0].creator_src }
   }
 
-  return { index, remember, fromX, watch, tokenData, callerData, creatorData }
+  /** The home page's live numbers and its latest receipts. */
+  function homeData() {
+    const n = db.get(`SELECT count(*) total, sum(status = 'done' AND verdict = 'held') held, sum(status = 'done' AND verdict = 'broke') broke,
+      sum(status = 'watching') watching, count(DISTINCT CASE WHEN src = 'x' THEN lower(caller) END) callers FROM watches WHERE status != 'failed'`)
+    return { stats: n, latest: db.all("SELECT * FROM watches WHERE status != 'failed' ORDER BY id DESC LIMIT 6") }
+  }
+
+  /** Callers on X with at least three checkable calls, by the share that held up. */
+  const BOARD_MIN = 3
+  function boardData() {
+    const ranked = db.all(`SELECT caller, count(*) calls, sum(verdict = 'held') held, sum(verdict = 'broke') broke, sum(status = 'watching') open
+      FROM watches WHERE src = 'x' AND status != 'failed' GROUP BY lower(caller)
+      HAVING sum(verdict = 'held') + sum(verdict = 'broke') >= ${BOARD_MIN}
+      ORDER BY (sum(verdict = 'held') * 1.0 / (sum(verdict = 'held') + sum(verdict = 'broke'))) DESC, sum(verdict = 'held') + sum(verdict = 'broke') DESC LIMIT 100`)
+    const recent = db.all(`SELECT caller, count(*) calls, sum(verdict = 'held') held, sum(verdict = 'broke') broke, sum(status = 'watching') open, max(lock_time) last
+      FROM watches WHERE src = 'x' AND status != 'failed' GROUP BY lower(caller) ORDER BY last DESC LIMIT 30`)
+    return { ranked, recent, min: BOARD_MIN }
+  }
+
+  return { index, remember, fromX, watch, tokenData, callerData, creatorData, homeData, boardData }
 }

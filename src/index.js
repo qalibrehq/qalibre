@@ -4,10 +4,11 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { open } from './db.js'
 import { engine } from './engine.js'
+import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board } from './pages.js'
 import { receiptCard } from './card.js'
 
 const cfg = {
@@ -15,19 +16,42 @@ const cfg = {
   BOT_USERNAME: process.env.BOT_USERNAME || 'QalibreBot',
 }
 const db = open()
-const eng = engine(db, cfg)
+const push = pusher(db, cfg.BASE_URL)
+const eng = engine(db, cfg, push)
 
 // ---- web ----------------------------------------------------------------------
 let cachedHead = { at: 0, block: 0 }
 
 // Each check reads the chain for a few seconds, so one visitor gets 20 new checks an hour.
 const quota = new Map()
-const allowed = (ip) => {
+const allowed = (ip, max = 20) => {
   const t = Date.now(), list = (quota.get(ip) || []).filter((x) => t - x < 3_600_000)
-  if (list.length >= 20) return false
+  if (list.length >= max) return false
   list.push(t); quota.set(ip, list)
   return true
 }
+const SW = `// Qalibre notifications
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+self.addEventListener('push', (e) => {
+  const d = e.data ? e.data.json() : {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Qalibre', { body: d.body || '', icon: '/brand/icon-192.png', tag: d.tag, renotify: true, data: { url: d.url || '/' } }))
+})
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(self.clients.openWindow(e.notification.data.url))
+})
+`
+const MANIFEST = JSON.stringify({
+  name: 'Qalibre', short_name: 'Qalibre', description: 'Every call gets a receipt.', start_url: '/', display: 'standalone',
+  background_color: '#EDE6D9', theme_color: '#EDE6D9',
+  icons: [{ src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+})
+const json = (req) => new Promise((resolve) => {
+  let b = ''
+  req.on('data', (c) => { b += c; if (b.length > 8192) req.destroy() })
+  req.on('end', () => { try { resolve(JSON.parse(b)) } catch { resolve(null) } })
+})
 const form = (req) => new Promise((resolve) => {
   let b = ''
   req.on('data', (c) => { b += c; if (b.length > 4096) req.destroy() })
@@ -44,12 +68,25 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'max-age=4' })
       return res.end(JSON.stringify({ block: cachedHead.block }))
     }
-    const brand = p.match(/^\/brand\/(avatar|og|x-header|telegram-intro)\.png$/)
+    const brand = p.match(/^\/brand\/(avatar|og|x-header|telegram-intro|icon-180|icon-192|icon-512)\.png$/)
     if (brand) {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
       return res.end(readFileSync(new URL(`../assets/brand/${brand[1]}.png`, import.meta.url)))
     }
-    if (p === '/') return html(home(cfg))
+    if (p === '/sw.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(SW) }
+    if (p === '/manifest.webmanifest') { res.writeHead(200, { 'content-type': 'application/manifest+json' }); return res.end(MANIFEST) }
+    if (p === '/api/push/key') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ key: push.key })) }
+    if (p === '/api/follow' && req.method === 'POST') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+      const b = await json(req)
+      try {
+        if (!allowed('f:' + ip, 120)) throw new Error('slow down')
+        push.follow(b?.sub, b?.kind, b?.ref, !!b?.on)
+        res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}')
+      } catch (e) { res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: e.message })) }
+    }
+    if (p === '/') return html(home(cfg, eng.homeData()))
+    if (p === '/callers') return html(board(cfg, eng.boardData()))
     // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
     if (p === '/x') {
       const q = req.method === 'POST' ? await form(req) : url.searchParams
@@ -63,7 +100,11 @@ const server = createServer(async (req, res) => {
       if (r.need) return html(needToken(cfg, r.post, r.why, r.choices))
       return html(pasteError(cfg, r.error, link), 400)
     }
-    if (p === '/roll') return html(roll(cfg, db.all('SELECT * FROM watches ORDER BY id DESC LIMIT 60')))
+    if (p === '/roll') {
+      const v = url.searchParams.get('v')
+      const where = v === 'held' || v === 'broke' ? `WHERE status = 'done' AND verdict = '${v}'` : v === 'watching' ? "WHERE status = 'watching'" : ''
+      return html(roll(cfg, db.all(`SELECT * FROM watches ${where} ORDER BY id DESC LIMIT 60`), v))
+    }
     const png = p.match(/^\/r\/(\d+)\.png$/)
     if (png) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(png[1]))
@@ -96,7 +137,7 @@ const server = createServer(async (req, res) => {
     const r = p.match(/^\/r\/(\d+)$/)
     if (r) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(r[1]))
-      return w ? html(receiptPage(cfg, w, w.status === 'done' ? judge(w) : null)) : html(notFound(cfg), 404)
+      return w ? html(receiptPage(cfg, w, w.status === 'done' ? judge(w) : null, db.all('SELECT * FROM events WHERE watch_id = ? ORDER BY id', w.id))) : html(notFound(cfg), 404)
     }
     return html(notFound(cfg), 404)
   } catch (e) {

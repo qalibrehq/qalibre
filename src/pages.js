@@ -46,6 +46,59 @@ const CSS = `
 .who b{display:block;font-size:17px;font-weight:600;margin:28px 0 8px}
 .who p{font-size:15px;line-height:1.55;color:var(--mute)}
 @media (max-width:900px){.how ol{grid-template-columns:1fr}.who{grid-template-columns:1fr 1fr}.how{padding-top:60px}}
+/* site-wide */
+button.ghost{font:inherit;background:transparent;cursor:pointer;padding:13px 18px;border-radius:12px;font-weight:600;font-size:15px;color:var(--ink)}
+.follow{font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:11px 16px 11px 38px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2316181C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") no-repeat 14px 50%;color:var(--ink)}
+.follow.on{background-color:var(--ink);color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.follow[disabled]{opacity:.6;cursor:wait}
+.fw{margin-top:22px}.note{font-size:14px;color:var(--mute);margin-top:10px;max-width:520px;line-height:1.5}
+.stats{max-width:1180px;margin:150px auto 0;padding:10px clamp(20px,5vw,80px) 0;display:grid;grid-template-columns:repeat(5,1fr);gap:1px}
+.stats div{padding:26px 4px 26px 0;border-top:1px solid var(--line)}
+.stats b{display:block;font-size:clamp(34px,4vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.stats b.good{color:var(--teal)}.stats b.bad{color:var(--red)}
+.stats span{display:block;font-size:14px;color:var(--mute);margin-top:8px}
+.latest{max-width:1180px;margin:0 auto;padding:40px clamp(20px,5vw,80px) 90px}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}
+.sh h2,.rules h2,.faq h2{font-size:clamp(36px,4.6vw,58px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.cards .it{background:var(--paper);border:0!important;box-shadow:0 0 0 1px rgba(22,24,28,.07),0 10px 26px rgba(60,45,25,.07);transition:transform .15s}
+.cards .it:hover{transform:translateY(-2px)}
+.rules{max-width:1180px;margin:0 auto;padding:90px clamp(20px,5vw,80px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:60px;border-top:1px solid var(--line)}
+.rules p{font-size:18px;line-height:1.55;color:#544E44;margin-top:18px;max-width:440px}
+.rules dl div{padding:20px 0;border-top:1px solid var(--line)}.rules dl div:first-child{border-top:0;padding-top:0}
+.rules dt{font-weight:600;font-size:19px;letter-spacing:-.3px}
+.rules dd{margin:6px 0 0;font-size:16px;line-height:1.55;color:#544E44}
+.faq{max-width:860px;margin:0 auto;padding:90px clamp(20px,5vw,40px) 60px}
+.faq h2{margin-bottom:26px}
+.faq details{border-top:1px solid var(--line);padding:18px 0}.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600;font-size:19px;letter-spacing:-.3px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:'+';font-weight:400;font-size:24px;line-height:1;color:var(--mute)}
+.faq details[open] summary:after{content:'–'}
+.faq details p{font-size:17px;line-height:1.6;color:#544E44;margin-top:10px;max-width:700px}
+.tl{list-style:none;padding:0;margin:14px 0 0;max-width:520px}
+.tl li{position:relative;padding:0 0 18px 24px;font-size:16px;line-height:1.45;color:var(--ink)}
+.tl li:before{content:'';position:absolute;left:3px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--line)}
+.tl li:after{content:'';position:absolute;left:7px;top:19px;bottom:2px;width:1px;background:var(--line)}
+.tl li:last-child:after{display:none}
+.tl li.lock:before{background:var(--ink)}.tl li.alarm:before,.tl li.broke:before{background:var(--red)}.tl li.held:before{background:var(--teal)}.tl li.due:before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.tl span{display:block;font-size:12.5px;color:var(--mute);margin-bottom:2px}
+h3.sm{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);font-weight:500;font-family:'IBM Plex Mono',monospace;margin-top:38px}
+.jd{font-size:16px!important;margin-top:10px!important}
+.tabs{display:flex;justify-content:center;gap:6px;margin:22px 0 0;flex-wrap:wrap}
+.tabs a{padding:8px 14px;border-radius:999px;font-size:14px;color:var(--mute);border:1px solid transparent}
+.tabs a.on{color:var(--ink);border-color:var(--ink);background:var(--paper)}
+.board{border-top:1px solid var(--line)}
+.board a{display:grid;grid-template-columns:34px minmax(0,1fr) 90px 130px 60px;gap:14px;align-items:center;padding:15px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.board .rk{color:var(--mute);font-size:13px}.board .hd{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.board .m{font-size:13px;color:var(--mute)}.board .pc{text-align:right;font-weight:800;font-size:18px}
+.board .pc.good{color:var(--teal)}.board .pc.bad{color:var(--red)}
+.foot{border-top:1px solid var(--line);margin-top:40px}
+.fi{max-width:1180px;margin:0 auto;padding:50px clamp(20px,5vw,80px) 60px;display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:40px}
+.fi p{font-size:14px;line-height:1.6;color:var(--mute);margin-top:14px;max-width:360px}
+.fi b{display:block;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);font-weight:500;margin-bottom:12px}
+.fi a:not(.brand),.fi span{display:block;font-size:15px;padding:4px 0}.fi span{font-size:12.5px;color:var(--mute);margin-top:8px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr);margin-top:60px}.cards{grid-template-columns:1fr}.rules{grid-template-columns:1fr;gap:30px;padding:60px 20px}.fi{grid-template-columns:1fr 1fr}.fi>div:first-child{grid-column:1/-1}.board a{grid-template-columns:28px minmax(0,1fr) 54px}.board a .m{display:none}}
 /* paste a call */
 .paste{display:flex;gap:10px;margin-top:34px;max-width:580px;padding:7px;background:var(--paper);border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
 .paste input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 12px;border:0;background:transparent;color:var(--ink);outline:none}
@@ -99,7 +152,7 @@ a{color:inherit;text-decoration:none}
 .mini b{width:22px;height:11px;border-radius:5px;background:#0D1112;display:flex;gap:4px;align-items:center;justify-content:center}
 .mini b i{width:5px;height:2.5px;border-radius:2px;background:var(--led);box-shadow:0 0 3px var(--led)}
 .links{display:flex;gap:30px;align-items:center}
-.cta{color:#fff;background:var(--ink);padding:10px 18px;border-radius:11px;font-weight:600}
+.cta{color:#fff;background:var(--ink);padding:10px 18px;border-radius:11px;font-weight:600;white-space:nowrap}
 .blk{font-size:12.5px;display:flex;align-items:center;gap:8px}
 .blk i{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(14,124,102,.15)}
 /* hero */
@@ -183,19 +236,47 @@ h1 em{font-style:normal;color:var(--teal)}
 @media (max-width:900px){.hero{grid-template-columns:1fr}.stage{min-height:780px;margin-top:20px}.links span{display:none}.blk{display:none}.rp{grid-template-columns:1fr}.pr{transform:scale(.8);transform-origin:top center}}
 `
 
+const FOLLOW_JS = `
+const FK='qalibre.follows',fs=new Set(JSON.parse(localStorage.getItem(FK)||'[]'));
+const say=(b,t)=>{let n=b.parentNode.querySelector('.note');if(!n){n=document.createElement('p');n.className='note';b.parentNode.append(n)}n.textContent=t};
+const u8=(s)=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+const paint=(b)=>{const on=fs.has(b.dataset.kind+':'+b.dataset.ref);b.classList.toggle('on',on);b.textContent=on?b.dataset.on:b.dataset.off};
+document.querySelectorAll('.follow').forEach(b=>{paint(b);b.addEventListener('click',async()=>{
+  const k=b.dataset.kind+':'+b.dataset.ref,on=!fs.has(k);
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){const ios=/iPhone|iPad/.test(navigator.userAgent);return say(b,ios?'On iPhone and iPad, add Qalibre to your Home Screen first (Share, then Add to Home Screen), then follow from there.':'This browser can\\u2019t show notifications.')}
+  try{b.disabled=true;
+    const reg=await navigator.serviceWorker.register('/sw.js');
+    if(on&&(await Notification.requestPermission())!=='granted'){b.disabled=false;return say(b,'Notifications are turned off for this site. Allow them in your browser settings, then try again.')}
+    const key=(await (await fetch('/api/push/key')).json()).key;
+    const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)}));
+    const r=await fetch('/api/follow',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),kind:b.dataset.kind,ref:b.dataset.ref,on})});
+    if(!(await r.json()).ok)throw 0;
+    on?fs.add(k):fs.delete(k);localStorage.setItem(FK,JSON.stringify([...fs]));paint(b);
+    say(b,on?b.dataset.done:'Unfollowed.');
+  }catch(e){say(b,'Couldn\\u2019t turn on notifications. Try again in a moment.')}finally{b.disabled=false}
+})});`
+
+/** A follow button: browser notifications for a receipt, a caller or a token. */
+const follow = (kind, ref, off, on, done) => `<button class="follow" data-kind="${kind}" data-ref="${esc(ref)}" data-off="${esc(off)}" data-on="${esc(on)}" data-done="${esc(done)}">${esc(off)}</button>`
+
 const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks it against Robinhood Chain and prints the receipt, block numbers included.', image = null) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<link rel="icon" href="/brand/avatar.png">
+<link rel="icon" href="/brand/icon-192.png"><link rel="apple-touch-icon" href="/brand/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#EDE6D9">
 ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}</style></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
 <div class="blk m"><i></i>printing at block <span id="head">…</span></div>
-<div class="links"><a href="/roll"><span>The Roll</span></a><a class="cta" href="/#check">Check a call</a></div></nav>
+<div class="links"><a href="/roll"><span>The Roll</span></a><a href="/callers"><span>Callers</span></a><a href="/#how"><span>How it works</span></a><a class="cta" href="/#check">Check a call</a></div></nav>
 ${body}
-<script>document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…'}));(async()=>{try{const r=await fetch('/api/head');const j=await r.json();document.getElementById('head').textContent=j.block.toLocaleString('en-US')}catch{}})()</script>
+<footer class="foot"><div class="fi">
+  <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens. Every number is read from the chain and tied to a block. Nothing is edited afterwards.</p></div>
+  <div><b>Use it</b><a href="/#check">Check a call</a><a href="/roll">The Roll</a><a href="/callers">Callers</a><a href="/#how">How a call is judged</a></div>
+  <div><b>Know it</b><a href="/#faq">Questions</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}<span class="m">Robinhood Chain · 4663</span></div>
+</div></footer>
+<script>document.querySelectorAll('form.paste').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button');b.disabled=true;b.textContent='Reading the chain…'}));(async()=>{try{const r=await fetch('/api/head');const j=await r.json();document.getElementById('head').textContent=j.block.toLocaleString('en-US')}catch{}})();document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}</script>
 </body></html>`
 
 const bars = Array.from({ length: 46 }, (_, i) => `<i style="width:${[1, 2, 1, 3, 1, 2, 2, 1][i % 8]}px;margin-right:${[2, 1, 3, 1, 2, 2, 1, 3][(i * 3) % 8]}px"></i>`).join('')
@@ -224,8 +305,37 @@ const DEMO_J = { verdict: 'broke', facts: [['dev wallet', 'moved out 6.2% of sup
 
 const pasteForm = (value = '', token = '') => `<form class="paste" action="/x" method="post" id="check"><input name="u" value="${esc(value)}" placeholder="Paste a link to a call on X" autocomplete="off" spellcheck="false" required>${token}<button>Print the receipt</button></form>`
 
-export const home = (env) =>
-  shell(env, 'Qalibre: every call gets a receipt', `<main class="hero">
+/** A small receipt for lists: claim, who, verdict. */
+const mini = (w) => {
+  const [state, label] = tagOf(w)
+  return `<a class="it" href="/r/${w.id}"><div class="h"><span>NO. ${String(w.id).padStart(4, '0')} · ${ago(w.lock_time)}</span><span>blk ${fmt(w.check_block || w.lock_block)}</span></div>
+    <div class="cl">"${esc(clip(pretty(w).split('\n')[0], 90))}"</div>
+    <div class="v"><span>${esc(w.caller)} · $${esc(clip(w.symbol, 12))}</span><span class="tag ${state}">${label}</span></div></a>`
+}
+
+const RULES = [
+  ['“Dev won’t sell”', 'Held up if the creator’s wallet moved out 0.1% of supply or less in the window. Didn’t hold if it moved more. On record if the creator held none when the post went out.'],
+  ['“2x”, “10x”', 'Held up if the price is at that multiple or above when it is checked. Hitting it while Qalibre watches live settles it on the spot.'],
+  ['“Burning”', 'Held up if tokens were sent to the dead address in the window.'],
+  ['“Going up”, “send it”', 'Held up if the price is higher when it is checked than when the post went out.'],
+  ['Anything else', 'On record: the facts are printed, with no verdict, because the chain can’t settle an opinion.'],
+]
+const FAQ = [
+  ['Does it cost anything?', 'No. There is no account and no wallet to connect. Paste a link and read the receipt.'],
+  ['Where do the numbers come from?', 'Straight from Robinhood Chain’s public node. Every receipt names the block it was locked at and the block it was checked at, so anyone can verify it.'],
+  ['How can it check an old post?', 'A post’s ID on X carries the second it was posted. Qalibre finds the block from that moment and rebuilds the token’s state there from the chain’s own transfer and swap records.'],
+  ['Who is “the dev”?', 'For Pons launches, the creator the launchpad recorded on chain. For other tokens, the contract’s owner() when it has one, which is often the deployer but can be a multisig. When neither exists, the receipt leaves the dev wallet out rather than guess.'],
+  ['When does it check?', 'Twenty-four hours after the post, unless the post says when: “in 3 days”, “by Friday”, “tonight”, “next week”. Calls from the last 30 days can be checked.'],
+  ['Can a receipt be changed or removed?', 'No. A receipt is printed once from what the chain recorded. If the post is deleted later, the receipt keeps the text it read.'],
+  ['Does Qalibre post on X?', 'No. The reply button opens a post from your own account, with the receipt attached as a link.'],
+  ['How do notifications work?', 'Follow a receipt, a caller or a token and your browser tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
+]
+
+export const home = (env, d = { stats: {}, latest: [] }) => {
+  const n = d.stats || {}
+  const stats = n.total ? `<section class="stats"><div><b>${fmt(n.total)}</b><span>calls on record</span></div><div><b class="good">${fmt(n.held || 0)}</b><span>held up</span></div><div><b class="bad">${fmt(n.broke || 0)}</b><span>didn’t hold</span></div><div><b>${fmt(n.watching || 0)}</b><span>being watched now</span></div><div><b>${fmt(n.callers || 0)}</b><span>callers with a page</span></div></section>` : ''
+  const latest = d.latest?.length ? `<section class="latest"><div class="sh"><h2>Just printed.</h2><a class="ghost" href="/roll">See The Roll</a></div><div class="cards">${d.latest.map(mini).join('')}</div></section>` : ''
+  return shell(env, 'Qalibre: every call gets a receipt', `<main class="hero">
   <section>
     <h1>Every call<br>gets a<br><em>receipt.</em></h1>
     <p class="sub">Paste any call from X. Qalibre finds the block it was posted at, follows Robinhood Chain from there, and prints what really happened, <b>block numbers included.</b></p>
@@ -240,6 +350,7 @@ export const home = (env) =>
     <div class="feed"><div class="paper">${slip(env, DEMO, DEMO_J)}</div></div>
   </section>
 </main>
+${stats}
 <section class="how" id="start">
   <h2>Three steps, no account.</h2>
   <ol>
@@ -247,7 +358,12 @@ export const home = (env) =>
     <li><span class="n m">02</span><b>Paste it here.</b><p>Qalibre locks the call at the block the post went out, so it doesn’t matter when you paste it.</p></li>
     <li><span class="n m">03</span><b>Reply with the receipt.</b><p>One tap posts it under the original call, from your own account, where everyone who saw the call sees how it ended.</p></li>
   </ol>
-  <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Or look up a token by its address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
+  <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Look up a token address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
+</section>
+${latest}
+<section class="rules" id="how">
+  <div class="rl"><div class="kicker m">How a call is judged</div><h2>Rules you can read in a minute.</h2><p>Qalibre reads what the post promises, then compares the chain at two blocks: the one the post went out at, and the one it was checked at. Nothing else counts.</p></div>
+  <dl>${RULES.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 </section>
 <section class="who">
   <div><b>Traders</b><p>Before you follow a call, see how that caller’s last ones ended. Every X handle has a page.</p></div>
@@ -255,7 +371,9 @@ export const home = (env) =>
   <div><b>Trackers</b><p>Paste a call from last week and get the verdict in seconds, then reply with it where everyone can see.</p></div>
   <div><b>Projects</b><p>Make a promise in public, and let the chain stamp it when you keep it.</p></div>
 </section>
+<section class="faq" id="faq"><h2>Questions.</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
 ${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}`)
+}
 
 /** When the post doesn't say which token it means: show the post, ask for the contract address. */
 export const needToken = (env, post, why, choices = []) =>
@@ -270,7 +388,16 @@ export const needToken = (env, post, why, choices = []) =>
 export const pasteError = (env, why, value) =>
   shell(env, 'Couldn’t check that · Qalibre', `<main class="page" style="max-width:720px"><div class="rolltitle" style="text-align:left"><h2>Couldn’t check that.</h2><p style="font-size:18px;margin-top:14px;color:#544E44">${esc(why)}</p></div>${pasteForm(value)}</main>`)
 
-export function receiptPage(env, w, j) {
+const JUDGED = {
+  dev: 'Read as “the dev won’t sell”: judged on how much of the supply left the creator’s wallet.',
+  target: (w) => `Read as a ${w.target}x call: judged on whether the price reached ${w.target} times its level at the post.`,
+  burn: 'Read as a burn promise: judged on tokens sent to the dead address.',
+  up: 'Read as “the price goes up”: judged on the price at the check against the price at the post.',
+  none: 'This post makes no promise the chain can settle, so the facts are on record without a verdict.',
+}
+const utc = (t) => `${new Date(t * 1000).toUTCString().slice(5, 22)} UTC`
+
+export function receiptPage(env, w, j, events = []) {
   const title = `${j ? VERDICT[j.verdict] : 'Watching'}: "${clip(pretty(w), 60)}"`
   const lead = j ? { held: 'Held up.', broke: 'Didn’t hold.', recorded: 'On record.' }[j.verdict] : 'Watching.'
   const x = w.src === 'x'
@@ -282,25 +409,44 @@ export function receiptPage(env, w, j) {
   const replyText = j ? `${lead} Checked against Robinhood Chain at block ${fmt(w.check_block)}.` : `Locked at block ${fmt(w.lock_block)}. Qalibre is watching this call.`
   const reply = `https://x.com/intent/post?in_reply_to=${esc(w.x_id)}&text=${encodeURIComponent(replyText)}&url=${encodeURIComponent(url)}`
   const share = `https://x.com/intent/post?text=${encodeURIComponent(`${lead} ${w.caller} on $${w.symbol}`)}&url=${encodeURIComponent(url)}`
-  const post = x ? `<div class="post"><div class="ph"><b>${esc(w.x_name || w.caller)}</b><span class="m">${esc(w.caller)}</span></div><p>${esc(w.claim)}</p><a class="m" href="https://x.com/${esc(w.caller.slice(1))}/status/${esc(w.x_id)}" rel="noopener">${new Date(w.lock_time * 1000).toUTCString().slice(5, 22)} UTC · view on X</a></div>` : ''
+  const post = x ? `<div class="post"><div class="ph"><b>${esc(w.x_name || w.caller)}</b><span class="m">${esc(w.caller)}</span></div><p>${esc(w.claim)}</p><a class="m" href="https://x.com/${esc(w.caller.slice(1))}/status/${esc(w.x_id)}" rel="noopener">${utc(w.lock_time)} · view on X</a></div>` : ''
+  const judged = typeof JUDGED[w.kind] === 'function' ? JUDGED[w.kind](w) : JUDGED[w.kind] || JUDGED.none
+  const steps = [
+    [w.lock_time, w.lock_block, x ? 'Posted on X. The call is locked here.' : 'Called in Telegram. The call is locked here.', 'lock'],
+    ...events.filter((e) => e.kind !== 'checked').map((e) => [e.time, e.block, e.text, 'alarm']),
+    j ? [w.check_time, w.check_block, `${events.find((e) => e.kind === 'checked')?.text || 'Checked.'} ${VERDICT[j.verdict]}.`, j.verdict] : [w.due, null, 'Checked here at the latest, sooner if the chain answers first.', 'due'],
+  ]
+  const timeline = `<ol class="tl">${steps.map(([t, b, s, k]) => `<li class="${k}"><span class="m">${utc(t)}${b ? ` · blk ${fmt(b)}` : ''}</span>${esc(s)}</li>`).join('')}</ol>`
   return shell(env, `${title} · Qalibre`, `<main class="page"><div class="rp">
   <div>${slip(env, w, j)}</div>
   <div><h2 class="${j?.verdict || ''}">${lead}</h2><p>${text}</p>${post}
-    <div class="actions">${x ? `<a class="cta" href="${reply}" rel="noopener">Reply on X with this receipt</a><a class="ghost" href="${share}" rel="noopener">Share</a>` : `<a class="cta" href="${share}" rel="noopener">Share receipt</a>`}<a class="ghost" href="/t/${esc(w.token)}">All calls on $${esc(w.symbol)}</a></div>
-    <p class="m" style="font-size:13px;margin-top:26px">Token <a class="ul" href="/t/${esc(w.token)}">${esc(w.token)}</a><br>Creator ${w.creator ? `<a class="ul" href="/c/${esc(w.creator)}">${esc(w.creator)}</a>` : 'unknown'}</p></div>
+    <div class="actions">${x ? `<a class="cta" href="${reply}" rel="noopener">Reply on X with this receipt</a><a class="ghost" href="${share}" rel="noopener">Share</a>` : `<a class="cta" href="${share}" rel="noopener">Share receipt</a>`}<button class="ghost copy" data-url="${esc(url)}">Copy link</button></div>
+    ${j ? '' : `<div class="fw">${follow('r', w.id, 'Notify me when it prints', 'Following this call', 'Done. Your browser will tell you when the dev wallet moves, liquidity is pulled, or the receipt prints.')}</div>`}
+    <h3 class="sm">Timeline</h3>${timeline}
+    <h3 class="sm">How this was judged</h3><p class="jd">${esc(judged)}</p>
+    <p class="m" style="font-size:13px;margin-top:26px;line-height:1.8">Token <a class="ul" href="/t/${esc(w.token)}">$${esc(w.symbol)} · ${esc(w.token)}</a><br>Creator ${w.creator ? `<a class="ul" href="/c/${esc(w.creator)}">${esc(w.creator)}</a>` : 'unknown'}${x ? `<br>Caller <a class="ul" href="/${esc(w.caller)}">${esc(w.caller)}</a>` : ''}</p></div>
 </div></main>`, text.replace(/<[^>]+>/g, ''), `${env.BASE_URL}/r/${w.id}.png`)
 }
 
-export function roll(env, rows) {
-  const items = rows.map((w) => {
-    const state = w.status === 'done' ? w.verdict : w.status
-    const label = w.status === 'done' ? VERDICT[w.verdict] : w.status === 'failed' ? 'NOT CHECKED' : 'WATCHING'
-    return `<a class="it" href="/r/${w.id}"><div class="h"><span>NO. ${String(w.id).padStart(4, '0')} · ${ago(w.lock_time)}</span><span>blk ${fmt(w.check_block || w.lock_block)}</span></div>
-    <div class="cl">"${esc(clip(pretty(w), 90))}"</div>
-    <div class="v"><span>${esc(w.caller)} · $${esc(w.symbol)}</span><span class="tag ${state}">${label}</span></div></a>`
-  }).join('')
+export function roll(env, rows, v = null) {
+  const tabs = [['', 'All'], ['held', 'Held up'], ['broke', 'Didn’t hold'], ['watching', 'Watching']]
   return shell(env, 'The Roll · Qalibre', `<main class="page"><div class="rolltitle"><h2>The Roll</h2><p>Every call Qalibre is watching, and every receipt it printed.</p></div>
-  <div class="roll">${items || '<div class="empty">Nothing on the roll yet. <a class="ul" href="/#check">Paste a call from X</a> and it prints here.</div>'}</div></main>`)
+  <nav class="tabs">${tabs.map(([k, l]) => `<a class="${(v || '') === k ? 'on' : ''}" href="/roll${k ? '?v=' + k : ''}">${l}</a>`).join('')}</nav>
+  <div class="roll">${rows.map(mini).join('') || '<div class="empty">Nothing here yet. <a class="ul" href="/#check">Paste a call from X</a> and it prints here.</div>'}</div></main>`)
+}
+
+/** Callers ranked by the share of their checkable calls that held up. */
+export function board(env, d) {
+  const row = (r, i) => {
+    const checked = (r.held || 0) + (r.broke || 0)
+    return `<a href="/${esc(r.caller)}"><span class="rk m">${i === null ? '' : String(i + 1).padStart(2, '0')}</span><span class="hd">${esc(r.caller)}</span><span class="m">${fmt(r.calls)} call${r.calls === 1 ? '' : 's'}</span><span class="m">${checked ? `${r.held || 0} of ${checked} held` : 'none checked yet'}</span><span class="pc ${checked && r.held / checked >= 0.5 ? 'good' : checked ? 'bad' : ''}">${checked ? Math.round((100 * (r.held || 0)) / checked) + '%' : '–'}</span></a>`
+  }
+  return shell(env, 'Callers · Qalibre', `<main class="tk">
+  <div class="kicker m">Callers on X</div><h2>Who called it.</h2>
+  <p class="rec">Ranked by the share of checkable calls that held up. A caller needs ${d.min} checked calls to be ranked, so one lucky call isn’t a record. “On record” calls don’t count either way.</p>
+  <div class="sec"><div class="board">${d.ranked.map(row).join('') || `<div class="empty">No caller has ${d.min} checked calls yet. The board fills as calls are pasted and come back.</div>`}</div></div>
+  ${d.recent.length ? `<div class="sec"><h3>Recently called</h3><div class="board">${d.recent.map((r) => row(r, null)).join('')}</div></div>` : ''}
+</main>`, 'Callers on X ranked by how their Robinhood Chain calls held up, from receipts read straight from the chain.')
 }
 
 export const notFound = (env, why) => shell(env, 'Not found · Qalibre', `<main class="page"><div class="rolltitle"><h2>Nothing here.</h2><p>${why ? esc(why.replace(/<[^>]+>/g, '')) + ' ' : ''}<a class="ul" href="/roll">See The Roll</a></p></div></main>`)
@@ -329,6 +475,7 @@ export function tokenPage(env, t, d) {
   return shell(env, `$${t.symbol} · Qalibre`, `<main class="tk">
   <h2>$${esc(t.symbol)}</h2><div class="nm">${esc(t.name || '')}</div>
   <div class="ad m">${esc(t.address)} · first seen at block ${fmt(t.first_block)} · creator ${t.creator ? `<a class="ul" href="/c/${esc(t.creator)}">${esc(creator)}</a>` : 'unknown'}</div>
+  <div class="fw">${follow('token', t.address, `Follow $${clip(t.symbol, 12)}`, `Following $${clip(t.symbol, 12)}`, `Done. Your browser will tell you about new calls on $${t.symbol} and every alarm on them.`)}</div>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>What was said, and what happened</h3><div class="list">${calls || `<div class="r"><span>No calls on $${esc(t.symbol)} yet. <a class="ul" href="/#check">Paste one from X</a> and it lands here.</span></div>`}</div></div>
   ${d.copyCount > 1 ? `<div class="sec"><h3>Every $${esc(t.symbol)} seen, oldest first</h3><div class="list">${copies}</div>${d.copyCount > d.copies.length ? `<p class="m" style="margin-top:10px;font-size:13px;color:var(--mute)">Showing the first ${d.copies.length} of ${fmt(d.copyCount)} Qalibre has indexed.</p>` : ''}</div>` : ''}
@@ -360,6 +507,7 @@ export function callerPage(env, d) {
   const desc = `${d.handle} on Qalibre: ${d.calls.length} calls on Robinhood Chain, ${n.held} held up, ${n.broke} didn\u2019t.`
   return shell(env, `${d.handle} \u00b7 Qalibre`, `<main class="tk">
   <div class="kicker m">Caller on X</div><h2>${esc(d.handle)}</h2><div class="ad m"><a class="ul" href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">x.com/${esc(d.handle.slice(1))}</a></div>
+  <div class="fw">${follow('caller', d.handle, `Follow ${d.handle}`, `Following ${d.handle}`, `Done. Your browser will tell you when ${d.handle} makes a new call and when each one prints.`)}</div>
   <p class="rec">${record} Every call below links to its receipt and the blocks it was checked at.</p>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>
