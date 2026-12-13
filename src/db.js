@@ -73,7 +73,9 @@ CREATE INDEX IF NOT EXISTS events_watch ON events (watch_id, id);
 
 export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
   mkdirSync(dirname(path), { recursive: true })
-  const url = process.env.TURSO_DATABASE_URL
+  // Turso needs both its address and a token; with either missing, run on the local file and say so.
+  const url = process.env.TURSO_AUTH_TOKEN ? process.env.TURSO_DATABASE_URL : null
+  if (process.env.TURSO_DATABASE_URL && !url) console.log('TURSO_AUTH_TOKEN not set: using a local database that a restart will wipe')
   const db = url ? new Database(path, { syncUrl: url, authToken: process.env.TURSO_AUTH_TOKEN, syncPeriod: 60, readYourWrites: true }) : new Database(path)
   if (url) db.sync()
   db.exec(SCHEMA)
