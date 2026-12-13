@@ -139,10 +139,12 @@ export function engine(db, cfg) {
       copy?.address ?? null, copy?.first_block ?? null, snap.block, t, due, snap.supply, snap.dev, snap.dead, snap.sqrt, snap.liq,
     )
     const id = Number(r.lastInsertRowid)
-    const when = new Date(due * 1000).toUTCString().replace(':00 GMT', ' UTC').replace(/^\w+, /, '')
+    const at = new Date(due * 1000)
+    const hm = at.toISOString().slice(11, 16) + ' UTC'
+    const when = due - t < 20 * 3600 ? `at ${hm}` : `on ${at.toUTCString().slice(0, 11)}, ${hm}`
     const lines = [
       `<b>Noted.</b> Receipt No. ${id} is open.`,
-      `I'm watching $${esc(tok.symbol)} live from block ${fmt(snap.block)}. If the chain answers early, I'll say so here right away; otherwise I come back on ${when}.`,
+      `I'm watching $${esc(tok.symbol)} live from block ${fmt(snap.block)}. If the chain answers early, I'll say so here right away; otherwise I come back ${when}.`,
     ]
     if (!tok.creator) lines.push('', 'I can\'t tell who created this token, so the receipt covers price, liquidity and burns, not the dev wallet.')
     if (copy) lines.push('', `<b>Heads up:</b> this is not the first $${esc(tok.symbol)}. An earlier one, <code>${short(copy.address)}</code>, started trading ${fmt(tok.first_block - copy.first_block)} blocks before it.`)
@@ -195,7 +197,9 @@ export function engine(db, cfg) {
       ...j.facts.map(([k, v]) => `${k}: ${v}`),
     ]
     if (w.copy_of) lines.push(`copy: an earlier $${esc(w.symbol)} is <code>${short(w.copy_of)}</code>`)
-    lines.push('', `locked at block ${fmt(w.lock_block)} · checked at block ${fmt(w.check_block)}`, `${cfg.BASE_URL}/r/${w.id} · every call on $${esc(w.symbol)}: ${cfg.BASE_URL}/t/${w.token}`)
+    lines.push('', `Locked at block ${fmt(w.lock_block)}, checked at block ${fmt(w.check_block)}.`)
+    // Live, the receipt and token pages are buttons under the message; only local runs spell the links out.
+    if (!/^https:/.test(cfg.BASE_URL)) lines.push(`${cfg.BASE_URL}/r/${w.id}`)
     return lines.join('\n')
   }
 
