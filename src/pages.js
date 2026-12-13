@@ -815,7 +815,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
  .tape{margin-top:32px;padding:26px 20px 30px}.tpl li{grid-template-columns:1fr;gap:4px}.tph b{font-size:19px}.tpf{flex-direction:column;align-items:flex-start;gap:14px}
  .caller-card{padding:20px}
  .endframe{padding:72px 12px 0}.ef{border-radius:28px;gap:18px;padding:36px 20px 28px}
- .foot{padding:44px 0 34px}.foot-in{flex-direction:column;align-items:flex-start;gap:16px}.foot-in{flex-direction:column-reverse!important;align-items:stretch!important;gap:22px!important}.foot nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.foot nav a{padding:11px 0;font-size:15px;color:var(--ink);border-bottom:1px solid rgba(16,35,28,.08)}.foot-in>span{font-size:13px;color:var(--mute)}
+ .foot{padding:44px 0 34px}.foot-in{flex-direction:column;align-items:flex-start;gap:16px}.foot-in{flex-direction:column-reverse!important;align-items:stretch!important;gap:22px!important}.foot nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.foot nav a{padding:8px 0;font-size:15px;color:var(--ink)}.foot-in>span{font-size:13px;color:var(--mute)}
 }
 
 /* the thread plays */
