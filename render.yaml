@@ -1,8 +1,9 @@
-# Render Blueprint: one free web service running the pages, the Telegram bot, the indexer and the live watcher.
-# Secrets are entered in the Render dashboard (sync: false), never committed.
+# Render Blueprint: one free web service running the site, the indexer, the live watcher, browser
+# notifications and the optional Telegram bot. Values marked sync: false are entered in the Render
+# dashboard and never committed. BASE_URL is the public address receipts link to.
 services:
   - type: web
-    name: qalibre
+    name: qalibre-web
     runtime: node
     plan: free
     region: frankfurt
@@ -14,17 +15,17 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: BASE_URL
-        value: https://qalibre.app
       - key: DB_PATH
         value: ./data/qalibre.sqlite
-      - key: TELEGRAM_BOT_TOKEN
+      - key: BASE_URL
+        sync: false
+      - key: PUBLIC_URL
         sync: false
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN
         sync: false
-      - key: PUBLIC_URL
+      - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: CF_ACCOUNT_ID
         sync: false
