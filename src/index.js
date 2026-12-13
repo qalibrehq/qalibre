@@ -33,9 +33,10 @@ let cachedHead = { at: 0, block: 0 }
 
 // Each check reads the chain for a few seconds, so one visitor gets 20 new checks an hour.
 const quota = new Map()
-// The visitor's address for rate limits. The host's proxy adds the real one as the LAST entry of
-// X-Forwarded-For; anything before it came from the visitor and can be made up.
-const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).pop() || req.socket.remoteAddress || ''
+// The visitor's address for rate limits. Render sits behind Cloudflare, which writes the real address
+// into CF-Connecting-IP / True-Client-IP and overwrites any value a visitor sends. Without those, the first
+// X-Forwarded-For entry is the visitor as Render saw it (the later entries are Render's own proxies, which rotate).
+const clientIp = (req) => String(req.headers['cf-connecting-ip'] || req.headers['true-client-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim()
 // Forget visitors whose hour is up, so the limiter's memory stays small.
 setInterval(() => { const t = Date.now(); for (const [k, v] of quota) if (!v.some((x) => t - x < 3_600_000)) quota.delete(k) }, 10 * 60_000).unref()
 const allowed = (ip, max = 20) => {
