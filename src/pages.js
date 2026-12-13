@@ -958,6 +958,25 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
  .seg{justify-self:stretch;flex-wrap:nowrap}.seg a{flex:1;text-align:center;padding:10px 4px;font-size:13px;white-space:nowrap}.rgrid{grid-template-columns:1fr}
  .rcp{grid-template-columns:1fr}.rc-stage{position:static;border-radius:26px;padding:30px 16px}
 }
+
+.sub2{margin-top:12px;max-width:600px;text-wrap:balance}
+.rl2{max-width:920px;margin:44px auto 0;background:#fff;border-radius:28px;padding:8px clamp(22px,3.4vw,40px)}
+.rl2r{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:26px 0;border-top:1px solid #EFEBE2}.rl2r:first-child{border-top:0}
+.rl2r b{display:block;font-size:18px;letter-spacing:-.02em}.rl2r small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+.rl2r p{display:flex;gap:12px;align-items:baseline;font-size:15.5px;line-height:1.55;color:var(--ink2)}.rl2r p+p{margin-top:8px}
+.rl2r em{font-style:normal;font-weight:600;color:var(--ink)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}.dot.g{background:var(--green)}.dot.r{background:#C2412D}.dot.n{background:#A8A49A}
+.rl2n{padding-left:20px;font-size:14px!important;color:var(--mute)!important}
+.rl2-foot{max-width:920px;margin:16px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}.rl2-foot>div{background:#E9E4D9;border-radius:22px;padding:22px 26px}.rl2-foot b{font-size:16px}.rl2-foot p{margin-top:8px;font-size:15px;line-height:1.6;color:var(--ink2)}
+@media (max-width:900px){.rl2r{grid-template-columns:1fr;gap:14px}.rl2-foot{grid-template-columns:1fr}}
+
+.ghost-b{position:relative;margin-top:28px}
+.gb{margin-top:0;filter:saturate(.2);opacity:.55;pointer-events:none;-webkit-mask:linear-gradient(#000 30%,rgba(0,0,0,.35));mask:linear-gradient(#000 30%,rgba(0,0,0,.35))}
+.gb .gc{background:#E6E1D6}.gl{display:block;height:10px;border-radius:5px;background:#E6E1D6}.gl.s{height:8px;margin-top:8px;background:#EFEBE2}
+.gb .brp{color:var(--mute)}
+.gcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));background:#fff;border-radius:24px;padding:24px 28px 26px;text-align:center;display:flex;flex-direction:column;align-items:center;box-shadow:0 30px 60px -30px rgba(16,35,28,.45),0 0 0 1px rgba(16,35,28,.04)}
+.gcard b{margin-top:12px;font-size:19px;letter-spacing:-.02em}.gcard p{margin:6px 0 18px;font-size:15px;color:var(--ink2);text-wrap:balance}.gcard .bn{height:46px}
+@media (max-width:900px){.ghost-b .brd{padding:4px}.gl{max-width:40vw}.gcard{top:28px;transform:translateX(-50%)}}
 @media (max-width:900px){
  .links{display:none}.nav .bn-small{margin-left:auto}
  .frame{height:auto;min-height:0;padding-bottom:calc(312px * .52 + 64px)}.hbot .pbw{--s:.52!important}.hbot{bottom:36px}.fslip,.coin,.ex{display:none}.hbot{width:auto}
@@ -1159,11 +1178,10 @@ const ICONS = [
 
 const OUTCOME = [['held', 'Held up'], ['broke', 'Didn’t hold'], ['recorded', 'On record']]
 const RULES2 = [
-  ['“Dev won’t sell”', 'Held up if the creator’s wallet moved out 0.1% of supply or less in the window. Didn’t hold if it moved more. On record if the creator held none when the post went out.', [0, 1, 2]],
-  ['“2x”, “10x”', 'Held up if the price is at that multiple or above when it is checked. Hitting it while Qalibre watches live settles it on the spot.', [0, 1]],
-  ['“Burning”', 'Held up if tokens were sent to the dead address in the window.', [0, 1]],
-  ['“Going up”, “send it”', 'Held up if the price is higher when it is checked than when the post went out.', [0, 1]],
-  ['Anything else', 'The facts are printed with no verdict, because the chain can’t settle an opinion.', [2]],
+  ['The dev won’t sell', '“Dev will never sell”', 'The creator’s wallet sold 0.1% of the supply or less before the check.', 'It sold more than that.', 'If the creator held none when the post went out, there is nothing to judge, so the facts are printed instead.'],
+  ['A price target', '“2x”, “10x by Friday”', 'The price reaches that multiple by the deadline. Reaching it early settles it on the spot.', 'It hasn’t reached it when the deadline arrives.', ''],
+  ['A burn', '“Burning 10% tonight”', 'Tokens were sent to the burn address before the check.', 'None were.', ''],
+  ['Going up', '“Send it”, “this is going up”', 'The price is higher at the check than when the post went out.', 'It’s the same or lower.', ''],
 ]
 
 /** The green hero used by inner pages. */
@@ -1211,7 +1229,10 @@ export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHer
 
 <section class="sec" id="rules"><div class="wrap">
   <div class="sechead"><h2>Clear rules, the same for everyone.</h2><p class="bt">Qalibre only judges what the chain can settle. Everything else is printed as facts, without a verdict.</p></div>
-  <div class="rl">${RULES2.map(([k, v, o]) => `<div class="rlr"><b>${k}</b><p>${v}</p><span class="rlo">${o.map((i) => `<i class="tag ${OUTCOME[i][0]}">${OUTCOME[i][1]}</i>`).join('')}</span></div>`).join('')}</div>
+  <div class="rl2">${RULES2.map(([k, ex, ok, no, note]) => `<div class="rl2r"><div><b>${k}</b><small>${ex}</small></div><div><p><i class="dot g"></i><span><em>Held up</em> if ${ok.charAt(0).toLowerCase() + ok.slice(1)}</span></p><p><i class="dot r"></i><span><em>Didn’t hold</em> if ${no.charAt(0).toLowerCase() + no.slice(1)}</span></p>${note ? `<p class="rl2n">${note}</p>` : ''}</div></div>`).join('')}
+    <div class="rl2r"><div><b>Anything else</b><small>“Best community on the chain”</small></div><div><p><i class="dot n"></i><span><em>On record.</em> The chain can’t settle an opinion, so the receipt prints the facts, price and dev wallet, without a verdict.</span></p></div></div>
+  </div>
+  <div class="rl2-foot"><div><b>When it’s checked</b><p>On the deadline the post names, like “by Friday” or “in 1 hour”. If it names none, 24 hours after it went out.</p></div><div><b>Who decides</b><p>Not a person, and not an AI. The verdict is plain arithmetic on numbers read from Robinhood Chain. An AI only ever helps read an oddly worded post to tell which kind of promise it makes. It never sees the chain or touches the verdict.</p></div></div></div>
 </div></section>
 ${endPanel()}`,
   'How Qalibre turns a call on X into a receipt from Robinhood Chain, and the rules every call is judged by.', null, '/how')
@@ -1400,8 +1421,9 @@ export function board(env, d) {
     `<form class="find" action="/callers" onsubmit="event.preventDefault();var v=this.q.value.trim().replace(/^.*x\\.com\\//,'').replace(/^@/,'').split(/[/?]/)[0];if(v)location.href='/@'+v"><input name="q" placeholder="Find a caller, e.g. @handle" autocomplete="off" spellcheck="false" aria-label="Find a caller"><button>Find</button></form>`)}
 
 <section class="sec tight"><div class="wrap narrow2">
-  <div class="rowhead"><h2>Top callers.</h2><span class="note2">Ranked by the share of checked calls that held up. ${d.min} checked calls to qualify.</span></div>
-  ${d.ranked.length ? `<div class="brd">${d.ranked.map(rankRow).join('')}</div>` : `<div class="emp">${bot({ size: 0.36 })}<div><b>No one has qualified yet.</b><p>A caller is ranked once ${d.min} of their calls have been checked. Paste calls and the board fills as they come back.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
+  <h2>Top callers.</h2><p class="bt sub2">Ranked by the share of their checked calls that held up. ${d.min} checked calls to get on the board.</p>
+  ${d.ranked.length ? `<div class="brd">${d.ranked.map(rankRow).join('')}</div>` : `<div class="ghost-b"><div class="brd gb" aria-hidden="true">${[[82, 'a'], [71, 'b'], [64, 'c'], [55, 'd'], [47, 'e']].map(([w, k], i) => `<div class="br"><span class="brk">${i + 1}</span><span class="cav gc"></span><span class="brn"><i class="gl" style="width:${110 + w}px"></i><i class="gl s" style="width:${90 + w / 2}px"></i></span><span class="brbar"><i style="width:${w}%"></i></span><span class="brp">${w}%</span></div>`).join('')}</div>
+    <div class="gcard">${bot({ size: 0.2 })}<b>The board opens soon.</b><p>Callers appear here as their receipts come back.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
 </div></section>
 
 ${d.recent.length ? `<section class="sec tight"><div class="wrap narrow2">
