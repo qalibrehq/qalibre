@@ -27,6 +27,10 @@ services:
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
+      - key: X_CLIENT_ID
+        sync: false
+      - key: X_CLIENT_SECRET
+        sync: false
       - key: CF_ACCOUNT_ID
         sync: false
       - key: CF_AI_TOKEN

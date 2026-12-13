@@ -300,24 +300,35 @@ if(matchMedia('(hover: hover) and (pointer: fine)').matches&&!still){
 `
 
 const FOLLOW_JS = `
-const FK='qalibre.follows',fs=new Set(JSON.parse(localStorage.getItem(FK)||'[]'));
-const say=(b,t)=>{let n=b.parentNode.querySelector('.note');if(!n){n=document.createElement('p');n.className='note';b.parentNode.append(n)}n.textContent=t};
+const say=(b,t,html)=>{let n=b.parentNode.querySelector('.note');if(!n){n=document.createElement('p');n.className='note';b.parentNode.append(n)}html?n.innerHTML=t:n.textContent=t};
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());
+const toSignIn=()=>{location.href='/signin?next='+encodeURIComponent(location.pathname)};
 const u8=(s)=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
-const paint=(b)=>{const on=fs.has(b.dataset.kind+':'+b.dataset.ref);b.classList.toggle('on',on);b.textContent=on?b.dataset.on:b.dataset.off};
-document.querySelectorAll('.follow').forEach(b=>{paint(b);b.addEventListener('click',async()=>{
-  const k=b.dataset.kind+':'+b.dataset.ref,on=!fs.has(k);
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)){const ios=/iPhone|iPad/.test(navigator.userAgent);return say(b,ios?'On iPhone and iPad, add Qalibre to your Home Screen first (Share, then Add to Home Screen), then follow from there.':'This browser can\\u2019t show notifications.')}
-  try{b.disabled=true;
-    const reg=await navigator.serviceWorker.register('/sw.js');
-    if(on&&(await Notification.requestPermission())!=='granted'){b.disabled=false;return say(b,'Notifications are turned off for this site. Allow them in your browser settings, then try again.')}
-    const key=(await (await fetch('/api/push/key')).json()).key;
-    const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)}));
-    const r=await fetch('/api/follow',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),kind:b.dataset.kind,ref:b.dataset.ref,on})});
-    if(!(await r.json()).ok)throw 0;
-    on?fs.add(k):fs.delete(k);localStorage.setItem(FK,JSON.stringify([...fs]));paint(b);
-    say(b,on?b.dataset.done:'Unfollowed.');
-  }catch(e){say(b,'Couldn\\u2019t turn on notifications. Try again in a moment.')}finally{b.disabled=false}
-})});`
+/* follow and save live on the account; signed-out visitors are sent to sign in first */
+document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',async()=>{if(b.dataset.auth!=='1')return toSignIn();
+  const on=!b.classList.contains('on');b.disabled=true;
+  try{const j=await post('/api/me/follow',{kind:b.dataset.kind,ref:b.dataset.ref,on});if(!j.ok)throw new Error(j.error);b.classList.toggle('on',on);if(b.dataset.off)b.textContent=on?b.dataset.on:b.dataset.off;
+    if(on&&b.dataset.hint==='1'&&!(window.Notification&&Notification.permission==='granted'))say(b,'Added to your feed. <a class=ul href=/settings#notify>Turn on notifications</a> to hear about it the moment it happens.',1)}
+  catch(e){say(b,e.message||'Something went wrong. Try again.')}finally{b.disabled=false}}));
+document.querySelectorAll('[data-save]').forEach(b=>b.addEventListener('click',async()=>{if(b.dataset.auth!=='1')return toSignIn();
+  const on=!b.classList.contains('on');b.disabled=true;try{const j=await post('/api/me/save',{id:b.dataset.save,on});if(!j.ok)throw 0;b.classList.toggle('on',on);b.textContent=on?'Saved':'Save'}catch(e){}b.disabled=false}));
+/* notifications: link this browser to the account */
+window.qPush=async(b)=>{if(!('serviceWorker' in navigator)||!('PushManager' in window)){const ios=/iPhone|iPad/.test(navigator.userAgent);return say(b,ios?'On iPhone and iPad, add Qalibre to your Home Screen first (Share, then Add to Home Screen), then turn notifications on from there.':'This browser can\\u2019t show notifications.')}
+  try{b.disabled=true;const reg=await navigator.serviceWorker.register('/sw.js');if((await Notification.requestPermission())!=='granted'){b.disabled=false;return say(b,'Notifications are blocked for this site. Allow them in your browser settings, then try again.')}
+    const key=(await (await fetch('/api/push/key')).json()).key;const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)}));
+    const j=await post('/api/me/push',{sub:sub.toJSON()});if(!j.ok)throw 0;b.textContent='Notifications are on';b.classList.add('on');say(b,'You\\u2019ll hear about new calls, dev wallets moving and receipts printing for everything you follow.');b.dispatchEvent(new Event('pushed',{bubbles:true}))}
+  catch(e){say(b,'Couldn\\u2019t turn on notifications. Try again in a moment.')}finally{b.disabled=false}};
+document.querySelectorAll('[data-push]').forEach(b=>b.addEventListener('click',()=>qPush(b)));
+/* wallet sign-in: one free signature, nothing moves */
+document.querySelectorAll('[data-wallet]').forEach(b=>b.addEventListener('click',async()=>{const eth=window.ethereum;
+  if(!eth){return say(b,'No wallet found in this browser. Open this page in your wallet app\\u2019s browser (MetaMask, Rabby, Coinbase Wallet or Rainbow), or install a wallet extension, then try again.')}
+  try{b.disabled=true;b.textContent='Waiting for your wallet\\u2026';const [a]=await eth.request({method:'eth_requestAccounts'});const m=(await (await fetch('/api/auth/nonce')).json()).message;
+    const hex='0x'+[...new TextEncoder().encode(m)].map(x=>x.toString(16).padStart(2,'0')).join('');const sig=await eth.request({method:'personal_sign',params:[hex,a]});
+    const j=await post('/api/auth/wallet',{address:a,message:m,signature:sig,next:b.dataset.next});if(!j.ok)throw new Error(j.error);location.href=j.next}
+  catch(e){b.textContent='Continue with a wallet';say(b,e&&e.code===4001?'Signing was cancelled. Nothing was shared.':(e.message||'That didn\\u2019t work. Try again.'))}finally{b.disabled=false}}));
+/* the phone menu */
+(()=>{const t=document.querySelector('.burger'),n=document.querySelector('.nav');if(!t)return;t.addEventListener('click',()=>{const o=n.classList.toggle('open');t.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''})})();
+`
 
 /** Motion: entrances, reveals, the printing screen, receipts arriving. All of it stops for
  *  visitors who ask their device for less motion. */
@@ -419,14 +430,88 @@ const STORY_CSS = `
 @media (max-width:960px){.top{padding-top:56px}.top .sub{font-size:18px}
  .pin{grid-template-columns:1fr;align-content:start;gap:6px;padding-top:84px}.capbox{min-height:200px}.cap h2{font-size:36px}.cap p{font-size:16px;margin-top:12px}.dots{margin-bottom:18px}
  .say{padding:110px 0}.wall{padding-top:100px}}
+/* accounts */
+.follow[data-save]:not(.on){background-image:none;padding-left:18px}
+.fw{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.fw .note{flex-basis:100%}
+.me{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#5FE6C4,#0E7C66);color:#fff!important;font-weight:600;font-size:15px}
+.burger{display:none;border:0;background:transparent;width:40px;height:40px;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.burger i{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.nav.open .burger i:first-child{transform:translateY(4px) rotate(45deg)}.nav.open .burger i:last-child{transform:translateY(-4px) rotate(-45deg)}
+.sheet{display:none}
+.auth{max-width:520px;margin:0 auto;padding:70px clamp(20px,5vw,32px) 0}
+.auth.wide{max-width:680px}
+.ac{background:var(--paper);border-radius:28px;padding:44px clamp(24px,5vw,48px) 40px;box-shadow:var(--sh2);text-align:center}
+.auth.left .ac{text-align:left}
+.ac h1{font-size:clamp(34px,4.6vw,48px);margin-top:20px;letter-spacing:-.04em;line-height:1.05}
+.auth.left .ac h1{margin-top:0}
+.ac .lead{font-size:17px;margin:16px auto 0}
+.mini.big{width:72px;height:50px;border-radius:18px;margin:0 auto}.mini.big b{width:46px;height:22px;border-radius:9px;gap:8px}.mini.big b i{width:10px;height:4px}
+.ways{display:grid;gap:10px;margin-top:32px}
+.way{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:16px 20px;border-radius:16px;border:0;font:inherit;font-weight:500;font-size:16px;cursor:pointer;background:var(--soft);color:var(--ink);transition:transform .2s,background .2s}
+.way:hover{background:#E6E2D9}.way:active{transform:scale(.98)}.way[disabled]{opacity:.7;cursor:wait}
+.way.x{background:var(--ink);color:#fff}.way.x:hover{background:#20252C}
+.way svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.way.x svg{fill:currentColor;stroke:none}
+.fine{font-size:13.5px;line-height:1.6;color:var(--mute);margin-top:22px}
+.err{margin-top:18px;padding:12px 16px;border-radius:12px;background:rgba(216,67,43,.08);color:var(--red);font-size:15px}
+.ok{margin-top:18px;padding:12px 16px;border-radius:12px;background:rgba(14,124,102,.08);color:var(--teal);font-size:15px}
+.ac .note{margin-left:auto;margin-right:auto}
+.dots{justify-content:center}.auth.left .dots{justify-content:flex-start}
+.wz{display:none}.wz.on{display:block;animation:fadeup .6s cubic-bezier(.16,1,.3,1) both}
+.wz h1{margin-top:6px}
+.wn{display:flex;justify-content:space-between;gap:10px;margin-top:36px}
+.picks{text-align:left;margin-top:28px}.picks h3{font-size:14px;font-weight:600;color:var(--mute);margin:18px 0 10px}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:15px;font-weight:500;padding:10px 16px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.chip:hover{background:#E6E2D9}.chip.on{background:var(--ink);color:#fff;transform:scale(1.04)}
+.chip.on:before{content:'✓ ';}
+.wz .cta.big{margin-top:30px;padding:15px 26px;font-size:16px}
+.claim2{text-align:left;margin-top:24px}
+.claim2 .code{font-size:24px;letter-spacing:2px;padding:16px;border-radius:14px;background:var(--soft);text-align:center;color:var(--ink)}
+.claim2 ol{margin:18px 0 0;padding-left:20px;font-size:15.5px;line-height:1.7;color:var(--ink2)}
+.claim2 .paste{margin-top:18px;box-shadow:var(--sh)}
+.vf{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:14px;font-size:13px;font-weight:600;letter-spacing:0;padding:5px 11px;border-radius:999px;background:rgba(14,124,102,.1);color:var(--teal)}
+.vf:before{content:'';width:12px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E7C66' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center/contain}
+.set{margin-top:40px}.set h3{font-size:16px;font-weight:600;margin-bottom:10px}.set .small{margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-radius:14px;background:var(--bg);margin-top:8px;font-size:15px}
+.row span{color:var(--mute)}.row b{font-weight:500}.row .mute{color:var(--mute)}
+.dash{max-width:1180px;margin:0 auto;padding:40px clamp(20px,5vw,48px) 0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
+.hi h1{font-size:clamp(40px,5vw,64px);letter-spacing:-.05em}.hi p{font-size:18px;color:var(--ink2);margin-top:10px}
+.dash .paste{margin-top:28px;max-width:none}
+.tabs.left{margin:34px 0 0}
+.dash .roll{max-width:none;margin-top:18px}
+.ds{display:grid;gap:14px;position:sticky;top:90px}
+.box{background:var(--paper);border-radius:20px;padding:22px;box-shadow:var(--sh)}
+.box b{display:block;font-size:16px;font-weight:600}.box p{font-size:14.5px;line-height:1.55;color:var(--ink2);margin-top:6px}
+.box .cta,.box .ghost{margin-top:14px}
+.box.hl{background:#0C0F12;color:#F4F2EE}.box.hl p{color:#A9AEB5}.box.hl .cta{background:#fff;color:var(--ink)!important}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.fl a{padding:7px 12px;border-radius:999px;background:var(--soft);font-size:13.5px}
+@media (max-width:960px){
+ .links{display:none}.burger{display:flex}
+ .sheet{display:flex;position:fixed;inset:0;top:0;z-index:-1;flex-direction:column;gap:4px;padding:96px 28px 40px;background:var(--bg);opacity:0;pointer-events:none;transform:translateY(-12px);transition:opacity .3s,transform .4s cubic-bezier(.16,1,.3,1)}
+ .nav.open .sheet{opacity:1;pointer-events:auto;transform:none}
+ .sheet a{font-size:30px;font-weight:600;letter-spacing:-.03em;padding:10px 0}
+ .sheet .cta{margin-top:24px;justify-content:center;font-size:17px;padding:16px}
+ .nav.open{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .dash{grid-template-columns:1fr;gap:28px}.ds{position:static}}
 @media (prefers-reduced-motion:reduce){.story{height:auto}.pin{position:static;height:auto;padding-top:80px}.belt{animation:none}.say span{opacity:1}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 `
 
 /** A follow button: browser notifications for a receipt, a caller or a token. */
-const follow = (kind, ref, off, on, done) => `<button class="follow" data-kind="${kind}" data-ref="${esc(ref)}" data-off="${esc(off)}" data-on="${esc(on)}" data-done="${esc(done)}">${esc(off)}</button>`
+const fkey = (kind, ref) => `${kind}:${kind === 'caller' ? String(ref).toLowerCase().replace(/^@?/, '@') : String(ref).toLowerCase()}`
+/** A follow button. Follows live on the account; signed out, it leads to sign-in. */
+const follow = (env, kind, ref, off, on) => {
+  const is = !!env.follows?.has(fkey(kind, ref))
+  return `<button class="follow${is ? ' on' : ''}" data-kind="${kind}" data-ref="${esc(ref)}" data-off="${esc(off)}" data-on="${esc(on)}" data-auth="${env.user ? 1 : 0}" data-hint="1">${esc(is ? on : off)}</button>`
+}
+const who1 = (u) => (u.x_handle ? u.x_handle : `${u.wallet.slice(0, 6)}…${u.wallet.slice(-4)}`)
+const initial = (u) => (u.x_handle ? u.x_handle[1].toUpperCase() : '')
+// A wallet account gets a colour of its own, made from its address, instead of a letter.
+const hue = (u) => (u.wallet ? parseInt(u.wallet.slice(2, 8), 16) % 360 : 165)
+const avatarStyle = (u) => `background:linear-gradient(135deg,hsl(${hue(u)} 75% 68%),hsl(${(hue(u) + 50) % 360} 60% 38%))`
 
 const NAV = [['/roll', 'Receipts'], ['/callers', 'Callers'], ['/how', 'How it works'], ['/faq', 'Questions']]
+const navFor = (env) => (env.user ? [['/home', 'Your feed'], ...NAV.slice(0, 2), ['/faq', 'Questions']] : NAV)
 const shell = (env, title, body, desc = 'Paste any call from X. Qalibre checks it against Robinhood Chain and tells you whether it held up.', image = null, here = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
@@ -436,11 +521,13 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}${MOTION}${STORY_CSS}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
 <nav class="nav"><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a>
-<div class="links">${NAV.map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}<a class="cta" href="/#check" data-mag>Check a call</a></div></nav>
+<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : `<a href="/signin"${here === '/signin' ? ' class="on"' : ''}>Sign in</a>`}<a class="cta" href="${env.user ? '/#check' : '/signin'}" data-mag>${env.user ? 'Check a call' : 'Get started'}</a></div>
+<button class="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+<div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/how">How it works</a>${env.user ? `<a href="/settings">Your account</a>` : `<a href="/signin">Sign in</a>`}<a class="cta" href="${env.user ? '/#check' : '/signin'}">${env.user ? 'Check a call' : 'Get started, it’s free'}</a></div></nav>
 ${body}
 <footer class="foot"><div class="wrap"><div class="fi">
   <div><a class="brand" href="/"><span class="mini"><b><i></i><i></i></b></span>qalibre</a><p>Receipts for calls about Robinhood Chain tokens, read straight from the chain and never edited afterwards.</p></div>
-  <div><b>Product</b><a href="/#check">Check a call</a><a href="/roll">Receipts</a><a href="/callers">Callers</a></div>
+  <div><b>Product</b><a href="/#check">Check a call</a><a href="/roll">Receipts</a><a href="/callers">Callers</a>${env.user ? '<a href="/home">Your feed</a>' : '<a href="/signin">Create an account</a>'}</div>
   <div><b>Learn</b><a href="/how">How it works</a><a href="/how#rules">How a call is judged</a><a href="/faq">Questions</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</div>
 </div><div class="fb"><span>© ${new Date().getUTCFullYear()} Qalibre</span><span>Built on Robinhood Chain</span></div></div></footer>
 <div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the moment it went out', 'Rebuilding the chain at that moment', 'Checking what happened next', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
@@ -495,14 +582,16 @@ const RULES = [
   ['Anything else', 'On record: the facts are printed, with no verdict, because the chain can’t settle an opinion.'],
 ]
 const FAQ = [
-  ['Does it cost anything?', 'No. There is no account and no wallet to connect. Paste a link and read the receipt.'],
+  ['Does it cost anything?', 'No. Checking a call needs no account at all. A free account, with a wallet or with X, lets you follow callers and tokens, save receipts and get notified.'],
+  ['Why make an account?', 'To keep a feed of everyone and every token you care about, save receipts, get told the moment a dev wallet moves, and, if you post calls yourself, claim your caller page so people know it is really you.'],
+  ['Is signing in with a wallet safe?', 'Yes. You sign a short message that proves the wallet is yours. It is not a transaction: it costs no gas, moves nothing and gives Qalibre no access to your funds.'],
   ['Where do the numbers come from?', 'Straight from Robinhood Chain’s public node. Every receipt names the block it was locked at and the block it was checked at, so anyone can verify it.'],
   ['How can it check an old post?', 'A post’s ID on X carries the second it was posted. Qalibre finds the block from that moment and rebuilds the token’s state there from the chain’s own transfer and swap records.'],
   ['Who is “the dev”?', 'For Pons launches, the creator the launchpad recorded on chain. For other tokens, the contract’s owner() when it has one, which is often the deployer but can be a multisig. When neither exists, the receipt leaves the dev wallet out rather than guess.'],
   ['When does it check?', 'Twenty-four hours after the post, unless the post says when: “in 3 days”, “by Friday”, “tonight”, “next week”. Calls from the last 30 days can be checked.'],
   ['Can a receipt be changed or removed?', 'No. A receipt is printed once from what the chain recorded. If the post is deleted later, the receipt keeps the text it read.'],
   ['Does Qalibre post on X?', 'No. The reply button opens a post from your own account, with the receipt attached as a link.'],
-  ['How do notifications work?', 'Follow a receipt, a caller or a token and your browser tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
+  ['How do notifications work?', 'Sign in, follow a caller or a token, and turn notifications on once. Your browser then tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
 ]
 
 const tkt = (w, i) => {
@@ -524,7 +613,7 @@ export const home = (env, d = { stats: {}, latest: [] }) => {
   <h1 class="rise"><span class="ln"><span>Every call gets</span></span><span class="ln"><span>a <em>receipt.</em></span></span></h1>
   <p class="sub fade" style="--d:.3s">Paste a link to any call on X. Qalibre goes back to the second it was posted, follows Robinhood Chain from there, and tells you plainly whether it held up.</p>
   <div class="fade" style="--d:.45s">${pasteForm()}</div>
-  <ul class="assure fade" style="--d:.55s"><li>Free to use</li><li>No account or wallet</li><li>Old calls answered in seconds</li></ul>
+  <ul class="assure fade" style="--d:.55s"><li>Free</li><li>No sign-up needed to check</li><li>Old calls answered in seconds</li></ul>
 </header>
 <section class="story" aria-label="How a call becomes a receipt"><div class="pin">
   <div><div class="kicker">How it works</div><div class="dots"><i class="on"></i><i></i><i></i></div>
@@ -541,6 +630,7 @@ export const home = (env, d = { stats: {}, latest: [] }) => {
 <section class="wall"><div class="wrap"><div class="sh"><div><div class="kicker">Just printed</div><h2>Fresh off the printer.</h2></div><a class="ghost arrow" href="/roll">All receipts</a></div></div>
   <div class="beltw"><div class="belt">${[...items, ...items].map(tkt).join('')}</div></div></section>
 <section class="end" data-r><div class="wrap"><h2>Got a call you want checked?</h2><p class="lead">Paste it below. Most receipts print in a few seconds.</p>${pasteForm('', '', false)}
+  ${env.user ? '' : `<p class="tg">Want a feed of the callers you watch? <a class="ul" href="/signin">Create a free account</a>.</p>`}
   <form class="look" action="/t" method="get"><input class="m" name="q" placeholder="Or look up a token by its address" autocomplete="off" spellcheck="false"><button>Look up</button></form>
   ${env.BOT_USERNAME ? `<p class="tg">In a Telegram group? <a class="ul" href="${addTo(env)}">Add Qalibre</a> and reply /remember under a call.</p>` : ''}</div></section>`)
 }
@@ -568,6 +658,87 @@ export const faqPage = (env) => shell(env, 'Questions · Qalibre', `<header clas
 <section class="faq">${FAQ.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
 <section class="end" data-r><div class="wrap"><h2>Ready when you are.</h2>${pasteForm('', '', false)}</div></section>`,
   'Answers about Qalibre: what it costs, where the numbers come from, how old posts are checked, and how notifications work.', null, '/faq')
+
+/** Sign in or create an account: one page, both ways. */
+export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="auth"><div class="ac">
+  <span class="mini big"><b><i></i><i></i></b></span>
+  <h1>Welcome to Qalibre.</h1>
+  <p class="lead">Follow the callers and tokens you care about, save receipts, and hear the moment a dev wallet moves. Free, and no password to remember.</p>
+  ${error ? `<p class="err">${esc(error)}</p>` : ''}
+  <div class="ways">
+    ${xOn ? `<a class="way x" href="/auth/x?next=${encodeURIComponent(next)}"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Continue with X</a>` : ''}
+    <button class="way" data-wallet data-next="${esc(next)}"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/></svg>Continue with a wallet</button>
+  </div>
+  <p class="fine">With a wallet you sign one short message. It isn’t a transaction: no gas, nothing moves, and Qalibre never gets access to your funds.${xOn ? '' : ' Post calls on X? After signing in, you can prove your handle is yours in a minute.'}</p>
+</div></main>`, 'Sign in to Qalibre to follow callers and tokens, save receipts and get notified.', null, '/signin')
+
+/** First sign-in: three short steps, one at a time, no reloads. */
+export function welcomePage(env, sug, code) {
+  const u = env.user
+  const chip = (kind, ref, label) => { const on = env.follows?.has(fkey(kind, ref)); return `<button class="chip${on ? ' on' : ''}" data-kind="${kind}" data-ref="${esc(ref)}" data-auth="1">${esc(label)}</button>` }
+  const picks = sug.callers.length || sug.tokens.length
+    ? `${sug.callers.length ? `<h3>Callers</h3><div class="chips2">${sug.callers.map((c) => chip('caller', c, c)).join('')}</div>` : ''}${sug.tokens.length ? `<h3>Tokens</h3><div class="chips2">${sug.tokens.map((t) => chip('token', t.address, '$' + clip(t.symbol || '?', 14))).join('')}</div>` : ''}`
+    : '<p class="small">Nobody to suggest yet. Follow any caller or token from its page and it lands in your feed.</p>'
+  const steps = [
+    ['Who do you want to keep an eye on?', 'Pick a few callers and tokens. Their new calls and every receipt show up in your feed.', `<div class="picks">${picks}</div>`],
+    ['Hear about it the moment it happens.', 'When a dev wallet moves, liquidity is pulled or a receipt prints, your phone or computer tells you, even with Qalibre closed.', `<button class="cta big" data-push>Turn on notifications</button>`],
+    ...(u.x_handle ? [] : [['Do you post calls on X?', 'Prove the handle is yours and your caller page gets a verified mark, so people know the record is really you.', claimBox(code)]]),
+  ]
+  return shell(env, 'Welcome · Qalibre', `<main class="auth wide"><div class="ac" id="wiz">
+  <div class="dots">${steps.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>
+  ${steps.map(([h, t, body], i) => `<section class="wz${i === 0 ? ' on' : ''}"><h1>${h}</h1><p class="lead">${t}</p>${body}
+    <div class="wn">${i < steps.length - 1 ? `<button class="ghost" data-skip>Not now</button><button class="cta" data-next>Continue</button>` : `<button class="ghost" data-done>Skip</button><button class="cta" data-done>Go to your feed</button>`}</div></section>`).join('')}
+</div></main>
+<script>(()=>{const w=document.getElementById('wiz'),ss=[...w.querySelectorAll('.wz')],ds=[...w.querySelectorAll('.dots i')];let i=0;
+  const go=(n)=>{ss[i].classList.remove('on');i=n;ss[i].classList.add('on');ds.forEach((d,k)=>d.classList.toggle('on',k===i));scrollTo(0,0)};
+  w.querySelectorAll('[data-next],[data-skip]').forEach(b=>b.addEventListener('click',()=>go(Math.min(i+1,ss.length-1))));
+  w.addEventListener('pushed',()=>setTimeout(()=>go(Math.min(i+1,ss.length-1)),900));
+  w.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('click',async()=>{await fetch('/api/me/onboarded',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});location.href='/home'}))})()</script>`)
+}
+
+const claimBox = (code) => `<div class="claim2"><div class="code m">${esc(code)}</div>
+  <ol><li>Post that code from your X account. <a class="ul" href="https://x.com/intent/post?text=${encodeURIComponent(`Verifying my caller record on Qalibre: ${code}`)}" target="_blank" rel="noopener">Post it now</a></li><li>Paste the link to that post here. You can delete the post afterwards.</li></ol>
+  <form class="paste" action="/claim" method="post"><input name="u" placeholder="Link to your post with the code" required autocomplete="off"><button>Verify</button></form></div>`
+
+/** The signed-in home: your feed, what you saved, who you follow. */
+export function feedPage(env, d, tab = 'feed') {
+  const u = env.user
+  const list = tab === 'saved' ? d.saved : tab === 'mine' ? d.mine : d.feed
+  const empty = {
+    feed: d.callers.length || d.tokens.length ? 'Nothing new from who you follow yet. New calls and receipts land here as they come in.' : 'Your feed is empty. Follow a caller or a token from any receipt and their calls show up here.',
+    saved: 'No saved receipts yet. Tap Save on any receipt to keep it here.',
+    mine: 'No calls of yours have been checked yet. When someone pastes one of your posts, it shows up here.',
+  }[tab]
+  const tabs = [['feed', 'Feed'], ['saved', `Saved${d.saved.length ? ' ' + d.saved.length : ''}`], ...(u.x_handle ? [['mine', 'Your calls']] : [])]
+  return shell(env, 'Your feed · Qalibre', `<main class="dash">
+  <div class="dm">
+    <div class="hi"><h1>${u.x_handle ? `Hey ${esc(u.x_handle)}.` : 'Your feed.'}</h1><p>Everything from the callers and tokens you follow, newest first.</p></div>
+    ${pasteForm()}
+    <nav class="tabs left">${tabs.map(([k, l]) => `<a class="${tab === k ? 'on' : ''}" href="/home${k === 'feed' ? '' : '?tab=' + k}">${l}</a>`).join('')}</nav>
+    <div class="roll">${list.map(mini).join('') || `<div class="empty">${empty}${tab === 'feed' && !d.callers.length ? ' <a class="ul" href="/callers">Browse callers</a>' : ''}</div>`}</div>
+  </div>
+  <aside class="ds">
+    ${d.pushOn ? '' : `<div class="box hl"><b>Turn on notifications</b><p>Hear about new calls and dev wallets moving, even with Qalibre closed.</p><button class="cta" data-push>Turn on</button></div>`}
+    <div class="box"><b>Following</b>${d.callers.length || d.tokens.length ? `<div class="fl">${d.callers.map((c) => `<a href="/${esc(c)}">${esc(c)}</a>`).join('')}${d.tokens.map((t) => `<a href="/t/${esc(t.address)}">$${esc(clip(t.symbol, 14))}</a>`).join('')}</div>` : '<p>No one yet. <a class="ul" href="/callers">Find callers</a></p>'}</div>
+    ${u.x_handle ? `<div class="box"><b>Your caller page</b><p>${esc(u.x_handle)} is verified as yours.</p><a class="ghost arrow" href="/${esc(u.x_handle)}">Open it</a></div>` : `<div class="box"><b>Post calls on X?</b><p>Prove your handle and your caller page gets a verified mark.</p><a class="ghost arrow" href="/settings#claim">Verify your handle</a></div>`}
+  </aside>
+</main>`, 'Your Qalibre feed.', null, '/home')
+}
+
+/** Account settings: sign-in methods, handle, notifications, sign out. */
+export function settingsPage(env, { code, pushOn, xOn, msg = '', error = '' }) {
+  const u = env.user
+  return shell(env, 'Your account · Qalibre', `<main class="auth wide left"><div class="ac">
+  <h1>Your account.</h1>
+  ${msg ? `<p class="ok">${esc(msg)}</p>` : ''}${error ? `<p class="err">${esc(error)}</p>` : ''}
+  <section class="set"><h3>Signed in with</h3>
+    ${u.wallet ? `<div class="row"><span>Wallet</span><b class="m">${esc(u.wallet.slice(0, 8))}…${esc(u.wallet.slice(-6))}</b></div>` : ''}
+    <div class="row"><span>X</span>${u.x_handle ? `<b>${esc(u.x_handle)} <span class="vf">Verified</span></b>` : xOn ? `<a class="ghost" href="/auth/x?next=/settings">Connect X</a>` : '<b class="mute">Not verified yet</b>'}</div></section>
+  ${u.x_handle ? '' : `<section class="set" id="claim"><h3>Verify your X handle</h3><p class="small">If you post calls, this puts a verified mark on your caller page so people know the record is really yours.</p>${claimBox(code)}</section>`}
+  <section class="set" id="notify"><h3>Notifications</h3><p class="small">${pushOn ? 'On for at least one of your devices. Turn them on here too to get them on this device.' : 'Off. Turn them on to hear about new calls, dev wallets moving and receipts printing.'}</p><button class="cta" data-push>Turn on for this device</button></section>
+  <section class="set"><h3>Sign out</h3><form action="/signout" method="post"><button class="ghost">Sign out of this device</button></form></section>
+</div></main>`, 'Your Qalibre account.', null, '/settings')
+}
 
 /** When the post doesn't say which token it means: show the post, ask for the contract address. */
 export const needToken = (env, post, why, choices = []) =>
@@ -613,7 +784,7 @@ export function receiptPage(env, w, j, events = []) {
   <div>${slip(env, w, j)}</div>
   <div><h2 class="${j?.verdict || ''}">${lead}</h2><p>${text}</p>${post}
     <div class="actions">${x ? `<a class="cta" href="${reply}" rel="noopener">Reply on X with this receipt</a><a class="ghost" href="${share}" rel="noopener">Share</a>` : `<a class="cta" href="${share}" rel="noopener">Share receipt</a>`}<button class="ghost copy" data-url="${esc(url)}">Copy link</button></div>
-    ${j ? '' : `<div class="fw">${follow('r', w.id, 'Notify me when it prints', 'Following this call', 'Done. Your browser will tell you when the dev wallet moves, liquidity is pulled, or the receipt prints.')}</div>`}
+    <div class="fw"><button class="follow${env.saved?.has(w.id) ? ' on' : ''}" data-save="${w.id}" data-auth="${env.user ? 1 : 0}">${env.saved?.has(w.id) ? 'Saved' : 'Save'}</button>${x ? ` ${follow(env, 'caller', w.caller, `Follow ${w.caller}`, `Following ${w.caller}`)}` : ''}</div>
     <h3 class="sm">What happened</h3>${timeline}
     <h3 class="sm">How this was judged</h3><p class="jd">${esc(judged)}</p>
     <p class="proof m">Pinned at block ${fmt(w.lock_block)}${j ? `, checked at block ${fmt(w.check_block)}` : ''}. Anyone can verify both on Robinhood Chain.</p>
@@ -668,7 +839,7 @@ export function tokenPage(env, t, d) {
   return shell(env, `$${t.symbol} · Qalibre`, `<main class="tk">
   <h2>$${esc(t.symbol)}</h2><div class="nm">${esc(t.name || '')}</div>
   <div class="ad m">${esc(t.address)}${t.creator ? ` · made by <a class="ul" href="/c/${esc(t.creator)}">${esc(creator)}</a>` : ''}</div>
-  <div class="fw">${follow('token', t.address, `Follow $${clip(t.symbol, 12)}`, `Following $${clip(t.symbol, 12)}`, `Done. Your browser will tell you about new calls on $${t.symbol} and every alarm on them.`)}</div>
+  <div class="fw">${follow(env, 'token', t.address, `Follow $${clip(t.symbol, 12)}`, `Following $${clip(t.symbol, 12)}`)}</div>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>What was said, and what happened</h3><div class="list">${calls || `<div class="r"><span>No calls on $${esc(t.symbol)} yet. <a class="ul" href="/#check">Paste one from X</a> and it lands here.</span></div>`}</div></div>
   ${d.copyCount > 1 ? `<div class="sec"><h3>Every $${esc(t.symbol)} seen, oldest first</h3><div class="list">${copies}</div>${d.copyCount > d.copies.length ? `<p class="small" style="margin-top:12px">Showing the first ${d.copies.length} of ${fmt(d.copyCount)} Qalibre has indexed.</p>` : ''}</div>` : ''}
@@ -699,8 +870,8 @@ export function callerPage(env, d) {
   const facts = [['Calls', fmt(d.calls.length), ''], ['Held up', fmt(n.held), n.held ? 'good' : ''], ['Didn\u2019t hold', fmt(n.broke), n.broke ? 'bad' : ''], ['Watching now', fmt(n.open), '']]
   const desc = `${d.handle} on Qalibre: ${d.calls.length} calls on Robinhood Chain, ${n.held} held up, ${n.broke} didn\u2019t.`
   return shell(env, `${d.handle} \u00b7 Qalibre`, `<main class="tk">
-  <div class="kicker">Caller on X</div><h2>${esc(d.handle)}</h2><div class="ad m"><a class="ul" href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">x.com/${esc(d.handle.slice(1))}</a></div>
-  <div class="fw">${follow('caller', d.handle, `Follow ${d.handle}`, `Following ${d.handle}`, `Done. Your browser will tell you when ${d.handle} makes a new call and when each one prints.`)}</div>
+  <div class="kicker">Caller on X</div><h2>${esc(d.handle)}${env.verified ? '<span class="vf" title="This caller has proved the handle is theirs">Verified</span>' : ''}</h2><div class="ad m"><a class="ul" href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">x.com/${esc(d.handle.slice(1))}</a></div>
+  <div class="fw">${follow(env, 'caller', d.handle, `Follow ${d.handle}`, `Following ${d.handle}`)}</div>
   <p class="rec">${record} Every call below links to its receipt.</p>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>

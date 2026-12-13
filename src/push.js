@@ -14,6 +14,12 @@ export function pusher(db, baseUrl) {
 
   const norm = (kind, ref) => [kind, kind === 'caller' ? ref.toLowerCase().replace(/^@?/, '@') : kind === 'token' ? ref.toLowerCase() : String(ref)]
 
+  /** Stores a browser's push address so the account it belongs to can be notified. */
+  function register(sub) {
+    if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error('bad subscription')
+    db.run('INSERT INTO subs (endpoint, p256dh, auth, created) VALUES (?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth', sub.endpoint, sub.keys.p256dh, sub.keys.auth, Math.floor(Date.now() / 1000))
+  }
+
   /** Start or stop following. `sub` is the browser's PushSubscription as JSON. */
   function follow(sub, kind, ref, on) {
     if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error('bad subscription')
@@ -49,5 +55,5 @@ export function pusher(db, baseUrl) {
     return sent
   }
 
-  return { key: pub, follow, notify }
+  return { key: pub, register, follow, notify }
 }

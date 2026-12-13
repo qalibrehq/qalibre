@@ -13,6 +13,7 @@ Every call gets a receipt. Paste a call about a Robinhood Chain token from X, an
 - **Index.** A rolling week of every Uniswap v4 pool on Robinhood Chain, every Pons launch, and names for all of them. Any older token is found on demand by its contract address. Prices come from the deepest pool paired with ETH, then USDG.
 - **Copies.** If an earlier token uses the same ticker, the receipt says so. A ticker shared by several tokens is never guessed: the visitor picks, deepest pool first.
 - **Every language.** Receipt pictures fetch just the characters they need from Google Fonts when a post is written in Chinese, Japanese, Korean, Thai, Arabic, Hebrew or Hindi.
+- **Accounts.** Checking a call needs no account. Signing in, with a wallet signature (free, nothing moves) or with X, gives a feed of followed callers and tokens, saved receipts and browser notifications on every device linked to the account. Callers prove a handle is theirs by posting a short code; their page then shows it as verified.
 - **Telegram, optionally.** With a bot token set, replying `/remember` under a call in a Telegram group works too.
 
 Verdicts: `HELD UP`, `DIDN'T HOLD`, or `ON RECORD` when the claim can't be checked (for example "dev won't sell" when the creator held nothing).
@@ -29,12 +30,13 @@ npm test
 
 ## Deploy
 
-One Node process with a SQLite file. In production set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` so the file is a replica of a Turso database and survives restarts, `BASE_URL` to the public site, and `PUBLIC_URL` on hosts that sleep when idle. `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on the AI classifier (Cloudflare Workers AI), which also reads calls written in other languages.
+One Node process with a SQLite file. In production set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` so the file is a replica of a Turso database and survives restarts, `BASE_URL` to the public site, and `PUBLIC_URL` on hosts that sleep when idle. `X_CLIENT_ID` (and `X_CLIENT_SECRET` for a confidential app) turns on "Continue with X"; the callback is `<BASE_URL>/auth/x/callback`. `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on the AI classifier (Cloudflare Workers AI), which also reads calls written in other languages.
 
 ## Files
 
 - `src/index.js` web server, routes, loops, optional bot
 - `src/x.js` reading a public X post
+- `src/accounts.js` sign-in, sessions, follows, saves, handle verification
 - `src/engine.js` index, calls from X and Telegram, live alarms, receipts
 - `src/chain.js` JSON-RPC reads, block by time, state rebuilt at past blocks
 - `src/alarms.js` when to speak up before the deadline

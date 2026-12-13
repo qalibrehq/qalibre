@@ -8,7 +8,8 @@ import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
+import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
 
 const cfg = {
@@ -18,6 +19,9 @@ const cfg = {
 const db = open()
 const push = pusher(db, cfg.BASE_URL)
 const eng = engine(db, cfg, push)
+const acct = accounts(db, push, cfg)
+// Only same-site paths are allowed as a place to return to after signing in.
+const safeNext = (n) => (/^\/(?!\/)[\w\-/@.?=&%]*$/.test(n || '') ? n : '/home')
 
 // ---- web ----------------------------------------------------------------------
 let cachedHead = { at: 0, block: 0 }
@@ -61,6 +65,12 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
   const html = (body, status = 200) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8' }); res.end(body) }
+  const user = acct.session(req)
+  const env = user ? { ...cfg, user, follows: acct.follows(user), saved: acct.saved(user) } : cfg
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+  const go = (location, cookie) => { res.writeHead(303, cookie ? { location, 'set-cookie': cookie } : { location }); res.end() }
+  const out = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)) }
+  const mustSignIn = () => go(`/signin?next=${encodeURIComponent(p + url.search)}`)
   try {
     if (p === '/api/health') return res.end('ok')
     if (p === '/api/head') {
@@ -85,10 +95,59 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}')
       } catch (e) { res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: e.message })) }
     }
-    if (p === '/') return html(home(cfg, eng.homeData()))
-    if (p === '/callers') return html(board(cfg, eng.boardData()))
-    if (p === '/how') return html(howPage(cfg))
-    if (p === '/faq') return html(faqPage(cfg))
+    // ---- accounts ----
+    if (p === '/signin') return user ? go(safeNext(url.searchParams.get('next'))) : html(signinPage(env, { next: safeNext(url.searchParams.get('next')), xOn: acct.xOn() }))
+    if (p === '/api/auth/nonce') { if (!allowed('a:' + ip, 60)) return out(429, { ok: false }); return out(200, { message: acct.walletMessage() }) }
+    if (p === '/api/auth/wallet' && req.method === 'POST') {
+      if (!allowed('a:' + ip, 60)) return out(429, { ok: false, error: 'Too many tries. Wait a few minutes.' })
+      const b = await json(req)
+      try {
+        const r = await acct.signInWallet(b?.address, b?.message, b?.signature)
+        res.setHeader('set-cookie', acct.cookie(r.token))
+        return out(200, { ok: true, next: r.user.onboarded ? safeNext(b?.next) : '/welcome' })
+      } catch (e) { return out(400, { ok: false, error: e.message }) }
+    }
+    if (p === '/auth/x') return acct.xOn() ? go(acct.xStart(safeNext(url.searchParams.get('next')))) : html(notFound(env), 404)
+    if (p === '/auth/x/callback') {
+      try {
+        const r = await acct.xFinish(url.searchParams.get('code'), url.searchParams.get('state'), user)
+        return go(r.user.onboarded ? safeNext(r.next) : '/welcome', acct.cookie(r.token))
+      } catch (e) { return html(signinPage(env, { xOn: acct.xOn(), error: e.message }), 400) }
+    }
+    if (p === '/signout' && req.method === 'POST') { if (user) acct.signOut(user.token); return go('/', acct.cookie('', 0)) }
+    if (p === '/welcome') return user ? html(welcomePage(env, acct.suggestions(), acct.claimCode(user))) : mustSignIn()
+    if (p === '/home') return user ? html(feedPage(env, acct.feed(user), ['saved', 'mine'].includes(url.searchParams.get('tab')) ? url.searchParams.get('tab') : 'feed')) : mustSignIn()
+    if (p === '/settings') {
+      if (!user) return mustSignIn()
+      const claimed = url.searchParams.get('claimed')
+      return html(settingsPage(env, { code: acct.claimCode(user), pushOn: acct.pushOn(user), xOn: acct.xOn(), msg: claimed ? `${claimed} is now verified as yours.` : '' }))
+    }
+    if (p === '/claim' && req.method === 'POST') {
+      if (!user) return mustSignIn()
+      const link = ((await form(req)).get('u') || '').trim()
+      try {
+        if (!allowed('c:' + ip, 20)) throw new Error('Too many tries. Wait a little and try again.')
+        return go(`/settings?claimed=${encodeURIComponent(await acct.claim(user, link))}`)
+      } catch (e) { return html(settingsPage(env, { code: acct.claimCode(user), pushOn: acct.pushOn(user), xOn: acct.xOn(), error: e.message }), 400) }
+    }
+    if (p.startsWith('/api/me/') && req.method === 'POST') {
+      if (!user) return out(401, { ok: false, error: 'Sign in first.' })
+      if (!String(req.headers['content-type'] || '').startsWith('application/json')) return out(415, { ok: false })
+      if (!allowed('m:' + ip, 300)) return out(429, { ok: false, error: 'Slow down a little.' })
+      const b = (await json(req)) || {}
+      try {
+        if (p === '/api/me/follow') acct.follow(user, b.kind, b.ref, !!b.on)
+        else if (p === '/api/me/save') acct.save(user, b.id, !!b.on)
+        else if (p === '/api/me/push') acct.linkPush(user, b.sub)
+        else if (p === '/api/me/onboarded') acct.onboarded(user)
+        else return out(404, { ok: false })
+        return out(200, { ok: true })
+      } catch (e) { return out(400, { ok: false, error: e.message }) }
+    }
+    if (p === '/') return html(home(env, eng.homeData()))
+    if (p === '/callers') return html(board(env, eng.boardData()))
+    if (p === '/how') return html(howPage(env))
+    if (p === '/faq') return html(faqPage(env))
     // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
     if (p === '/x') {
       const q = req.method === 'POST' ? await form(req) : url.searchParams
@@ -96,21 +155,21 @@ const server = createServer(async (req, res) => {
       const token = (q.get('token') || '').match(/0x[a-fA-F0-9]{40}/)?.[0]
       if (!link) { res.writeHead(302, { location: '/#check' }); return res.end() }
       const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
-      if (!allowed(ip)) return html(pasteError(cfg, 'That’s 20 checks in an hour from here. Try again a little later.', link), 429)
+      if (!allowed(ip)) return html(pasteError(env, 'That’s 20 checks in an hour from here. Try again a little later.', link), 429)
       const r = await eng.fromX(link, token).catch((e) => { console.log('x check failed', e.message); return { error: 'The chain didn’t answer in time. Try again in a minute.' } })
       if (r.id) { res.writeHead(303, { location: `/r/${r.id}` }); return res.end() }
-      if (r.need) return html(needToken(cfg, r.post, r.why, r.choices))
-      return html(pasteError(cfg, r.error, link), 400)
+      if (r.need) return html(needToken(env, r.post, r.why, r.choices))
+      return html(pasteError(env, r.error, link), 400)
     }
     if (p === '/roll') {
       const v = url.searchParams.get('v')
       const where = v === 'held' || v === 'broke' ? `WHERE status = 'done' AND verdict = '${v}'` : v === 'watching' ? "WHERE status = 'watching'" : ''
-      return html(roll(cfg, db.all(`SELECT * FROM watches ${where} ORDER BY id DESC LIMIT 60`), v))
+      return html(roll(env, db.all(`SELECT * FROM watches ${where} ORDER BY id DESC LIMIT 60`), v))
     }
     const png = p.match(/^\/r\/(\d+)\.png$/)
     if (png) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(png[1]))
-      if (!w) return html(notFound(cfg), 404)
+      if (!w) return html(notFound(env), 404)
       const img = await receiptCard(w, w.status === 'done' ? judge(w) : null, cfg.BASE_URL)
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': w.status === 'done' ? 'public, max-age=86400' : 'public, max-age=60' })
       return res.end(img)
@@ -123,25 +182,25 @@ const server = createServer(async (req, res) => {
     const t = p.match(/^\/t\/(0x[a-fA-F0-9]{40})$/)
     if (t) {
       const d = await eng.tokenData(t[1])
-      if (d.error) return html(notFound(cfg, d.error), 404)
-      return html(tokenPage(cfg, d.token, d))
+      if (d.error) return html(notFound(env, d.error), 404)
+      return html(tokenPage(env, d.token, d))
     }
     const c = p.match(/^\/c\/(0x[a-fA-F0-9]{40})$/)
     if (c) {
       const d = eng.creatorData(c[1])
-      return d ? html(creatorPage(cfg, d)) : html(notFound(cfg, 'Qalibre has not seen a token from that wallet.'), 404)
+      return d ? html(creatorPage(env, d)) : html(notFound(env, 'Qalibre has not seen a token from that wallet.'), 404)
     }
     const at = decodeURIComponent(p).match(/^\/@(\w{3,32})$/)
     if (at) {
       const d = eng.callerData(at[1])
-      return d ? html(callerPage(cfg, d)) : html(notFound(cfg, `No calls from @${at[1]} on record yet.`), 404)
+      return d ? html(callerPage({ ...env, verified: !!acct.claimedBy('@' + at[1]) }, d)) : html(notFound(env, `No calls from @${at[1]} on record yet.`), 404)
     }
     const r = p.match(/^\/r\/(\d+)$/)
     if (r) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(r[1]))
-      return w ? html(receiptPage(cfg, w, w.status === 'done' ? judge(w) : null, db.all('SELECT * FROM events WHERE watch_id = ? ORDER BY id', w.id))) : html(notFound(cfg), 404)
+      return w ? html(receiptPage(env, w, w.status === 'done' ? judge(w) : null, db.all('SELECT * FROM events WHERE watch_id = ? ORDER BY id', w.id))) : html(notFound(env), 404)
     }
-    return html(notFound(cfg), 404)
+    return html(notFound(env), 404)
   } catch (e) {
     console.log('page failed', p, e.message)
     res.writeHead(500); res.end('error')
