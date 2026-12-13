@@ -1,5 +1,6 @@
 // Qalibre server: pages, the Telegram bot, the indexer and the live watcher in one process.
 import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { open } from './db.js'
 import { engine } from './engine.js'
 import { poll, send, tg, buttons } from './telegram.js'
@@ -27,6 +28,11 @@ const server = createServer(async (req, res) => {
       if (Date.now() - cachedHead.at > 4000) cachedHead = { at: Date.now(), block: await head() }
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'max-age=4' })
       return res.end(JSON.stringify({ block: cachedHead.block }))
+    }
+    const brand = p.match(/^\/brand\/(avatar|og|x-header|telegram-intro)\.png$/)
+    if (brand) {
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
+      return res.end(readFileSync(new URL(`../assets/brand/${brand[1]}.png`, import.meta.url)))
     }
     if (p === '/') return html(home(cfg))
     if (p === '/roll') return html(roll(cfg, db.all('SELECT * FROM watches ORDER BY id DESC LIMIT 60')))
