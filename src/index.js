@@ -12,6 +12,7 @@ import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, 
 import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
 import { api } from './api.js'
+import { xbot } from './xbot.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -21,6 +22,7 @@ const db = open()
 const push = pusher(db, cfg.BASE_URL)
 const eng = engine(db, cfg, push)
 const pub = api(db, cfg.BASE_URL)
+const bot = xbot(db, eng, cfg)
 const acct = accounts(db, push, cfg)
 // Only same-site paths are allowed as a place to return to after signing in.
 const safeNext = (n) => (/^\/(?!\/)[\w\-/@.?=&%]*$/.test(n || '') ? n : '/home')
@@ -233,6 +235,8 @@ function every(ms, name, fn) {
 if (process.env.NO_LOOPS !== '1') {
   every(60_000, 'index', eng.index)
   every(20_000, 'watch', eng.watch)
+  // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
+  if (bot.on) every(60_000, 'xbot', bot.tick)
 }
 
 // Free hosts sleep when idle; a ping every 10 minutes keeps the watcher awake.
