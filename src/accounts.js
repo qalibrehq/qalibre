@@ -2,7 +2,8 @@
 // An account follows callers and tokens, saves receipts and links browsers for notifications.
 // Callers prove which X handle is theirs by posting a short code, read back the same way calls are.
 import { randomBytes, createHash } from 'node:crypto'
-import { verifyMessage, getAddress } from 'viem'
+import { verifyMessage, getAddress, createPublicClient, http } from 'viem'
+import { RPC_URL } from './chain.js'
 import { readPost } from './x.js'
 
 const SCHEMA = `
@@ -24,9 +25,11 @@ export function accounts(db, push, cfg) {
   const oauth = new Map() // state -> { verifier, next, exp }
   const host = new URL(cfg.BASE_URL).host
 
+  // The database only keeps a hash of each sign-in token, so a copy of the database can't be used to sign in.
+  const hashed = (token) => 'h:' + createHash('sha256').update(token).digest('base64url')
   const newSession = (userId) => {
     const token = randomBytes(24).toString('base64url')
-    db.run('INSERT INTO sessions (token, user_id, created) VALUES (?,?,?)', token, userId, now())
+    db.run('INSERT INTO sessions (token, user_id, created) VALUES (?,?,?)', hashed(token), userId, now())
     return token
   }
   const cookie = (token, maxAge = SESSION_DAYS * DAY) =>
@@ -36,14 +39,21 @@ export function accounts(db, push, cfg) {
   function session(req) {
     const token = String(req.headers.cookie || '').match(/(?:^|;\s*)qs=([\w-]+)/)?.[1]
     if (!token) return null
-    const s = db.get('SELECT * FROM sessions WHERE token = ?', token)
+    const s = db.get('SELECT * FROM sessions WHERE token = ?', hashed(token))
     if (!s || now() - s.created > SESSION_DAYS * DAY) return null
     const u = db.get('SELECT * FROM users WHERE id = ?', s.user_id)
     return u ? { ...u, token } : null
   }
-  const signOut = (token) => db.run('DELETE FROM sessions WHERE token = ?', token)
+  const signOut = (token) => db.run('DELETE FROM sessions WHERE token = ?', hashed(token))
 
   // ---- wallet ----
+  // Ordinary wallets are checked locally. Smart wallets (contract accounts, including ones not deployed
+  // yet) sign through their contract, so those are checked on Robinhood Chain (ERC-1271 and ERC-6492).
+  const chain = createPublicClient({ transport: http(RPC_URL, { timeout: 15000, retryCount: 2 }) })
+  async function walletSigned(address, message, signature) {
+    try { if (await verifyMessage({ address, message, signature })) return true } catch {}
+    try { return await chain.verifyMessage({ address, message, signature }) } catch { return false }
+  }
   function walletMessage() {
     for (const [n, exp] of nonces) if (exp < Date.now()) nonces.delete(n)
     const n = randomBytes(12).toString('hex')
@@ -55,7 +65,7 @@ export function accounts(db, push, cfg) {
     if (!n || !nonces.has(n) || nonces.get(n) < Date.now() || !String(message).includes(` at ${host}\n`)) throw new Error('This sign-in request expired. Try again.')
     nonces.delete(n)
     const addr = getAddress(address)
-    if (!(await verifyMessage({ address: addr, message, signature }))) throw new Error('That signature doesn’t match the wallet.')
+    if (!(await walletSigned(addr, message, signature))) throw new Error('That signature doesn’t match the wallet.')
     const w = addr.toLowerCase()
     let u = db.get('SELECT * FROM users WHERE wallet = ?', w)
     if (!u) { db.run('INSERT INTO users (created, wallet) VALUES (?,?)', now(), w); u = db.get('SELECT * FROM users WHERE wallet = ?', w) }
@@ -65,6 +75,8 @@ export function accounts(db, push, cfg) {
   // ---- X sign-in (OAuth 2.0 with PKCE), on when X_CLIENT_ID is set ----
   const xOn = () => !!process.env.X_CLIENT_ID
   function xStart(next) {
+    for (const [k, v] of oauth) if (v.exp < Date.now()) oauth.delete(k)
+    if (oauth.size > 5000) throw new Error('Too many sign-ins at once. Try again in a minute.')
     const state = randomBytes(16).toString('base64url'), verifier = randomBytes(32).toString('base64url')
     oauth.set(state, { verifier, next, exp: Date.now() + 10 * 60_000 })
     const q = new URLSearchParams({ response_type: 'code', client_id: process.env.X_CLIENT_ID, redirect_uri: `${cfg.BASE_URL}/auth/x/callback`, scope: 'users.read tweet.read', state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' })
@@ -75,15 +87,23 @@ export function accounts(db, push, cfg) {
     if (!o || o.exp < Date.now()) throw new Error('This sign-in request expired. Try again.')
     const headers = { 'content-type': 'application/x-www-form-urlencoded' }
     if (process.env.X_CLIENT_SECRET) headers.authorization = 'Basic ' + Buffer.from(`${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`).toString('base64')
-    const t = await (await fetch('https://api.x.com/2/oauth2/token', { method: 'POST', headers, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${cfg.BASE_URL}/auth/x/callback`, code_verifier: o.verifier, client_id: process.env.X_CLIENT_ID }) })).json()
+    const t = await (await fetch('https://api.x.com/2/oauth2/token', { method: 'POST', headers, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${cfg.BASE_URL}/auth/x/callback`, code_verifier: o.verifier, client_id: process.env.X_CLIENT_ID }), signal: AbortSignal.timeout(15000) })).json()
     if (!t.access_token) throw new Error('X didn’t confirm the sign-in.')
-    const me = (await (await fetch('https://api.x.com/2/users/me', { headers: { authorization: `Bearer ${t.access_token}` } })).json()).data
+    const me = (await (await fetch('https://api.x.com/2/users/me', { headers: { authorization: `Bearer ${t.access_token}` }, signal: AbortSignal.timeout(15000) })).json()).data
     if (!me?.username) throw new Error('X didn’t share the account name.')
     const handle = '@' + me.username
     // Already signed in with a wallet: attach the handle to that account instead of making a new one.
-    let u = current || db.get('SELECT * FROM users WHERE x_id = ? OR x_handle = ?', me.id, handle)
-    if (u) { db.run('UPDATE users SET x_handle = NULL WHERE x_handle = ? AND id != ?', handle, u.id); db.run('UPDATE users SET x_handle = ?, x_name = ?, x_id = ? WHERE id = ?', handle, me.name, me.id, u.id) }
-    else { db.run('INSERT INTO users (created, x_handle, x_name, x_id) VALUES (?,?,?,?)', now(), handle, me.name, me.id); u = db.get('SELECT * FROM users WHERE x_id = ?', me.id) }
+    // Accounts are matched by X's permanent account id, never by handle: handles get renamed and reused.
+    let u = current || db.get('SELECT * FROM users WHERE x_id = ?', me.id)
+    if (u) {
+      // This X account and handle now belong to this Qalibre account only.
+      db.run('UPDATE users SET x_handle = NULL, x_id = NULL, x_name = NULL WHERE (x_id = ? OR x_handle = ? COLLATE NOCASE) AND id != ?', me.id, handle, u.id)
+      db.run('UPDATE users SET x_handle = ?, x_name = ?, x_id = ? WHERE id = ?', handle, me.name, me.id, u.id)
+    }
+    else {
+      db.run('UPDATE users SET x_handle = NULL WHERE x_handle = ? COLLATE NOCASE', handle) // an old holder of a reused handle
+      db.run('INSERT INTO users (created, x_handle, x_name, x_id) VALUES (?,?,?,?)', now(), handle, me.name, me.id); u = db.get('SELECT * FROM users WHERE x_id = ?', me.id)
+    }
     return { user: db.get('SELECT * FROM users WHERE id = ?', u.id), token: current ? current.token : newSession(u.id), next: o.next }
   }
 

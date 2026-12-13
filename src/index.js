@@ -2,13 +2,14 @@
 // and the optional Telegram bot, in one process.
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { open } from './db.js'
 import { engine } from './engine.js'
 import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
 import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
 import { api } from './api.js'
@@ -32,6 +33,11 @@ let cachedHead = { at: 0, block: 0 }
 
 // Each check reads the chain for a few seconds, so one visitor gets 20 new checks an hour.
 const quota = new Map()
+// The visitor's address for rate limits. The host's proxy adds the real one as the LAST entry of
+// X-Forwarded-For; anything before it came from the visitor and can be made up.
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean).pop() || req.socket.remoteAddress || ''
+// Forget visitors whose hour is up, so the limiter's memory stays small.
+setInterval(() => { const t = Date.now(); for (const [k, v] of quota) if (!v.some((x) => t - x < 3_600_000)) quota.delete(k) }, 10 * 60_000).unref()
 const allowed = (ip, max = 20) => {
   const t = Date.now(), list = (quota.get(ip) || []).filter((x) => t - x < 3_600_000)
   if (list.length >= max) return false
@@ -65,13 +71,29 @@ const form = (req) => new Promise((resolve) => {
   req.on('data', (c) => { b += c; if (b.length > 4096) req.destroy() })
   req.on('end', () => resolve(new URLSearchParams(b)))
 })
+// Sent with every page: no framing by other sites, no type guessing, no full URLs leaked to other sites.
+const SAFE = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  ...(cfg.BASE_URL.startsWith('https:') ? { 'strict-transport-security': 'max-age=31536000' } : {}),
+}
+// A stray error anywhere is logged, never allowed to take the whole site down.
+process.on('unhandledRejection', (e) => console.log('unhandled', e?.stack || e))
+process.on('uncaughtException', (e) => console.log('uncaught', e?.stack || e))
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
-  const html = (body, status = 200) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8' }); res.end(body) }
+  // Pages carry their styles inline, so they compress about five to one.
+  const html = (body, status = 200) => {
+    const h = { 'content-type': 'text/html; charset=utf-8', vary: 'accept-encoding', ...SAFE }
+    if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) { res.writeHead(status, { ...h, 'content-encoding': 'gzip' }); return res.end(gzipSync(body, { level: 6 })) }
+    res.writeHead(status, h); res.end(body)
+  }
   const user = acct.session(req)
   const env = user ? { ...cfg, user, follows: acct.follows(user), saved: acct.saved(user) } : cfg
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+  const ip = clientIp(req)
   const go = (location, cookie) => { res.writeHead(303, cookie ? { location, 'set-cookie': cookie } : { location }); res.end() }
   const out = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)) }
   const mustSignIn = () => go(`/signin?next=${encodeURIComponent(p + url.search)}`)
@@ -99,7 +121,6 @@ const server = createServer(async (req, res) => {
     if (p === '/manifest.webmanifest') { res.writeHead(200, { 'content-type': 'application/manifest+json' }); return res.end(MANIFEST) }
     if (p === '/api/push/key') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ key: push.key })) }
     if (p === '/api/follow' && req.method === 'POST') {
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
       const b = await json(req)
       try {
         if (!allowed('f:' + ip, 120)) throw new Error('slow down')
@@ -167,7 +188,6 @@ const server = createServer(async (req, res) => {
       const link = (q.get('u') || '').trim()
       const token = (q.get('token') || '').match(/0x[a-fA-F0-9]{40}/)?.[0]
       if (!link) { res.writeHead(302, { location: '/#check' }); return res.end() }
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
       if (!allowed(ip)) return html(pasteError(env, 'That’s 20 checks in an hour from here. Try again a little later.', link), 429)
       const r = await eng.fromX(link, token).catch((e) => { console.log('x check failed', e.message); return { error: 'The chain didn’t answer in time. Try again in a minute.' } })
       if (r.id) { res.writeHead(303, { location: `/r/${r.id}` }); return res.end() }
@@ -215,8 +235,8 @@ const server = createServer(async (req, res) => {
     }
     return html(notFound(env), 404)
   } catch (e) {
-    console.log('page failed', p, e.message)
-    res.writeHead(500); res.end('error')
+    console.log('page failed', p, e.stack || e.message)
+    if (!res.headersSent) { try { html(errorPage(cfg), 500) } catch { res.writeHead(500); res.end('Something went wrong.') } }
   }
 })
 const port = Number(process.env.PORT || 8787)

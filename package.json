@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "replay": "node tools/replay.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

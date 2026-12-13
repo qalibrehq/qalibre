@@ -990,6 +990,8 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .dv-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}.dv-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dv-bar span{margin-left:8px;font-size:12px;color:rgba(243,239,230,.55)}
 .dv-code pre{margin:0;padding:18px 20px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1.65;color:#E7F3EC;overflow-x:auto;white-space:pre}
 @media (max-width:900px){.dv{grid-template-columns:1fr}.dv-side{position:static}.dv-pn{padding:22px 20px}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
+.lost{display:flex;justify-content:center;padding:clamp(48px,8vw,110px) 0}.lost-in{max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.lost h1{margin-top:24px;font-size:clamp(34px,4.4vw,52px);font-weight:600;letter-spacing:-.045em;line-height:1.05}.lost p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--ink2);text-wrap:balance}.lost-a{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
 @media (max-width:900px){
  .links{display:none}.nav .bn-small{margin-left:auto}
  .frame{height:auto;min-height:0;padding-bottom:calc(312px * .52 + 64px)}.hbot .pbw{--s:.52!important}.hbot{bottom:36px}.fslip,.coin,.ex{display:none}.hbot{width:auto}
@@ -1492,7 +1494,9 @@ ${d.recent.length ? `<section class="sec tight"><div class="wrap narrow2">
 ${endPanel()}`, 'Callers on X ranked by how their Robinhood Chain calls held up, from receipts read straight from the chain.', null, '/callers')
 }
 
-export const notFound = (env, why) => shell(env, 'Not found · Qalibre', `<main class="page"><div class="rolltitle"><h2>Nothing here.</h2><p>${why ? esc(why.replace(/<[^>]+>/g, '')) + ' ' : ''}<a class="ul" href="/roll">See every receipt</a></p></div></main>`)
+const lost = (env, title, h, p) => shell(env, title, `<main class="wrap lost"><div class="lost-in">${bot({ size: 0.5 })}<h1>${h}</h1><p>${p}</p><div class="lost-a"><a class="bn" href="/">Paste a call</a><a class="pill" href="/roll">See every receipt</a></div></div></main>`)
+export const notFound = (env, why) => lost(env, 'Not found · Qalibre', 'Nothing printed here.', why ? esc(why.replace(/<[^>]+>/g, '')) : 'That page doesn’t exist, or the link was cut short.')
+export const errorPage = (env) => lost(env, 'Something went wrong · Qalibre', 'The printer jammed.', 'Something went wrong on our side. Try again in a moment. Every receipt is safe.')
 
 /** A token's page: who made it, every copy of its ticker, everything said about it and how it turned out. */
 export function tokenPage(env, t, d) {
