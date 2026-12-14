@@ -116,3 +116,8 @@ test('hard rules win over AI for leverage and lists', () => withAI(async () => {
   const k = await readCall('$X long setup 20x leverage, entry 0.4', fake({ kind: 'target', x: 20, quote: '20x leverage' }))
   assert.equal(k.kind, 'none')
 }))
+
+test('by the weekend means end of Sunday', () => {
+  const now = Date.UTC(2026, 11, 14, 12, 0) / 1000 // Monday
+  assert.equal(horizon('$X 5x by the weekend', now), Date.UTC(2026, 11, 20, 23, 59) / 1000 - now)
+})

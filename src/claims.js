@@ -16,7 +16,7 @@ export function tokenRef(text) {
 // nothing is judged: the receipt prints the facts with no verdict, because a wrong "didn't hold" next to a
 // real person's name is the worst mistake this product can make.
 const DAYNAME = '(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)'
-const WHEN = new RegExp(`\\b(will|gonna|going to|about to|next|soon|tonight|tomorrow|today|this (week|weekend|month|${DAYNAME})|on ${DAYNAME}|by ${DAYNAME}|by (the )?(end|eow|eod|eom)|at \\d|in \\d+ ?(m|min|mins|minutes|h|hr|hrs|hours|d|days|w|weeks)\\b|from here|incoming|loading|imminent|easy|minimum|at least)\\b`)
+const WHEN = new RegExp(`\\b(will|gonna|going to|about to|next|soon|tonight|tomorrow|today|this (week|weekend|month|${DAYNAME})|on ${DAYNAME}|by ${DAYNAME}|by (the )?(end|eow|eod|eom|weekend)|at \\d|in \\d+ ?(m|min|mins|minutes|h|hr|hrs|hours|d|days|w|weeks)\\b|from here|incoming|loading|imminent|easy|minimum|at least)\\b`)
 const PAST = /\b(did|ran|was|were|went|made|already|have been|has been|had|confirmed|so far|last (week|night|month|\d+ days)|in the last|yesterday|added to)\b/
 const PAST_X = /(did|ran|was|went|made|hit|pumped|up|was a|did a|ran a|is a|is up|already|watched it run)\s+(a\s+)?$/
 const LEVERAGE = /\bleverage\b|\blev\b|\b(long|short) setup\b|\bstop ?loss\b|\bperps?\b|\bentry\b/
@@ -62,6 +62,10 @@ export function horizon(text, now = Math.floor(Date.now() / 1000)) {
   if (/\btonight\b/.test(t)) return 12 * HOUR
   if (/\btomorrow\b/.test(t)) return DAY
   if (/\b(next|this) week\b/.test(t)) return 7 * DAY
+  if (/\b(the|this) weekend\b/.test(t)) {
+    const d = new Date(now * 1000), ahead = (7 - d.getUTCDay()) % 7 || 7
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ahead, 23, 59) / 1000 - now
+  }
   if (/\b(next|this) month\b/.test(t)) return 30 * DAY
   const d = DAYS.findIndex((day) => t.includes(day))
   if (d >= 0) {
@@ -92,7 +96,9 @@ dev = the developer or team will not sell or dump.
 burn = a burn that has NOT happened yet.
 target = a future price multiple, like 10x. Put the number in x.
 up = the price will go up.
-none = anything else: results that already happened ("it ran 50x", "we burned 1M"), questions, maybes ("could 10x"), several tokens at once, leveraged trades, news, ads, jokes.
+none = anything else: results that already happened ("it ran 50x", "we burned 1M"), how a token works ("20% of fees buy and burn", "every paid scan is burned"), hype with no time ("to the moon", "100x gem"), questions, maybes ("could 10x", "good chance"), lists or rankings of tokens, leveraged trades, news, ads, jokes.
+A promise needs a time it will happen by (tonight, Friday, this week, in 3 days, from here) unless it is dev.
+dev only counts when the post says the developer or team will not sell, not when the poster talks about their own bag.
 quote = the shortest exact words from the post that make the promise, copied character for character. Use "" for none.`
 
 /** Checks the model's reading against the post and the hard rules. Returns the reading, or null if it fails. */
@@ -124,7 +130,7 @@ export async function aiRead(text, fetcher = fetch) {
       body: JSON.stringify({ messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, 1200) }], max_tokens: 120, temperature: 0 }),
       signal: AbortSignal.timeout(12000),
     }).then((x) => x.json())
-    const raw = r?.result?.response
+    const raw = r?.result?.response ?? r?.result?.choices?.[0]?.message?.content
     const j = typeof raw === 'object' ? raw : JSON.parse(String(raw).match(/\{[\s\S]*\}/)?.[0] ?? 'null')
     return checkReading(text, j)
   } catch { return null }
@@ -134,9 +140,17 @@ export async function aiRead(text, fetcher = fetch) {
 export async function readCall(text, fetcher = fetch) {
   const rules = kindOf(text)
   if (rules.kind === 'none' && /several tokens|leveraged/.test(rules.why || '')) return { ...rules, by: 'rules' }
+  if ((text.match(/(^|\s)\d{1,2}[.)]\s/g) || []).length >= 3) return { kind: 'none', final: true, why: 'a list of tokens', by: 'rules' }
   const ai = await aiRead(text, fetcher)
   if (!ai) return { ...rules, by: 'rules' }
   if (ai.kind === 'none') return rules.kind === 'none' ? { ...rules, by: 'ai' } : { kind: 'none', final: true, why: 'unclear promise', by: 'ai' }
   if (rules.kind !== 'none' && (rules.kind !== ai.kind || (ai.kind === 'target' && rules.target !== ai.target))) return { kind: 'none', final: true, why: 'unclear promise', by: 'ai' }
+  // A reading the rules didn't make on their own must still pass them on its own sentence: a dev promise
+  // names the dev or team; any other promise names when it will happen.
+  if (rules.kind === 'none') {
+    const q = norm(ai.quote), line = sentences(text.toLowerCase()).map(norm).find((x) => x.includes(q)) || q
+    const ok = ai.kind === 'dev' ? /\b(dev|devs|team|creator|founder)s?\b/.test(line) && /(never|won'?t|will not|not|no|aint|ain'?t|isn'?t|not gonna)\s+(be\s+)?(sell|selling|dump|dumping)|not selling|diamond hand/.test(line) : WHEN.test(line) && !PAST.test(line) && !/\b(could|might|chance|maybe|if)\b/.test(line)
+    if (!ok) return { kind: 'none', final: true, why: 'unclear promise', by: 'ai' }
+  }
   return { ...ai, by: 'ai' }
 }
