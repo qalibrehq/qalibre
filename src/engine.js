@@ -122,7 +122,7 @@ export function engine(db, cfg, push = null) {
     if (tok.error) return send(m.chat.id, tok.error, m.message_id)
 
     let k = kindOf(claim)
-    if (k.kind === 'none') k = await aiKind(claim)
+    if (k.kind === 'none' && !k.final) k = await aiKind(claim)
     const pool = await bestPool(tok.address)
     const snap = await snapshot(tok.address, tok.creator, pool?.id)
     const t = now()
@@ -178,7 +178,7 @@ export function engine(db, cfg, push = null) {
     if (tok.error) return { need: 'token', post, why: ref.symbol ? `Qalibre hasn’t indexed a $${ref.symbol}. It knows every Pons launch and every token from the last week.` : plain(tok.error) }
 
     let k = kindOf(post.text)
-    if (k.kind === 'none') k = await aiKind(post.text)
+    if (k.kind === 'none' && !k.final) k = await aiKind(post.text)
     const pool = await bestPool(tok.address)
     const cur = await snapshot(tok.address, tok.creator, pool?.id)
     const lockBlock = await blockAt(post.time)

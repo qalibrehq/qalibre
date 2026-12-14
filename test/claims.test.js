@@ -14,7 +14,7 @@ test('reads the kind of promise', () => {
   assert.equal(kindOf("team won't dump $X").kind, 'dev')
   assert.equal(kindOf('burning 5M $X this Friday').kind, 'burn')
   assert.deepEqual(kindOf('$X 100x from here'), { kind: 'target', target: 100 })
-  assert.equal(kindOf('$X sending tonight').kind, 'up')
+  assert.equal(kindOf('$X sending it tonight').kind, 'up')
   assert.equal(kindOf('$X has a nice logo').kind, 'none')
 })
 
@@ -50,4 +50,33 @@ test('api signal: a broken promise or a copy means caution, held promises mean c
   assert.equal(signal({ held: 0, broke: 0 }, true), 'caution')
   assert.equal(signal({ held: 3, broke: 0 }, false), 'clean')
   assert.equal(signal({ held: 0, broke: 0 }, false), 'unknown')
+})
+
+test('only promises about the future are judged; past results, lists and leverage are not', () => {
+  // Real shapes of posts seen on Robinhood Chain.
+  assert.equal(kindOf('I called $ANSEM - it ran 4147x').kind, 'none')
+  assert.equal(kindOf('$PONS did 2310x, people are retiring from meme coins').kind, 'none')
+  assert.equal(kindOf('$CATE was a 1845x $PONS was a 2023x $CASHCAT was a 2756x').kind, 'none')
+  assert.equal(kindOf('3,794,563 $LTNS have just been burned forever').kind, 'none')
+  assert.equal(kindOf("Today's burn on $CORBEL: 1,049,509 burned").kind, 'none')
+  assert.equal(kindOf('$PONS/USDT LONG setup, leverage 10x-20x, entry 0.1033').kind, 'none')
+  assert.equal(kindOf('Top trending: $INSULA $NOVA $MI $ANT all pumping').kind, 'none')
+  // Still promises.
+  assert.equal(kindOf('$LTNS burned 3.7M, next open-market burn on Friday').kind, 'burn')
+  assert.deepEqual(kindOf('$WOJAK 10x from here, easy'), { kind: 'target', target: 10 })
+  assert.deepEqual(kindOf('$X ran 5x already, 20x by Friday'), { kind: 'target', target: 20 })
+  assert.equal(kindOf('$X dev will never sell').kind, 'dev')
+  assert.equal(kindOf('$TORII burns: creator fees burned by our bot every 6h').kind, 'none')
+  assert.equal(kindOf('$HOOK burn confirmed. 19,868,090 tokens sent to 0xdEaD').kind, 'none')
+  assert.equal(kindOf('Update on $PONS: volume $21M, $12.5K added to buyback and burn').kind, 'none')
+  assert.equal(kindOf('$D11: walk inside a meme. Vlad is behind the counter on the Moon').kind, 'none')
+  assert.equal(kindOf('$X is going up from here').kind, 'up')
+})
+
+test('questions, status lines and comparisons are not promises', () => {
+  assert.equal(kindOf('What $IF the communities who build in the red are going to send it?').kind, 'none')
+  assert.equal(kindOf('$12.5K added to buyback and burn vault. Over $200K ready to be deployed for buyback and burns').kind, 'none')
+  assert.equal(kindOf('It needs to 25x to catch $PONS and 10x to catch $STONK. Market will catch up').kind, 'none')
+  assert.equal(kindOf('Burning 10% of $X supply tonight').kind, 'burn')
+  assert.deepEqual(kindOf('$X will 5x by Friday'), { kind: 'target', target: 5 })
 })
