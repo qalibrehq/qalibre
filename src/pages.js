@@ -880,6 +880,15 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 
 /* how it works: the stage */
 .hwx{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,64px);align-items:center}
+.hwm{display:none}
+@media (max-width:900px){
+ .hwx{display:none}
+ .hwm{display:grid;gap:10px;list-style:none;padding-top:0;padding-bottom:0}
+ .hwm li{display:flex;gap:14px;align-items:flex-start;background:#fff;border-radius:18px;padding:18px}
+ .hwm .hw-n{background:var(--ink);color:#F3EFE6;flex:none}
+ .hwm b{display:block;font-size:18px;letter-spacing:-.02em;line-height:1.3;margin-top:3px}
+ .hwm p{font-size:16px;line-height:1.5;color:var(--ink2);margin-top:4px}
+}
 .hw-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .hw-steps li{position:relative;border-radius:20px;overflow:hidden;transition:background .3s}
 .hw-steps li.on{background:#fff;box-shadow:0 20px 40px -32px rgba(16,35,28,.45)}
@@ -956,7 +965,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
  .hwx{grid-template-columns:1fr}.hw-stage{order:-1;height:420px;border-radius:26px}.hw-scene{padding:24px}.hw-chain{gap:6px}.hw-blk{width:auto;flex:1;padding:10px 8px}.hw-blk b{font-size:11px}.hw-blk:first-child,.hw-blk:last-child{display:none}.hw-time b{font-size:36px}.hw-cmp{grid-template-columns:1fr;gap:10px}.hw-cmp>div{padding:14px 16px}.hw-cmp small{margin-bottom:4px}
  .fq{grid-template-columns:1fr}.fq-side{position:static;order:2}.fq-list{padding:4px 20px}.fq-list details p{padding-right:0}
  .seg{justify-self:stretch;flex-wrap:nowrap}.seg a{flex:1;text-align:center;padding:10px 4px;font-size:13px;white-space:nowrap}.rgrid{grid-template-columns:1fr}
- .rcp{grid-template-columns:1fr}.rc-stage{position:static;border-radius:26px;padding:30px 16px}
+ .rcp{grid-template-columns:minmax(0,1fr)}.rcp>*{min-width:0}.rc-sl .slip *{overflow-wrap:anywhere}.rc-stage{position:static;border-radius:26px;padding:30px 16px}
 }
 
 .sub2{margin-top:12px;max-width:600px;text-wrap:balance}
@@ -989,7 +998,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .dv-code{background:#10231C;border-radius:20px;overflow:hidden}.dv-code+.dv-code{margin-top:12px}
 .dv-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}.dv-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dv-bar span{margin-left:8px;font-size:12px;color:rgba(243,239,230,.55)}
 .dv-code pre{margin:0;padding:18px 20px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1.65;color:#E7F3EC;overflow-x:auto;white-space:pre}
-@media (max-width:900px){.dv{grid-template-columns:1fr}.dv-side{position:static}.dv-pn{padding:22px 20px}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
+@media (max-width:900px){.dv{grid-template-columns:minmax(0,1fr)}.dv>*,.dv-main>*{min-width:0}.dv-code pre{overflow-x:auto}.dv-side{position:static}.dv-pn{padding:22px 20px}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
 .lost{display:flex;justify-content:center;padding:clamp(48px,8vw,110px) 0}.lost-in{max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .lost h1{margin-top:24px;font-size:clamp(34px,4.4vw,52px);font-weight:600;letter-spacing:-.045em;line-height:1.05}.lost p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--ink2);text-wrap:balance}.lost-a{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
 @media (max-width:900px){
@@ -1128,7 +1137,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
   <div class="hbot">${bot({ size: 0.86 })}<i class="floor"></i></div>
   <p class="ex">Examples</p>
 </div></section>
-<ul class="facts3"><li>Free to check</li><li>Read on-chain</li><li>Never edited</li></ul>
+<ul class="facts3"><li>Free to check</li><li>Read on-chain</li><li>Kept for good</li></ul>
 
 <section class="sec"><div class="wrap split">
   <div>
@@ -1164,7 +1173,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
       <li><time>16:01:09</time><div><b>Starting point read</b><span>Dev wallet holds 6.2% of supply. Price $0.0041</span></div></li>
       <li><time>+24h</time><div><b>Checked again</b><span>Dev wallet sold all 6.2%. Price down 41%</span></div></li>
     </ol>
-    <div class="tpf"><div class="stp broke">DIDN’T HOLD</div><span>Printed once. Never edited.</span></div>
+    <div class="tpf"><div class="stp broke">DIDN’T HOLD</div><span>Kept for good, even if the post is deleted.</span></div>
   </div>
 </div></section>
 
@@ -1208,38 +1217,42 @@ const endPanel = () => `<section class="endframe"><div class="ef">
   <div><h2>Paste a call. See how it really ended.</h2>${pasteForm('', '', false)}</div>
 </div></section>`
 
+// The four steps of How it works. On a wide screen they play beside one stage; on a phone each step
+// carries its own picture, so the words and what they describe are always on screen together.
+const HOW_STEPS = [
+  ['You paste a link', 'Any post on X about a Robinhood Chain token.'],
+  ['It finds the exact second', 'Qalibre pins the post to the block it went out in.'],
+  ['It reads then and now', 'The token at that moment, and again when the time is up.'],
+  ['The receipt prints', 'Held up or didn’t hold, kept for good.'],
+]
+const howScenes = () => [
+`      <div class="hw-post"><div class="twh"><span class="av a1"></span><div><b>moonboi</b><small>@moonboi_rh</small></div></div><p>Dev will never sell. $MOONCAT is the one, loading every dip.</p><small>4:01:07 PM · Dec 12, 2026</small></div>
+      <div class="hw-paste"><span class="hw-type">x.com/moonboi_rh/status/1867204…</span><b>Check it</b></div>`,
+`      <div class="hw-time"><small>Posted on X</small><b>16:01:07</b><span>12 Dec 2026 · UTC</span></div>
+      <div class="hw-chain">${[406, 407, 408, 409, 410].map((n) => `<div class="hw-blk${n === 408 ? ' hit' : ''}"><small>Block</small><b>136,712,${n}</b><span>16:01:0${n - 402}</span></div>`).join('')}</div>
+      <p class="hw-cap">Pinned to the block that went out in the same second.</p>`,
+`      <div class="hw-cmp">
+        <div><small>At the call · 16:01:07</small><div class="hw-row"><span>Dev wallet</span><b>6.2%</b></div><i class="hw-bar" style="--w:62%"></i><div class="hw-row"><span>Price</span><b>$0.0041</b></div><i class="hw-bar" style="--w:80%"></i></div>
+        <div><small>24 hours later</small><div class="hw-row"><span>Dev wallet</span><b class="bad">0%</b></div><i class="hw-bar r" style="--w:2%"></i><div class="hw-row"><span>Price</span><b class="bad">$0.0024</b></div><i class="hw-bar r" style="--w:47%"></i></div>
+      </div>
+      <p class="hw-cap">Both read straight from Robinhood Chain.</p>`,
+`      <div class="hw-print">${bot({ size: 0.5 })}<div class="pslip hw-slip"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2%</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><div class="stp broke">DIDN’T HOLD</div></div></div>`,
+]
+
 /** How it works: one stage that plays the process, a step list beside it, then the rules. */
 export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHero('How it works', 'From a post on X to a verdict.', 'Qalibre turns a promise made on X into a receipt anyone can check. Here is exactly what happens, and the rules it follows.', `<div class="pf-bot">${bot({ size: 0.62 })}</div>`)}
 
 <section class="sec"><div class="wrap hwx">
   <ol class="hw-steps">
-    <li class="on"><button type="button"><span class="hw-n">1</span><span><b>You paste a link</b><small>Any post on X that names a Robinhood Chain token. Qalibre reads it and works out what it promises.</small></span></button><i></i></li>
-    <li><button type="button"><span class="hw-n">2</span><span><b>It finds the exact second</b><small>The post carries the moment it went out. Qalibre pins it to the matching block, so it never matters when it was pasted.</small></span></button><i></i></li>
-    <li><button type="button"><span class="hw-n">3</span><span><b>It reads then and now</b><small>The token is rebuilt at that block, then read again when the call’s time is up. Nothing anyone can edit.</small></span></button><i></i></li>
-    <li><button type="button"><span class="hw-n">4</span><span><b>The receipt prints</b><small>Printed once, never changed, even if the post is deleted. One tap replies on X with it.</small></span></button><i></i></li>
+${HOW_STEPS.map(([t, d], i) => `    <li${i ? '' : ' class="on"'}><button type="button"><span class="hw-n">${i + 1}</span><span><b>${t}</b><small>${d}</small></span></button><i></i></li>`).join('\n')}
   </ol>
   <div class="hw-stage" aria-live="polite">
-    <div class="hw-scene on" data-k="1">
-      <div class="hw-post"><div class="twh"><span class="av a1"></span><div><b>moonboi</b><small>@moonboi_rh</small></div></div><p>Dev will never sell. $MOONCAT is the one, loading every dip.</p><small>4:01:07 PM · Dec 12, 2026</small></div>
-      <div class="hw-paste"><span class="hw-type">x.com/moonboi_rh/status/1867204…</span><b>Check it</b></div>
-    </div>
-    <div class="hw-scene" data-k="2">
-      <div class="hw-time"><small>Posted on X</small><b>16:01:07</b><span>12 Dec 2026 · UTC</span></div>
-      <div class="hw-chain">${[406, 407, 408, 409, 410].map((n) => `<div class="hw-blk${n === 408 ? ' hit' : ''}"><small>Block</small><b>136,712,${n}</b><span>16:01:0${n - 402}</span></div>`).join('')}</div>
-      <p class="hw-cap">Pinned to the block that went out in the same second.</p>
-    </div>
-    <div class="hw-scene" data-k="3">
-      <div class="hw-cmp">
-        <div><small>At the call · 16:01:07</small><div class="hw-row"><span>Dev wallet</span><b>6.2%</b></div><i class="hw-bar" style="--w:62%"></i><div class="hw-row"><span>Price</span><b>$0.0041</b></div><i class="hw-bar" style="--w:80%"></i></div>
-        <div><small>24 hours later</small><div class="hw-row"><span>Dev wallet</span><b class="bad">0%</b></div><i class="hw-bar r" style="--w:2%"></i><div class="hw-row"><span>Price</span><b class="bad">$0.0024</b></div><i class="hw-bar r" style="--w:47%"></i></div>
-      </div>
-      <p class="hw-cap">Both read straight from Robinhood Chain.</p>
-    </div>
-    <div class="hw-scene" data-k="4">
-      <div class="hw-print">${bot({ size: 0.5 })}<div class="pslip hw-slip"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2%</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><div class="stp broke">DIDN’T HOLD</div></div></div>
-    </div>
+${howScenes().map((h, i) => `    <div class="hw-scene${i ? '' : ' on'}" data-k="${i + 1}">${h}</div>`).join('\n')}
   </div>
-</div></section>
+</div>
+<ol class="wrap hwm">
+${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('\n')}
+</ol></section>
 
 <section class="sec" id="rules"><div class="wrap">
   <div class="sechead"><h2>Clear rules, the same for everyone.</h2><p class="bt">Qalibre only judges what the chain can settle. Everything else is printed as facts, without a verdict.</p></div>
@@ -1418,7 +1431,7 @@ export function receiptPage(env, w, j, events = []) {
   const said = x ? 'posted this about' : 'said this about'
   const text = j
     ? `${who(w.caller, w.src)} ${said} $${esc(w.symbol)} on ${onDay(w.lock_time)}. Qalibre checked it ${span(w.check_time - w.lock_time).toLowerCase()} later against Robinhood Chain and printed what happened in between.`
-    : `${who(w.caller, w.src)} ${said} $${esc(w.symbol)} on ${onDay(w.lock_time)}. Qalibre is watching it live and will print the receipt by ${utc(w.due)}, sooner if the chain settles it first.`
+    : `${who(w.caller, w.src)} ${said} $${esc(w.symbol)} on ${onDay(w.lock_time)}. ${w.kind && w.kind !== 'none' ? `Qalibre is watching it live and will print the receipt by ${utc(w.due)}, sooner if the chain settles it first.` : `It makes no promise the chain can settle, so on ${utc(w.due)} Qalibre prints the facts: the price and the dev wallet then, against now.`}`
   const url = `${env.BASE_URL}/r/${w.id}`
   const replyText = j ? `${lead} Here’s the receipt, read straight from Robinhood Chain.` : 'Qalibre is watching this call on Robinhood Chain. The receipt prints when its time is up.'
   const reply = `https://x.com/intent/post?in_reply_to=${esc(w.x_id)}&text=${encodeURIComponent(replyText)}&url=${encodeURIComponent(url)}`
@@ -1428,7 +1441,7 @@ export function receiptPage(env, w, j, events = []) {
   const steps = [
     [w.lock_time, x ? 'Posted on X. The call is pinned here.' : 'Called in Telegram. The call is pinned here.', 'lock'],
     ...events.filter((e) => e.kind !== 'checked').map((e) => [e.time, e.text, 'alarm']),
-    j ? [w.check_time, `${events.find((e) => e.kind === 'checked')?.text || 'Checked.'} ${VERDICT[j.verdict]}.`, j.verdict] : [w.due, 'Checked by this time at the latest, sooner if the chain settles it first.', 'due'],
+    j ? [w.check_time, `${events.find((e) => e.kind === 'checked')?.text || 'Checked.'} ${VERDICT[j.verdict]}.`, j.verdict] : [w.due, w.kind && w.kind !== 'none' ? 'Checked by this time at the latest, sooner if the chain settles it first.' : 'The facts print at this time.', 'due'],
   ]
   const timeline = `<ol class="tl">${steps.map(([t, s, k]) => `<li class="${k}"><span>${utc(t)}</span>${esc(s)}</li>`).join('')}</ol>`
   const xcard = x ? `<div class="rc-x"><div class="twh">${cav(w.caller)}<div><b>${esc(w.x_name || w.caller)}</b><small>${esc(w.caller)}</small></div></div><p>${esc(w.claim)}</p><a href="https://x.com/${esc(w.caller.slice(1))}/status/${esc(w.x_id)}" rel="noopener">${utc(w.lock_time)} · View on X</a></div>` : ''
