@@ -1194,6 +1194,7 @@ const FAQ = [
   ['Does it cost anything?', 'No. Checking a call needs no account at all. A free account, with a wallet or with X, lets you follow callers and tokens, save receipts and get notified.'],
   ['Why make an account?', 'To keep a feed of everyone and every token you care about, save receipts, get told the moment a dev wallet moves, and, if you post calls yourself, claim your caller page so people know it is really you.'],
   ['Is signing in with a wallet safe?', 'Yes. You sign a short message that proves the wallet is yours. It is not a transaction: it costs no gas, moves nothing and gives Qalibre no access to your funds.'],
+  ['Is AI involved?', 'Only to read. AI reads the post and quotes the exact words of the promise, and fixed rules check that reading. The verdict is arithmetic on chain data, so AI never decides who held up.'],
   ['Where do the numbers come from?', 'Straight from Robinhood Chain’s public node. Every receipt names the block it was locked at and the block it was checked at, so anyone can verify it.'],
   ['How can it check an old post?', 'A post’s ID on X carries the second it was posted. Qalibre finds the block from that moment and rebuilds the token’s state there from the chain’s own transfer and swap records.'],
   ['Who is “the dev”?', 'For Pons launches, the creator the launchpad recorded on chain. For other tokens, the contract’s owner() when it has one, which is often the deployer but can be a multisig. When neither exists, the receipt leaves the dev wallet out rather than guess.'],
@@ -1268,7 +1269,7 @@ const pageHero = (kicker, title, sub, side = '') => `<section class="frame-wrap"
 // The four steps of How it works. On a wide screen they play beside one stage; on a phone each step
 // carries its own picture, so the words and what they describe are always on screen together.
 const HOW_STEPS = [
-  ['You paste a link', 'Any post on X about a Robinhood Chain token.'],
+  ['You paste a link', 'Any post on X. AI reads it and finds the exact promise.'],
   ['It finds the exact second', 'Qalibre pins the post to the block it went out in.'],
   ['It reads then and now', 'The token at that moment, and again when the time is up.'],
   ['The receipt prints', 'Held up or didn’t hold, kept for good.'],
@@ -1307,7 +1308,7 @@ ${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>
   <div class="rl3">${RULES2.map(([k, ex, ok, no]) => `<div><b>${k}</b><small>${ex}</small><p><i class="dot g"></i><em>Held up</em><span>${ok}</span></p><p><i class="dot r"></i><em>Didn’t hold</em><span>${no}</span></p></div>`).join('')}
     <div><b>Anything else</b><small>“Best community on the chain”</small><p><i class="dot n"></i><em>On record</em><span>Facts only, no verdict</span></p></div>
   </div>
-  <div class="rl3-foot"><p><b>When it’s checked.</b> By the deadline the post names, or 24 hours after it went out.</p><p><b>Who decides.</b> Plain arithmetic on Robinhood Chain data. No person or AI picks the verdict.</p></div></div>
+  <div class="rl3-foot"><p><b>When it’s checked.</b> By the deadline the post names, or 24 hours after it went out.</p><p><b>Who decides.</b> AI reads the promise; plain arithmetic on Robinhood Chain data settles it. No person or AI picks the verdict.</p></div></div>
 </div></section>`,
   'How Qalibre turns a call on X into a receipt from Robinhood Chain, and the rules every call is judged by.', null, '/how')
 
