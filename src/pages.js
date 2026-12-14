@@ -302,6 +302,8 @@ body:has(.sx) .foot{display:none}
 .qfq-l details p{padding:0 40px 22px 0;font-size:16px;line-height:1.6;color:var(--ink2)}
 .qfq-end{margin-top:32px;font-size:15.5px;color:var(--ink2)}.qfq-end a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:560px){.qfq{padding-top:28px}.qfq-l summary{padding:17px 0;font-size:16.5px}.qfq-l details p{padding-right:0;font-size:15.5px}}
+.rcp .rc-links{gap:6px 22px}.rcp .rc-links a{padding:0;background:none!important;border-radius:0;font-size:15px;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(23,32,27,.3);text-underline-offset:4px}
+@media (max-width:700px){.qph+section{padding-top:40px!important}body .rc-stage{background:none;padding:8px 0 4px;border-radius:0}body .rc-stage .slip{box-shadow:0 24px 48px -20px rgba(16,35,28,.35)}.rc-act.sm{margin-top:10px}}
 .pf-none{margin:36px 0 8px;font-size:17px;line-height:1.6;color:var(--ink2);max-width:560px}
 .rgh{background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:170px}
 .rgh>i,.rgh span i{display:block;height:12px;border-radius:6px;background:#ECE8DF}.rgh>i:first-child{align-self:flex-end;height:20px}
