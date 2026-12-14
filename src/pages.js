@@ -245,6 +245,21 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .facts b.bad{color:var(--red)}.facts b.good{color:var(--teal)}
 .tk h3{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 16px}
 .tk .sec{margin-bottom:56px}
+.pfh{display:flex;align-items:center;gap:18px}.pfh .cav{width:72px;height:72px;font-size:28px}
+.pfh h2{font-size:clamp(32px,5vw,56px);letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}
+.pfh a{display:inline-block;margin-top:6px;font-size:15px;color:var(--mute)}.pfh a:hover{color:var(--ink)}
+.pfh+.fw{margin-top:22px}
+.tk .sec{padding-top:0}
+.list.cps{gap:0;background:var(--paper);border-radius:18px;box-shadow:var(--sh);overflow:hidden}.list.cps{padding:6px 0}.list.cps a{border-radius:0;box-shadow:none;padding:10px 20px;background:none}
+.facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--paper);border-radius:20px;box-shadow:var(--sh);margin:28px 0 48px}
+.facts.pst div{background:none;box-shadow:none;border-radius:0;padding:20px 22px}
+@media (max-width:700px){
+ .pfh{gap:14px}.pfh .cav{width:56px;height:56px;font-size:22px}
+ .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:28px 0 44px}.facts div{padding:16px 18px}.facts b{font-size:22px}
+ .facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.facts.pst div{padding:16px 6px 16px 14px}.facts.pst span{font-size:12.5px;margin-bottom:6px}
+ .tk h3{font-size:20px}.tk .sec{margin-bottom:44px}
+}
+
 .rec{font-size:19px;color:var(--ink2);margin-top:16px;max-width:640px;line-height:1.55}.rec b{color:var(--ink)}
 .small{font-size:13.5px;color:var(--mute);line-height:1.7;max-width:680px}
 .ul{text-decoration:underline;text-decoration-color:rgba(11,13,16,.25);text-underline-offset:3px}
@@ -1533,7 +1548,8 @@ export function tokenPage(env, t, d) {
     const state = w.status === 'done' ? w.verdict : w.status
     return `<a href="/r/${w.id}"><span>"${esc(clip(pretty(w), 70))}" <span class="m">${esc(w.caller)}</span></span><span class="tag ${state}">${label}</span></a>`
   }).join('')
-  const copies = d.copies.map((c, i) => `<a href="/t/${esc(c.address)}"><span class="m ${c.address === t.address ? 'me' : ''}" title="${esc(c.address)}">${esc(short(c.address))}${c.address === t.address ? ' · this one' : ''}</span><span class="m">${i === 0 ? 'the first one' : ''}</span></a>`).join('')
+  const shown = d.copies.slice(0, 6)
+  const copies = shown.map((c, i) => `<a href="/t/${esc(c.address)}"><span class="m ${c.address === t.address ? 'me' : ''}" title="${esc(c.address)}">${esc(short(c.address))}${c.address === t.address ? ' · this one' : ''}</span><span class="m">${i === 0 ? 'the first one' : ''}</span></a>`).join('')
   const made = d.siblings.map((c) => `<a href="/t/${esc(c.address)}"><span>$${esc(c.symbol)} <span class="m">${esc(short(c.address))}</span></span></a>`).join('')
   const creator = t.creator ? `${short(t.creator)}${t.creator_src === 'owner' ? ' (contract owner)' : ''}` : 'unknown'
   const desc = `${d.calls.length} calls on $${t.symbol} on Robinhood Chain, ${held} held up, ${broke} didn’t. ${isFirst ? '' : 'An earlier $' + t.symbol + ' exists.'}`.trim()
@@ -1543,7 +1559,7 @@ export function tokenPage(env, t, d) {
   <div class="fw">${follow(env, 'token', t.address, `Follow $${clip(t.symbol, 12)}`, `Following $${clip(t.symbol, 12)}`)}</div>
   <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>What was said, and what happened</h3><div class="list">${calls || `<div class="r"><span>No calls on $${esc(t.symbol)} yet. <a class="ul" href="/#check">Paste one from X</a> and it lands here.</span></div>`}</div></div>
-  ${d.copyCount > 1 ? `<div class="sec"><h3>Every $${esc(t.symbol)} seen, oldest first</h3><div class="list">${copies}</div>${d.copyCount > d.copies.length ? `<p class="small" style="margin-top:12px">Showing the first ${d.copies.length} of ${fmt(d.copyCount)} Qalibre has indexed.</p>` : ''}</div>` : ''}
+  ${d.copyCount > 1 ? `<div class="sec"><h3>Every $${esc(t.symbol)} seen, oldest first</h3><div class="list cps">${copies}</div>${d.copyCount > shown.length ? `<p class="small" style="margin-top:12px">Showing the first ${shown.length} of ${fmt(d.copyCount)} Qalibre has indexed.</p>` : ''}</div>` : ''}
   ${d.siblings.length ? `<div class="sec"><h3>Other tokens from this creator</h3><div class="list">${made}</div></div>` : ''}
   <p class="small">Qalibre sees every Pons launch, every token that started trading on Uniswap v4 in the last week, and any token someone looks up. Counts and “earliest seen” cover those.</p>
 </main>`, desc)
@@ -1564,20 +1580,16 @@ const tally = (calls) => ({
 export function callerPage(env, d) {
   const n = tally(d.calls)
   const checked = n.held + n.broke
-  const record = checked
-    ? `<b>${n.held} of ${checked}</b> checkable calls held up.`
-    : 'No checkable call has come back yet.'
   const tokens = [...new Map(d.calls.map((w) => [w.token, w])).values()]
-  const facts = [['Calls', fmt(d.calls.length), ''], ['Held up', fmt(n.held), n.held ? 'good' : ''], ['Didn\u2019t hold', fmt(n.broke), n.broke ? 'bad' : ''], ['Watching now', fmt(n.open), '']]
+  const facts = [['Calls', fmt(d.calls.length), ''], ['Held up', fmt(n.held), n.held ? 'good' : ''], ['Didn\u2019t hold', fmt(n.broke), n.broke ? 'bad' : ''], ['Watching', fmt(n.open), '']]
   const desc = `${d.handle} on Qalibre: ${d.calls.length} calls on Robinhood Chain, ${n.held} held up, ${n.broke} didn\u2019t.`
   return shell(env, `${d.handle} \u00b7 Qalibre`, `<main class="tk">
-  <div class="kicker">Caller on X</div><h2>${esc(d.handle)}${env.verified ? '<span class="vf" title="This caller has proved the handle is theirs">Verified</span>' : ''}</h2><div class="ad m"><a class="ul" href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">x.com/${esc(d.handle.slice(1))}</a></div>
+  <div class="pfh">${cav(d.handle)}<div><h2>${esc(d.handle)}${env.verified ? '<span class="vf" title="This caller has proved the handle is theirs">Verified</span>' : ''}</h2><a href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">${checked ? `${n.held} of ${checked} checked calls held up` : 'Caller on X'}</a></div></div>
   <div class="fw">${follow(env, 'caller', d.handle, `Follow ${d.handle}`, `Following ${d.handle}`)}</div>
-  <p class="rec">${record} Every call below links to its receipt.</p>
-  <div class="facts">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+  <div class="facts pst">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
   <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>
-  <div class="sec"><h3>Tokens called</h3><div class="list">${tokens.map((w) => `<a href="/t/${esc(w.token)}"><span><span class="sym">$${esc(w.symbol)}</span><span class="m">${esc(short(w.token))}</span></span><span class="m">${((n) => `${n} call${n === 1 ? '' : 's'}`)(d.calls.filter((c) => c.token === w.token).length)}</span></a>`).join('')}</div></div>
-  <p class="small">A call counts here when someone pastes it into Qalibre. Calls are locked at the block the post went out. \u201cOn record\u201d calls, where the chain can\u2019t settle the claim, are listed but not counted as held or broken.</p>
+  ${tokens.length > 1 ? `<div class="sec"><h3>Tokens called</h3><div class="list">${tokens.map((w) => `<a href="/t/${esc(w.token)}"><span><span class="sym">$${esc(w.symbol)}</span><span class="m">${esc(short(w.token))}</span></span><span class="m">${((n) => `${n} call${n === 1 ? '' : 's'}`)(d.calls.filter((c) => c.token === w.token).length)}</span></a>`).join('')}</div></div>` : ''}
+  <p class="small">Calls land here when someone pastes them. Posts that make no checkable promise are listed, not scored.</p>
 </main>`, desc)
 }
 
