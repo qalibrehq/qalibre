@@ -87,6 +87,12 @@ process.on('uncaughtException', (e) => console.log('uncaught', e?.stack || e))
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const p = url.pathname
+  // One public address. Visits to the onrender.com name move to it, so links, cookies and wallet sign-in
+  // (whose signed message names the site) all agree. The health check and keep-alive stay on either name.
+  const canon = new URL(cfg.BASE_URL).host
+  if (/\.onrender\.com$/i.test(req.headers.host || '') && !canon.endsWith('.onrender.com') && p !== '/api/health') {
+    res.writeHead(301, { location: `${cfg.BASE_URL}${req.url}`, ...SAFE }); return res.end()
+  }
   // Pages carry their styles inline, so they compress about five to one.
   const html = (body, status = 200) => {
     const h = { 'content-type': 'text/html; charset=utf-8', vary: 'accept-encoding', ...SAFE }
