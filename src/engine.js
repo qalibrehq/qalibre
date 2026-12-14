@@ -250,7 +250,9 @@ export function engine(db, cfg, push = null) {
           continue
         }
         const r = check(w, s, JSON.parse(w.alarms || '{}'))
-        db.run('UPDATE watches SET alarms = ? WHERE id = ?', JSON.stringify(r.state), w.id)
+        // Written only when the alarm state actually moved: an unchanged watch costs no database write.
+        const next = JSON.stringify(r.state)
+        if (next !== (w.alarms || '{}')) db.run('UPDATE watches SET alarms = ? WHERE id = ?', next, w.id)
         if (r.resolve) { await close(w, s, r.resolve); continue }
         for (const a of r.alarms) {
           db.run('INSERT INTO events (watch_id, block, time, kind, text) VALUES (?,?,?,?,?)', w.id, s.block, now(), a.key, a.text.charAt(0).toUpperCase() + a.text.slice(1) + '.')

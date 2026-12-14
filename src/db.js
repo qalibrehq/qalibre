@@ -71,13 +71,15 @@ CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, watch_i
 CREATE INDEX IF NOT EXISTS events_watch ON events (watch_id, id);
 `
 
-export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
-  mkdirSync(dirname(path), { recursive: true })
-  // Turso needs both its address and a token; with either missing, run on the local file and say so.
-  const url = process.env.TURSO_AUTH_TOKEN ? process.env.TURSO_DATABASE_URL : null
-  if (process.env.TURSO_DATABASE_URL && !url) console.log('TURSO_AUTH_TOKEN not set: using a local database that a restart will wipe')
-  const db = url ? new Database(path, { syncUrl: url, authToken: process.env.TURSO_AUTH_TOKEN, syncPeriod: 60, readYourWrites: true }) : new Database(path)
-  if (url) db.sync()
+// Two stores. The chain index (every token and pool, thousands of rows a minute) is a cache that can always
+// be rebuilt from the chain, so it lives in a plain local file. Everything people make (receipts, accounts,
+// follows, the bot's threads) is kept for good: with Turso set, that store is an embedded replica, so reads
+// stay local and each write goes to Turso. Writes to a replica wait on the network, which is why the index
+// never goes there: thousands of waiting writes froze the server long enough for the host to restart it.
+const CACHE = /\b(tokens|pools)\b/
+const CACHE_META = /^(pools_idx|pons_idx)$/
+
+function prepare(db) {
   db.exec(SCHEMA)
   // Additive migrations for databases created by earlier versions.
   for (const sql of [
@@ -93,18 +95,42 @@ export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
   db.exec('CREATE INDEX IF NOT EXISTS watches_token ON watches (token)')
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS watches_x ON watches (x_id) WHERE x_id IS NOT NULL')
   db.exec('CREATE INDEX IF NOT EXISTS tokens_creator ON tokens (creator)')
+}
+
+export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
+  // Turso needs both its address and a token; with either missing, run on the local file and say so.
+  const url = process.env.TURSO_AUTH_TOKEN ? process.env.TURSO_DATABASE_URL : null
+  if (process.env.TURSO_DATABASE_URL && !url) console.log('TURSO_AUTH_TOKEN not set: using a local database that a restart will wipe')
+  let store, cache
+  if (url) {
+    // The replica gets its own file name, so it never collides with a plain file left by an earlier run.
+    store = new Database(path.replace(/(\.sqlite)?$/, '.replica.sqlite'), { syncUrl: url, authToken: process.env.TURSO_AUTH_TOKEN, syncPeriod: 60, readYourWrites: true })
+    try { store.sync() } catch (e) { console.log('TURSO SYNC FAILED at start, serving the last local copy:', e.message) }
+    cache = new Database(path.replace(/(\.sqlite)?$/, '.cache.sqlite'))
+    prepare(cache)
+    console.log('storage: receipts and accounts on Turso, chain index in a local cache')
+  } else {
+    store = cache = new Database(path)
+  }
+  prepare(store)
+  const pick = (sql) => (CACHE.test(sql) ? cache : store)
   const clean = (row) => {
     if (row && '_metadata' in row) delete row._metadata
     return row
   }
   return {
-    run: (sql, ...a) => db.prepare(sql).run(...a),
-    get: (sql, ...a) => clean(db.prepare(sql).get(...a)),
-    all: (sql, ...a) => db.prepare(sql).all(...a).map(clean),
+    run: (sql, ...a) => pick(sql).prepare(sql).run(...a),
+    get: (sql, ...a) => clean(pick(sql).prepare(sql).get(...a)),
+    all: (sql, ...a) => pick(sql).prepare(sql).all(...a).map(clean),
+    // Transactions are only used by the chain index, so they run on the cache.
     tx: (fn) => {
-      db.exec('BEGIN')
-      try { fn(); db.exec('COMMIT') } catch (e) { db.exec('ROLLBACK'); throw e }
+      cache.exec('BEGIN')
+      try { fn(); cache.exec('COMMIT') } catch (e) { cache.exec('ROLLBACK'); throw e }
     },
-    meta: (k, v) => (v === undefined ? db.prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v : db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v))),
+    meta: (k, v) => {
+      const db = CACHE_META.test(k) ? cache : store
+      return v === undefined ? db.prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v : db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v))
+    },
   }
 }
