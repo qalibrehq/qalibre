@@ -252,14 +252,14 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .rc-ai{color:var(--ink2);margin-bottom:10px}
 
 /* Inner pages: plain type on paper. The green frame is kept for the home page. */
-.qph{padding:clamp(48px,7vw,96px) 20px 0}
-.qph-in{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:40px;align-items:end}.qph-in.solo{grid-template-columns:minmax(0,1fr)}
+.qph{padding:clamp(48px,7vw,96px) 0 0}
+.qph-in{max-width:1160px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:40px;align-items:end}.qph-in.solo{grid-template-columns:minmax(0,1fr)}
 .qph-k{font-size:15px;font-weight:600;color:var(--green);margin-bottom:16px}
 .qph h1{font-size:clamp(40px,5vw,68px);font-weight:600;letter-spacing:-.045em;line-height:1.02;color:var(--ink);max-width:860px}
 .qph-s{margin-top:18px;font-size:18px;line-height:1.55;color:var(--ink2);max-width:580px}
 .qph .seg{background:rgba(23,32,27,.06);justify-self:end}.qph .seg a{color:var(--ink2)}.qph .seg a.on{background:#fff;color:var(--ink)}
 .qph .find{background:#fff;justify-self:end}
-@media (max-width:700px){.qph{padding:36px 20px 0}.qph-in{grid-template-columns:minmax(0,1fr);gap:26px}.qph h1{font-size:40px}.qph-s{font-size:16.5px;margin-top:14px}.qph .seg,.qph .find{justify-self:stretch;max-width:none}}
+@media (max-width:700px){.qph{padding:36px 0 0}.qph-in{grid-template-columns:minmax(0,1fr);gap:26px}.qph h1{font-size:40px}.qph-s{font-size:16.5px;margin-top:14px}.qph .seg,.qph .find{justify-self:stretch;max-width:none}}
 /* Sign in: one centred column, like the best sign-in pages. */
 body:has(.sx) .foot{display:none}
 .sx{min-height:calc(100svh - 80px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px 28px;text-align:center}
@@ -286,6 +286,22 @@ body:has(.sx) .foot{display:none}
 .qhv-s{left:50%;top:0;margin-left:-112px;--r:-4deg;--y:0px;animation:none;z-index:1}.qhv .kv b{color:var(--red)}
 .qhv-b{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:2}
 @media (max-width:700px){.qhv{width:340px;height:390px;margin:0 auto -66px;transform:scale(.83);transform-origin:50% 0}}
+.qst{padding:clamp(56px,7vw,96px) 0 0}
+.qst-l{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px;max-width:1160px}
+.qst-l span{display:block;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;color:var(--green);margin-bottom:14px}
+.qst-l b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.3}
+.qst-l p{margin-top:8px;font-size:16px;line-height:1.55;color:var(--ink2)}
+@media (max-width:900px){.qst-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px}}
+@media (max-width:560px){.qst{padding-top:44px}.qst-l{grid-template-columns:minmax(0,1fr);gap:26px}.qst-l li{display:grid;grid-template-columns:34px minmax(0,1fr)}.qst-l span{grid-row:span 2;margin:4px 0 0}.qst-l b{font-size:18px}.qst-l p{margin-top:4px}}
+@media (max-width:560px){#rules .sechead{text-align:left;margin-left:0}#rules .sechead p{margin-left:0}}
+.qfq{padding:clamp(36px,5vw,64px) 0 0}
+.qfq-l{max-width:760px}
+.qfq-l details{border-top:1px solid #E8E3D9}.qfq-l details:last-child{border-bottom:1px solid #E8E3D9}
+.qfq-l summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;font-size:17px;font-weight:600;letter-spacing:-.015em}.qfq-l summary::-webkit-details-marker{display:none}
+.qfq-l summary i{flex:none;position:relative;width:14px;height:14px}.qfq-l summary i:before,.qfq-l summary i:after{content:'';position:absolute;left:0;top:6px;width:14px;height:2px;border-radius:2px;background:var(--ink);transition:transform .25s}.qfq-l summary i:after{transform:rotate(90deg)}.qfq-l details[open] summary i:after{transform:rotate(0)}
+.qfq-l details p{padding:0 40px 22px 0;font-size:16px;line-height:1.6;color:var(--ink2)}
+.qfq-end{margin-top:32px;font-size:15.5px;color:var(--ink2)}.qfq-end a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:560px){.qfq{padding-top:28px}.qfq-l summary{padding:17px 0;font-size:16.5px}.qfq-l details p{padding-right:0;font-size:15.5px}}
 .pf-none{margin:36px 0 8px;font-size:17px;line-height:1.6;color:var(--ink2);max-width:560px}
 .rgh{background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:170px}
 .rgh>i,.rgh span i{display:block;height:12px;border-radius:6px;background:#ECE8DF}.rgh>i:first-child{align-self:flex-end;height:20px}
@@ -1327,16 +1343,8 @@ const howScenes = () => [
 /** How it works: one stage that plays the process, a step list beside it, then the rules. */
 export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHero('How it works', 'From a post on X to a verdict.', 'From the post to the receipt, in four steps.', HOW_ART())}
 
-<section class="sec"><div class="wrap hwx">
-  <ol class="hw-steps">
-${HOW_STEPS.map(([t, d], i) => `    <li${i ? '' : ' class="on"'}><button type="button"><span class="hw-n">${String(i + 1).padStart(2, '0')}</span><span><b>${t}</b><small>${d}</small></span></button><i></i></li>`).join('\n')}
-  </ol>
-  <div class="hw-stage" aria-live="polite">
-${howScenes().map((h, i) => `    <div class="hw-scene${i ? '' : ' on'}" data-k="${i + 1}">${h}</div>`).join('\n')}
-  </div>
-</div>
-<ol class="wrap hwm">
-${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${String(i + 1).padStart(2, '0')}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('\n')}
+<section class="qst"><ol class="wrap qst-l">
+${HOW_STEPS.map(([t, d], i) => `  <li><span>${String(i + 1).padStart(2, '0')}</span><b>${t}</b><p>${d}</p></li>`).join('\n')}
 </ol></section>
 
 <section class="sec" id="rules"><div class="wrap">
@@ -1401,10 +1409,8 @@ const botFaq = (env) => env.XBOT_ON
 
 /** Questions, on their own page. */
 export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('Questions', 'Good to know.', 'Short answers to what people ask most.')}
-<section class="sec tight"><div class="wrap fq">
-  <aside class="fq-side"><div class="fq-card">${bot({ size: 0.34 })}<b>Still wondering?</b><p>The fastest answer is a real receipt. Paste any call from X and see.</p><a class="bn" href="/#check">Paste a call</a><a class="ul" href="/how">How it works</a></div></aside>
-  <div class="fq-list">${[...FAQ, ...botFaq(env)].map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
-</div></section>`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
+<section class="qfq"><div class="wrap"><div class="qfq-l">${[...FAQ, ...botFaq(env)].map(([q, a]) => `<details><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
+  <p class="qfq-end">Still have a question? <a href="mailto:hello@qalibre.app">hello@qalibre.app</a></p></div></section>`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
 
 export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="sx">
   <div class="sx-in">
