@@ -1183,10 +1183,10 @@ ${body}
 <footer class="foot"><div class="wrap ft">
   <div class="ft-top">
     <div class="ft-brand"><a class="brand" href="/" aria-label="Qalibre home">${botMark(26)}<span>qalibre</span></a><p>Reputation, proven on-chain.</p>
-      <a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a></div>
+      <a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a>${env.GITHUB_URL ? `<a class="fmail" href="${esc(env.GITHUB_URL)}" aria-label="Qalibre on GitHub" title="Open source on GitHub" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.82 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>` : ''}</div>
     <div class="ft-cols">
       <div><b>Product</b><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/how">How it works</a><a href="/faq">FAQ</a></div>
-      <div><b>Build</b><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</div>
+      <div><b>Build</b><a href="/developers">Developers</a>${env.GITHUB_URL ? `<a href="${esc(env.GITHUB_URL)}" rel="noopener">GitHub</a>` : ''}${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</div>
       <div><b>Legal</b><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a></div>
     </div>
   </div>
