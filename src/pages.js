@@ -249,8 +249,46 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .pfh h2{font-size:clamp(32px,5vw,56px);letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}
 .pfh a{display:inline-block;margin-top:6px;font-size:15px;color:var(--mute)}.pfh a:hover{color:var(--ink)}
 .pfh+.fw{margin-top:22px}
+.pf-none{margin:36px 0 8px;font-size:17px;line-height:1.6;color:var(--ink2);max-width:560px}
+.rgh{background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:170px}
+.rgh>i,.rgh span i{display:block;height:12px;border-radius:6px;background:#ECE8DF}.rgh>i:first-child{align-self:flex-end;height:20px}
+.rgh span{display:flex;align-items:center;gap:10px;margin-top:auto}.rgh span b{width:32px;height:32px;border-radius:50%;background:#E3DED3}
+.rg-none{margin-top:28px;font-size:17px;color:var(--ink2)}.rg-none a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.ft{max-width:1160px}
+.foot{padding-top:clamp(72px,9vw,120px)!important}
+.ft-top{display:flex;justify-content:space-between;gap:48px}
+.ft-brand{max-width:300px}.ft-brand .brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:18px;color:var(--ink)}
+.ft-brand p{margin-top:12px;font-size:14.5px;line-height:1.55;color:var(--ink2)}.ft-brand .fmail{margin:14px 0 0 -10px}
+.ft-cols{display:grid;grid-template-columns:repeat(3,auto);gap:72px}
+.ft-cols div{display:flex;flex-direction:column;gap:10px}.ft-cols b{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.ft-cols a{font-size:14.5px;color:var(--ink2)}.ft-cols a:hover{color:var(--ink)}
+.ft-base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:56px;font-size:13px;color:var(--mute)}
+@media (max-width:900px){.ft-top{flex-direction:column;gap:36px}.ft-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ft-cols a{font-size:15px;padding:3px 0}.ft-base{flex-direction:column;gap:6px;margin-top:40px}}
+.lg{max-width:720px;margin:0 auto;padding:56px clamp(20px,5vw,32px) 24px}
+.lg .pk{color:var(--green);font-weight:600;font-size:15px;margin-bottom:14px}
+.lg h1{font-size:clamp(40px,5vw,60px);letter-spacing:-.045em;line-height:1.02}
+.lg-sub{font-size:19px;line-height:1.55;color:var(--ink2);margin-top:16px}
+.lg-date{font-size:14px;color:var(--mute);margin-top:10px}
+.lg h2{font-size:20px;letter-spacing:-.02em;margin:44px 0 10px}
+.lg p:not(.pk):not(.lg-sub):not(.lg-date){font-size:16.5px;line-height:1.7;color:var(--ink2)}
+.lg a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.si{max-width:1180px;margin:0 auto;padding:40px clamp(20px,5vw,48px) 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,88px);align-items:center;min-height:calc(100vh - 240px)}
+.si .pk{color:var(--green);font-weight:600;font-size:15px;margin-bottom:16px}
+.si h1{font-size:clamp(38px,4.4vw,58px);letter-spacing:-.045em;line-height:1.03;max-width:560px}
+.si-sub{font-size:18px;line-height:1.55;color:var(--ink2);margin-top:18px;max-width:460px}
+.si .err{margin-top:18px}
+.si-ways{display:grid;gap:10px;margin-top:34px;max-width:400px}
+.si-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:14px;border:0;background:var(--ink);color:#F3EFE6!important;font:inherit;font-weight:600;font-size:16px;cursor:pointer;transition:transform .2s,background .2s}
+.si-btn:hover{background:#1E2B26}.si-btn:active{transform:scale(.98)}.si-btn:disabled{opacity:.7}
+.si-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.si-btn.alt{background:#fff;color:var(--ink)!important}.si-btn.alt:hover{background:#FBFAF7}.si-btn.alt svg{fill:currentColor;stroke:none;width:18px;height:18px}
+.si-fine{font-size:14.5px;color:var(--ink2);margin-top:20px;max-width:400px;line-height:1.55}
+.si-legal{font-size:13.5px;color:var(--mute);margin-top:12px;max-width:400px}.si-legal a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.si-stage{position:relative;height:540px;border-radius:32px;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.12),transparent 70%),linear-gradient(180deg,#16684F,#0C4635)}
+.si .si-slip{--r:-5deg;--y:0px;left:50%;top:54px;margin-left:-112px;animation:none}
+.si-bot{position:absolute;left:50%;bottom:36px;transform:translateX(-50%)}
+@media (max-width:900px){.si{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:28px}.si-art{display:none}.si-ways,.si-fine,.si-legal{max-width:none}}
 .fmail{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;color:var(--ink2);transition:color .2s,background .2s}.fmail:hover{color:var(--ink);background:#E9E4D9}
-@media (max-width:900px){.foot-in>nav{order:2}.foot-in>.fmail{order:1;margin:4px 0 0 -10px}.foot-in>span{order:0}}
 .tk .sec{padding-top:0}
 .list.cps{gap:0}.list.cps a{border-radius:0;box-shadow:none;padding:8px 0;background:none}
 .facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:32px 0 48px}
@@ -1084,11 +1122,22 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}${MOTION}${STORY_CSS}${PAPERINK}${BRAND}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
 <nav class="nav"><a class="brand" href="/" aria-label="Qalibre home">${botMark(30)}<span>qalibre</span></a>
-<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}</div>${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : '<a class="bn bn-small" href="/signin">Sign in</a>'}<div hidden></div>
+<div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}</div>${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : (here === '/signin' ? '' : '<a class="bn bn-small" href="/signin">Sign in</a>')}<div hidden></div>
 <button class="burger" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
 <div class="sheet" id="sheet">${[...navFor(env), ...(navFor(env).some(([h]) => h === '/how') ? [] : [['/how', 'How it works']]), ['/developers', 'Developers']].map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? '<a class="bn" href="/settings">Your account</a>' : '<a class="bn" href="/signin">Sign in</a>'}</div></nav>
 ${body}
-<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav><a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a></div></footer>
+<footer class="foot"><div class="wrap ft">
+  <div class="ft-top">
+    <div class="ft-brand"><a class="brand" href="/" aria-label="Qalibre home">${botMark(26)}<span>qalibre</span></a><p>Every call gets a receipt, read straight from Robinhood Chain.</p>
+      <a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a></div>
+    <div class="ft-cols">
+      <div><b>Product</b><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/how">How it works</a><a href="/faq">FAQ</a></div>
+      <div><b>Build</b><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</div>
+      <div><b>Legal</b><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a></div>
+    </div>
+  </div>
+  <div class="ft-base"><span>© ${new Date().getUTCFullYear()} Qalibre</span><span>Not financial advice. Built on Robinhood Chain.</span></div>
+</div></footer>
 <div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the moment it went out', 'Rebuilding the chain at that moment', 'Checking what happened next', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
 <script>${SITE_JS}document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}${HERO_JS}</script>
 </body></html>`
@@ -1169,34 +1218,9 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
   <div class="hbot">${bot({ size: 0.86 })}<i class="floor"></i></div>
   <p class="ex">Examples</p>
 </div></section>
-<ul class="facts3"><li>Free to check</li><li>Read on-chain</li><li>Kept for good</li></ul>
 
-<section class="sec"><div class="wrap split">
-  <div>
-    <h2>It answers right under the call.</h2>
-    <p class="bt">Qalibre finds the exact second a post went out, reads the chain from there, and prints the verdict. One tap replies on X with the receipt, so everyone who saw the call sees how it ended.</p>
-    <a class="bn" href="/how">How it works</a>
-  </div>
-  <div class="iph" role="img" aria-label="An example: a call on X with the Qalibre receipt as a reply"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><div class="ibz"><div class="iscr">
-    <div class="isb"><span class="itm">9:41</span><span class="iisl"></span><span class="iic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.5 1.5a4.5 4.5 0 0 0-6.2 0zM1 4.4a10 10 0 0 1 14 0l-1.5 1.5a7.9 7.9 0 0 0-11 0z"/></svg><span class="ibat"><i></i></span></span></div>
-    <div class="ihd"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Post</b></div>
-    <div class="twp"><div class="twh"><span class="av a1"></span><div><b>moonboi</b><small>@moonboi_rh</small></div></div>
-      <p class="twt">Dev will never sell. $MOONCAT is the one, loading every dip.</p>
-      <p class="twm">4:01 PM · Dec 12, 2026 · <b>9.4K</b> Views</p>
-      <div class="twa big"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 4 7l3 3M4 7h11a3 3 0 0 1 3 3v2M17 20l3-3-3-3M20 17H9a3 3 0 0 1-3-3v-2"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-4-5 4z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg></span></div></div>
-    <div class="twrw"><div class="twtyping"><span class="twav">${botMark(24)}</span><span>Qalibre is reading the chain</span><i></i><i></i><i></i></div>
-    <div class="twr"><div class="twl"><span class="twav">${botMark(24)}</span></div><div class="twbody">
-      <div class="twn"><b>Qalibre</b><small>@qalibre · 24h</small></div>
-      <p class="twt2">This call didn’t hold. Receipt below.</p>
-      <div class="twcard"><div class="pslip"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2%</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><div class="stp broke">DIDN’T HOLD</div></div></div>
-      <div class="twa"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/></svg><em data-n="4">4</em></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 4 7l3 3M4 7h11a3 3 0 0 1 3 3v2M17 20l3-3-3-3M20 17H9a3 3 0 0 1-3-3v-2"/></svg><em data-n="31">31</em></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><em data-n="212">212</em></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg><em data-n="9400">9.4K</em></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-4-5 4z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg></span></div></div></div>
-    </div>
-    <div class="twcomp"><span class="twme"></span><span>Post your reply</span><b>Reply</b></div>
-    <i class="ihome"></i>
-  </div></div></div>
-</div></section>
 <section class="sec"><div class="wrap">
-  <div class="sechead"><h2>How a receipt is made.</h2><p class="bt">Every receipt shows its working. Here is one, line by line.</p></div>
+  <div class="sechead"><h2>How a receipt is made.</h2><p class="bt">Every receipt shows its working, line by line, and one tap posts it under the call on X.</p></div>
   <div class="tape" role="img" aria-label="An example receipt showing each step">
     <div class="tph"><span>Example</span><b>qalibre</b><span>Robinhood Chain</span></div>
     <ol class="tpl">
@@ -1344,17 +1368,62 @@ export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('
   <div class="fq-list">${[...FAQ, ...botFaq(env)].map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
 </div></section>`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
 
-export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="auth"><div class="ac">
-  <span class="mini big"><b><i></i><i></i></b></span>
-  <h1>Welcome to Qalibre.</h1>
-  <p class="lead">Follow the callers and tokens you care about, save receipts, and hear the moment a dev wallet moves. Free, and no password to remember.</p>
-  ${error ? `<p class="err">${esc(error)}</p>` : ''}
-  <div class="ways">
-    ${xOn ? `<a class="way x" href="/auth/x?next=${encodeURIComponent(next)}"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Continue with X</a>` : ''}
-    <button class="way" data-wallet data-next="${esc(next)}"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/></svg>Continue with a wallet</button>
+export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="si">
+  <div class="si-main">
+    <p class="pk">Sign in</p>
+    <h1>Keep every call you care about in one place.</h1>
+    <p class="si-sub">Follow callers and tokens, save receipts, and get an alert the moment a dev wallet moves. Free.</p>
+    ${error ? `<p class="err">${esc(error)}</p>` : ''}
+    <div class="si-ways">
+      <button class="si-btn" data-wallet data-next="${esc(next)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/></svg>Continue with a wallet</button>
+      ${xOn ? `<a class="si-btn alt" href="/auth/x?next=${encodeURIComponent(next)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Continue with X</a>` : ''}
+    </div>
+    <p class="si-fine">You sign one short message to prove the wallet is yours. It costs no gas and Qalibre never gets access to your funds.</p>
+    <p class="si-legal">By continuing you agree to the <a href="/terms">Terms</a> and the <a href="/privacy">Privacy Policy</a>.</p>
   </div>
-  <p class="fine">With a wallet you sign one short message. It isn’t a transaction: no gas, nothing moves, and Qalibre never gets access to your funds.${xOn ? '' : ' Post calls on X? After signing in, you can prove your handle is yours in a minute.'}</p>
-</div></main>`, 'Sign in to Qalibre to follow callers and tokens, save receipts and get notified.', null, '/signin')
+  <div class="si-art" aria-hidden="true"><div class="si-stage">
+    <div class="fslip si-slip"><div class="fin"><div class="c">@burnbook_rh<b>$EMBER</b></div><div class="cl">“Burning 10% tonight.”</div><div class="kv"><span>burned</span><b class="good">10.00%</b></div><div class="kv"><span>price</span><b class="good">+18%</b></div><div class="stp held">HELD UP</div></div></div>
+    <div class="si-bot">${bot({ size: 0.7 })}</div>
+  </div></div>
+</main>`, 'Sign in to Qalibre to follow callers and tokens, save receipts and get notified.', null, '/signin')
+
+/** Terms, privacy and the not-advice notice: plain words that match what the app really does. */
+const LEGAL_DATE = '14 December 2026'
+const LEGAL = {
+  terms: ['Terms of use', 'The rules for using Qalibre, in plain words.', [
+    ['What Qalibre is', 'Qalibre reads public posts on X and public data on Robinhood Chain, and prints receipts that show what happened after a call was made. It is free to use. By using the site, the API or the bots, you agree to these terms.'],
+    ['Not financial advice', 'Nothing on Qalibre is financial, investment or trading advice, and nothing is a recommendation to buy or sell anything. A verdict is arithmetic on chain data under the <a href="/how#rules">published rules</a>. It can be wrong if a post is misread or data is missing. Crypto is risky. Do your own research. See the <a href="/disclaimer">disclaimer</a>.'],
+    ['Your account', 'You sign in with a wallet signature or with X. A wallet signature is not a transaction and gives Qalibre no access to your funds. Qalibre will never ask for your private key or recovery phrase. Anyone who does is not us.'],
+    ['Posts and receipts', 'Posts belong to the people who wrote them. A receipt quotes a public post and public chain data, and it stays up even if the post is later deleted, because it records what was said in public. If you think a receipt is wrong, write to <a href="mailto:hello@qalibre.app">hello@qalibre.app</a> and we will check it against the chain.'],
+    ['Fair use', 'Don’t attack the service, get around its limits, overload it with automated requests, or claim an X handle that isn’t yours. The API is free within its published limits. We may block access that breaks these terms.'],
+    ['No warranty', 'Qalibre is provided as it is, without any warranty. To the fullest extent the law allows, Qalibre is not liable for losses that come from using it or relying on it, including trading decisions.'],
+    ['Changes', 'We may update these terms as the product grows. The date at the top always shows the latest version, and continuing to use Qalibre means you accept it.'],
+    ['Contact', 'Questions about these terms: <a href="mailto:hello@qalibre.app">hello@qalibre.app</a>.'],
+  ]],
+  privacy: ['Privacy policy', 'What Qalibre keeps, why, and what it never does.', [
+    ['What we keep', 'If you sign in with a wallet, we keep its public address. If you sign in with X, we keep your X account ID, handle and display name. We also keep the callers and tokens you follow, the receipts you save, and, if you turn alerts on, the address your browser gives us for notifications.'],
+    ['What is public', 'Receipts and caller pages are public by design: they show public posts and public chain data. If you paste a link, the receipt it makes is public too. If you tag Qalibre on X, we keep your X account ID and the post, to reply and to apply daily limits.'],
+    ['Technical data', 'Your IP address is used briefly, in memory, to rate-limit requests. It is not stored with your account. Our hosting provider keeps standard server logs for security.'],
+    ['Cookies', 'One cookie keeps you signed in. Its value is stored only in scrambled (hashed) form. There are no advertising or analytics trackers.'],
+    ['What we never do', 'We never ask for private keys or recovery phrases, never sell your data, and never show ads.'],
+    ['Who helps us run it', 'Render hosts the site. Turso stores the database. Cloudflare runs the domain’s DNS. Fonts load from Google Fonts. Posts are read from X, and chain data from Robinhood Chain’s public node.'],
+    ['Deleting your data', 'Write to <a href="mailto:hello@qalibre.app">hello@qalibre.app</a> from your account’s X handle or with your wallet address, and we will delete your account, follows and saves. Public receipts stay as a record of public posts.'],
+    ['Contact', 'Privacy questions: <a href="mailto:hello@qalibre.app">hello@qalibre.app</a>.'],
+  ]],
+  disclaimer: ['Disclaimer', 'Qalibre shows what happened. It doesn’t tell you what to do.', [
+    ['Not advice', 'Qalibre is an information tool. Nothing on it is financial, investment, legal or tax advice, and no receipt, verdict, caller record or API signal is a recommendation to buy, sell or hold any token.'],
+    ['How verdicts work', 'Verdicts come from fixed rules applied to Robinhood Chain data: who held what, at which block, and at what price. They describe the past. They say nothing certain about the future.'],
+    ['Limits', 'A post can be misread, a token can be indexed late, and a dev can use wallets Qalibre can’t see. When Qalibre isn’t sure a post makes a promise, it prints the facts without a verdict instead of guessing.'],
+    ['Your responsibility', 'Crypto tokens can lose all their value. Only risk what you can afford to lose, and do your own research before any trade.'],
+  ]],
+}
+export const legalPage = (env, which) => {
+  const [title, sub, parts] = LEGAL[which]
+  return shell(env, `${title} · Qalibre`, `<main class="lg">
+  <p class="pk">Legal</p><h1>${title}</h1><p class="lg-sub">${sub}</p><p class="lg-date">Last updated ${LEGAL_DATE}</p>
+  ${parts.map(([h, t]) => `<h2>${h}</h2><p>${t}</p>`).join('\n  ')}
+</main>`, `${title} for Qalibre.`, null, '/' + which)
+}
 
 /** First sign-in: three short steps, one at a time, no reloads. */
 export function welcomePage(env, sug, code) {
@@ -1493,9 +1562,12 @@ const rcard = (w) => {
 export function roll(env, rows, v = null) {
   const tabs = [['', 'All'], ['held', 'Held up'], ['broke', 'Didn’t hold'], ['watching', 'Watching']]
   return shell(env, 'Receipts · Qalibre', `${pageHero('Receipts', 'Every call, on record.', 'Every call Qalibre is watching, and every receipt it has printed. Newest first.',
-    `<nav class="seg">${tabs.map(([k, l]) => `<a class="${(v || '') === k ? 'on' : ''}" href="/roll${k ? '?v=' + k : ''}">${l}</a>`).join('')}</nav>`)}
+    rows.length || v ? `<nav class="seg">${tabs.map(([k, l]) => `<a class="${(v || '') === k ? 'on' : ''}" href="/roll${k ? '?v=' + k : ''}">${l}</a>`).join('')}</nav>` : '')}
 <section class="sec tight"><div class="wrap">
-  ${rows.length ? `<div class="rgrid">${rows.map(rcard).join('')}</div>` : `<div class="emp">${bot({ size: 0.36 })}<div><b>Nothing here yet.</b><p>Paste a call from X and its receipt prints here.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
+  ${rows.length ? `<div class="rgrid">${rows.map(rcard).join('')}</div>` : v
+    ? `<p class="rg-none">No receipts ${{ held: 'that held up', broke: 'that didn’t hold', watching: 'being watched' }[v] || 'here'} yet. <a href="/roll">See all receipts</a></p>`
+    : `<div class="ghost-b"><div class="rgrid gb" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<div class="rgh"><i style="width:${[34, 26, 30, 22][i]}%"></i><i></i><i style="width:${[72, 58, 66, 50][i]}%"></i><span><b></b><i style="width:${[38, 30, 44, 34][i]}%"></i></span></div>`).join('')}</div>
+    <div class="gcard">${bot({ size: 0.2 })}<b>The first receipts are printing.</b><p>Every call Qalibre checks lands here, newest first.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
 </div></section>`, undefined, null, '/roll')
 }
 
@@ -1589,10 +1661,10 @@ export function callerPage(env, d) {
   return shell(env, `${d.handle} \u00b7 Qalibre`, `<main class="tk">
   <div class="pfh">${cav(d.handle)}<div><h2>${esc(d.handle)}${env.verified ? '<span class="vf" title="This caller has proved the handle is theirs">Verified</span>' : ''}</h2><a href="https://x.com/${esc(d.handle.slice(1))}" rel="noopener">${checked ? `${n.held} of ${checked} checked calls held up` : 'Caller on X'}</a></div></div>
   <div class="fw">${follow(env, 'caller', d.handle, `Follow ${d.handle}`, `Following ${d.handle}`)}</div>
-  <div class="facts pst">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
-  <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>
+  ${d.calls.length ? `<div class="facts pst">${facts.map(([k, v, c]) => `<div><span>${esc(k)}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+  <div class="sec"><h3>Calls</h3><div class="list">${d.calls.map((w) => callRow(w, true)).join('')}</div></div>` : `<p class="pf-none">No checkable calls from ${esc(d.handle)} yet. When someone pastes a promise they made, it lands here with its receipt.</p>`}
   ${tokens.length > 1 ? `<div class="sec"><h3>Tokens called</h3><div class="list">${tokens.map((w) => `<a href="/t/${esc(w.token)}"><span><span class="sym">$${esc(w.symbol)}</span><span class="m">${esc(short(w.token))}</span></span><span class="m">${((n) => `${n} call${n === 1 ? '' : 's'}`)(d.calls.filter((c) => c.token === w.token).length)}</span></a>`).join('')}</div></div>` : ''}
-  <p class="small">Calls land here when someone pastes them. Posts that make no checkable promise are listed, not scored.</p>
+  <p class="small">Calls land here when someone pastes them. Posts that make no promise the chain can check aren’t listed.</p>
 </main>`, desc)
 }
 

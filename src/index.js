@@ -9,7 +9,7 @@ import { pusher } from './push.js'
 import { poll, send, tg, buttons } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
-import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
+import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, legalPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
 import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
 import { api } from './api.js'
@@ -191,6 +191,7 @@ const server = createServer(async (req, res) => {
     if (p === '/how') return html(howPage(env))
     if (p === '/faq') return html(faqPage(env))
     if (p === '/developers') return html(devPage(env))
+    if (p === '/terms' || p === '/privacy' || p === '/disclaimer') return html(legalPage(env, p.slice(1)))
     // A pasted call from X. GET works too, so qalibre.app/x?u=<post link> can be shared or bookmarked.
     if (p === '/x') {
       const q = req.method === 'POST' ? await form(req) : url.searchParams
@@ -205,8 +206,10 @@ const server = createServer(async (req, res) => {
     }
     if (p === '/roll') {
       const v = url.searchParams.get('v')
-      const where = v === 'held' || v === 'broke' ? `WHERE status = 'done' AND verdict = '${v}'` : v === 'watching' ? "WHERE status = 'watching'" : ''
-      return html(roll(env, db.all(`SELECT * FROM watches ${where} ORDER BY id DESC LIMIT 60`), v))
+      // Promises only: posts that promise nothing keep their own receipt link but never fill the public list.
+      const pub = "kind IS NOT NULL AND kind != 'none' AND status != 'failed'"
+      const where = v === 'held' || v === 'broke' ? `AND status = 'done' AND verdict = '${v}'` : v === 'watching' ? "AND status = 'watching'" : ''
+      return html(roll(env, db.all(`SELECT * FROM watches WHERE ${pub} ${where} ORDER BY id DESC LIMIT 60`), v))
     }
     const png = p.match(/^\/r\/(\d+)\.png$/)
     if (png) {

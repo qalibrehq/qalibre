@@ -300,12 +300,18 @@ export function engine(db, cfg, push = null) {
     }
   }
 
+  // Public lists show promises only. A post that promises nothing still gets its facts receipt at its own
+  // link, for whoever pasted it, but it never fills a feed or a caller's record.
+  const PROMISE = "kind IS NOT NULL AND kind != 'none' AND status != 'failed'"
+
   /** A caller's page: every call they made, newest first. Callers are known by their public @username. */
   function callerData(name) {
     const handle = '@' + name.replace(/^@/, '')
     // Pages belong to X handles: a Telegram username is a different person's namespace.
-    const calls = db.all("SELECT * FROM watches WHERE caller = ? COLLATE NOCASE AND src = 'x' ORDER BY lock_time DESC LIMIT 200", handle)
-    return calls.length ? { handle: calls[0].caller, calls } : null
+    const any = db.get("SELECT caller FROM watches WHERE caller = ? COLLATE NOCASE AND src = 'x' LIMIT 1", handle)
+    if (!any) return null
+    const calls = db.all(`SELECT * FROM watches WHERE caller = ? COLLATE NOCASE AND src = 'x' AND ${PROMISE} ORDER BY lock_time DESC LIMIT 200`, handle)
+    return { handle: any.caller, calls }
   }
 
   /** A creator's page: every token tied to the wallet and every call made about them. */
@@ -322,19 +328,19 @@ export function engine(db, cfg, push = null) {
   /** The home page's live numbers and its latest receipts. */
   function homeData() {
     const n = db.get(`SELECT count(*) total, sum(status = 'done' AND verdict = 'held') held, sum(status = 'done' AND verdict = 'broke') broke,
-      sum(status = 'watching') watching, count(DISTINCT CASE WHEN src = 'x' THEN lower(caller) END) callers FROM watches WHERE status != 'failed'`)
-    return { stats: n, latest: db.all("SELECT * FROM watches WHERE status != 'failed' ORDER BY id DESC LIMIT 6") }
+      sum(status = 'watching') watching, count(DISTINCT CASE WHEN src = 'x' THEN lower(caller) END) callers FROM watches WHERE ${PROMISE}`)
+    return { stats: n, latest: db.all(`SELECT * FROM watches WHERE ${PROMISE} ORDER BY id DESC LIMIT 6`) }
   }
 
   /** Callers on X with at least three checkable calls, by the share that held up. */
   const BOARD_MIN = 3
   function boardData() {
     const ranked = db.all(`SELECT caller, count(*) calls, sum(verdict = 'held') held, sum(verdict = 'broke') broke, sum(status = 'watching') open
-      FROM watches WHERE src = 'x' AND status != 'failed' GROUP BY lower(caller)
+      FROM watches WHERE src = 'x' AND ${PROMISE} GROUP BY lower(caller)
       HAVING sum(verdict = 'held') + sum(verdict = 'broke') >= ${BOARD_MIN}
       ORDER BY (sum(verdict = 'held') * 1.0 / (sum(verdict = 'held') + sum(verdict = 'broke'))) DESC, sum(verdict = 'held') + sum(verdict = 'broke') DESC LIMIT 100`)
     const recent = db.all(`SELECT caller, count(*) calls, sum(verdict = 'held') held, sum(verdict = 'broke') broke, sum(status = 'watching') open, max(lock_time) last
-      FROM watches WHERE src = 'x' AND status != 'failed' GROUP BY lower(caller) ORDER BY last DESC LIMIT 30`)
+      FROM watches WHERE src = 'x' AND ${PROMISE} GROUP BY lower(caller) ORDER BY last DESC LIMIT 30`)
     return { ranked, recent, min: BOARD_MIN }
   }
 
