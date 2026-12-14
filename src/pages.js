@@ -238,8 +238,8 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .tk h2{font-size:clamp(48px,7vw,88px);letter-spacing:-.05em;line-height:1}
 .tk .nm{color:var(--mute);font-size:19px;margin-top:10px}
 .tk .ad{font-size:13px;color:var(--mute);margin-top:16px;word-break:break-all;line-height:1.6}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:36px 0 56px}
-.facts div{background:var(--paper);border-radius:18px;padding:22px;box-shadow:var(--sh)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;margin:36px 0 56px}
+.facts div{padding:0}
 .facts span{display:block;font-size:13.5px;color:var(--mute);margin-bottom:8px}
 .facts b{font-size:26px;font-weight:600;letter-spacing:-.03em}
 .facts b.bad{color:var(--red)}.facts b.good{color:var(--teal)}
@@ -249,14 +249,16 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .pfh h2{font-size:clamp(32px,5vw,56px);letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}
 .pfh a{display:inline-block;margin-top:6px;font-size:15px;color:var(--mute)}.pfh a:hover{color:var(--ink)}
 .pfh+.fw{margin-top:22px}
+.fmail{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;color:var(--ink2);transition:color .2s,background .2s}.fmail:hover{color:var(--ink);background:#E9E4D9}
+@media (max-width:900px){.foot-in>nav{order:2}.foot-in>.fmail{order:1;margin:4px 0 0 -10px}.foot-in>span{order:0}}
 .tk .sec{padding-top:0}
-.list.cps{gap:0;background:var(--paper);border-radius:18px;box-shadow:var(--sh);overflow:hidden}.list.cps{padding:6px 0}.list.cps a{border-radius:0;box-shadow:none;padding:10px 20px;background:none}
-.facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--paper);border-radius:20px;box-shadow:var(--sh);margin:28px 0 48px}
-.facts.pst div{background:none;box-shadow:none;border-radius:0;padding:20px 22px}
+.list.cps{gap:0}.list.cps a{border-radius:0;box-shadow:none;padding:8px 0;background:none}
+.facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:32px 0 48px}
+.facts.pst div{background:none;box-shadow:none;border-radius:0;padding:0}
 @media (max-width:700px){
  .pfh{gap:14px}.pfh .cav{width:56px;height:56px;font-size:22px}
- .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:28px 0 44px}.facts div{padding:16px 18px}.facts b{font-size:22px}
- .facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.facts.pst div{padding:16px 6px 16px 14px}.facts.pst span{font-size:12.5px;margin-bottom:6px}
+ .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;margin:28px 0 44px}.facts b{font-size:22px}
+ .facts.pst{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.facts.pst div{padding:0}.facts.pst span{font-size:12.5px;margin-bottom:6px}
  .tk h3{font-size:20px}.tk .sec{margin-bottom:44px}
 }
 
@@ -344,7 +346,7 @@ document.querySelectorAll('[data-wallet]').forEach(b=>b.addEventListener('click'
     const j=await post('/api/auth/wallet',{address:a,message:m,signature:sig,next:b.dataset.next});if(!j.ok)throw new Error(j.error);location.href=j.next}
   catch(e){b.textContent='Continue with a wallet';say(b,e&&e.code===4001?'Signing was cancelled. Nothing was shared.':(e.message||'That didn\\u2019t work. Try again.'))}finally{b.disabled=false}}));
 /* the phone menu */
-(()=>{const t=document.querySelector('.burger'),n=document.querySelector('.nav');if(!t)return;t.addEventListener('click',()=>{const o=n.classList.toggle('open');t.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''})})();
+(()=>{const t=document.querySelector('.burger'),n=document.querySelector('.nav');if(!t)return;const set=o=>{n.classList.toggle('open',o);t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'Close menu':'Open menu');document.body.style.overflow=o?'hidden':''};t.addEventListener('click',()=>set(!n.classList.contains('open')));document.querySelectorAll('.sheet a').forEach(a=>a.addEventListener('click',()=>set(false)));addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});addEventListener('pageshow',()=>set(false))})();
 `
 
 /** Motion: entrances, reveals, the printing screen, receipts arriving. All of it stops for
@@ -509,6 +511,12 @@ const STORY_CSS = `
  .sheet a{font-size:30px;font-weight:600;letter-spacing:-.03em;padding:10px 0}
  .sheet .cta{margin-top:24px;justify-content:center;font-size:17px;padding:16px}
  .nav.open{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .nav.open{position:fixed;top:0;left:0;right:0;background:#F3EFE6!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .sheet{position:fixed;inset:64px 0 0 0;z-index:49;padding:20px 24px 40px;gap:2px;overflow-y:auto}
+ .sheet a{font-size:28px;padding:12px 0;color:var(--ink2)}.sheet a.on{color:var(--ink)}
+ .sheet a.bn{margin-top:28px;font-size:17px;padding:0;height:54px;display:flex;align-items:center;justify-content:center;color:#F3EFE6;letter-spacing:0}
+ .nav.open .bn-small{visibility:hidden}
+ .burger{position:relative;z-index:51}
  .dash{grid-template-columns:1fr;gap:28px}.ds{position:static}}
 @media (prefers-reduced-motion:reduce){.story{height:auto}.pin{position:static;height:auto;padding-top:80px}.belt{animation:none}.say span{opacity:1}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
@@ -683,7 +691,7 @@ h1 span,h2 span{display:block}h1 em{font-style:normal;color:var(--green);backgro
 .foot{margin-top:0;padding:34px 0 calc(34px + env(safe-area-inset-bottom));font-size:14px;color:var(--ink2)}
 .foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;max-width:1160px}.foot nav{display:flex;gap:22px;flex-wrap:wrap}.foot a:hover{color:var(--ink)}
 /* the rest of the site in the same system: white panels on paper, no shadows */
-.it,.list a,.list div.r,.board a,.facts div,.box,.pick,.empty,.post,.faq details,.steps div,.rules div{background:#fff;box-shadow:none;border-radius:20px}
+.it,.list a,.list div.r,.board a,.box,.pick,.empty,.post,.faq details,.steps div,.rules div{background:#fff;box-shadow:none;border-radius:20px}
 .faq details,.steps div,.rules div{padding:24px 26px}
 .it:hover,.list a:hover,.board a:hover{transform:none;box-shadow:none;background:#FCFBF8}
 .ac{box-shadow:none;border-radius:26px}
@@ -898,8 +906,8 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .hwm{display:none}
 @media (max-width:900px){
  .hwx{display:none}
- .hwm{display:grid;gap:10px;list-style:none;padding-top:0;padding-bottom:0}
- .hwm li{display:flex;gap:14px;align-items:flex-start;background:#fff;border-radius:18px;padding:18px}
+ .hwm{display:grid;gap:26px;list-style:none;padding-top:0;padding-bottom:0}
+ .hwm li{display:flex;gap:14px;align-items:flex-start}
  .hwm .hw-n{background:var(--ink);color:#F3EFE6;flex:none}
  .hwm b{display:block;font-size:18px;letter-spacing:-.02em;line-height:1.3;margin-top:3px}
  .hwm p{font-size:16px;line-height:1.5;color:var(--ink2);margin-top:4px}
@@ -947,8 +955,8 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 @media (prefers-reduced-motion:reduce){.hw-scene,.hw-scene.on .hw-type,.hw-bar:after,.hw-slip{transition:none;animation:none}.hw-slip{clip-path:none}.hw-slip .stp{opacity:1}}
 /* faq */
 .fq{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start;max-width:1080px}
-.fq-side{position:sticky;top:100px}.fq-card{background:#fff;border-radius:24px;padding:26px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.fq-card b{font-size:19px;letter-spacing:-.02em;margin-top:8px}.fq-card p{font-size:14.5px;line-height:1.6;color:var(--ink2)}.fq-card .bn{margin-top:8px;height:46px}.fq-card .ul{font-size:14px;color:var(--ink2)}
-.fq-list{background:#fff;border-radius:24px;padding:6px 28px}
+.fq-side{position:sticky;top:100px}.fq-card{padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.fq-card b{font-size:19px;letter-spacing:-.02em;margin-top:8px}.fq-card p{font-size:14.5px;line-height:1.6;color:var(--ink2)}.fq-card .bn{margin-top:8px;height:46px}.fq-card .ul{font-size:14px;color:var(--ink2)}
+.fq-list{padding:0}
 .fq-list details{border-top:1px solid #EFEBE2}.fq-list details:first-child{border-top:0}
 .fq-list summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font-size:17px;font-weight:600;letter-spacing:-.015em}.fq-list summary::-webkit-details-marker{display:none}
 .fq-list summary i{flex:none;width:28px;height:28px;border-radius:9px;background:#F3EFE6;position:relative;transition:transform .3s,background .3s}.fq-list summary i:before,.fq-list summary i:after{content:'';position:absolute;left:8px;right:8px;top:13.25px;height:1.5px;border-radius:1px;background:var(--ink)}.fq-list summary i:after{transform:rotate(90deg);transition:transform .3s}
@@ -973,17 +981,26 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .rc-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.rc-act.sm{margin-top:10px}
 .pill,.rc-act .follow{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:54px;padding:0 20px;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:600;font-size:15px;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(16,35,28,.1)}
 .rc-act.sm .follow{height:42px;font-size:14px;border-radius:12px;padding:0 16px}.pill:hover,.rc-act .follow:hover{background:#FBFAF7}.rc-act .follow.on{background:var(--ink);color:#F3EFE6}
-.rc-pn{margin-top:16px;background:#fff;border-radius:20px;padding:22px 24px}.rc-pn:first-of-type{margin-top:28px}.rc-pn h3{font-size:16px;letter-spacing:-.01em;margin-bottom:12px}.rc-pn p{font-size:15px;line-height:1.6;color:var(--ink2)}.rc-pn .proof{margin-top:12px;font-size:12.5px;color:var(--mute)}
+.rc-pn{margin-top:36px;padding:0}.rc-pn:first-of-type{margin-top:28px}.rc-pn h3{font-size:16px;letter-spacing:-.01em;margin-bottom:12px}.rc-pn p{font-size:15px;line-height:1.6;color:var(--ink2)}.rc-pn .proof{margin-top:12px;font-size:12.5px;color:var(--mute)}
 .rc-pn .tl{margin:0}
 .rc-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.rc-links a{padding:9px 14px;border-radius:999px;background:#E9E4D9;font-size:14px;color:var(--ink)}.rc-links a:hover{background:#E1DBCD}
 @media (max-width:900px){
  .hwx{grid-template-columns:1fr}.hw-stage{order:-1;height:420px;border-radius:26px}.hw-scene{padding:24px}.hw-chain{gap:6px}.hw-blk{width:auto;flex:1;padding:10px 8px}.hw-blk b{font-size:11px}.hw-blk:first-child,.hw-blk:last-child{display:none}.hw-time b{font-size:36px}.hw-cmp{grid-template-columns:1fr;gap:10px}.hw-cmp>div{padding:14px 16px}.hw-cmp small{margin-bottom:4px}
- .fq{grid-template-columns:1fr}.fq-side{position:static;order:2}.fq-list{padding:4px 20px}.fq-list details p{padding-right:0}
+ .fq{grid-template-columns:1fr}.fq-side{position:static;order:2}.fq-list{padding:0}.fq-list details p{padding-right:0}
  .seg{justify-self:stretch;flex-wrap:nowrap}.seg a{flex:1;text-align:center;padding:10px 4px;font-size:13px;white-space:nowrap}.rgrid{grid-template-columns:1fr}
  .rcp{grid-template-columns:minmax(0,1fr)}.rcp>*{min-width:0}.rc-sl .slip *{overflow-wrap:anywhere}.rc-stage{position:static;border-radius:26px;padding:30px 16px}
 }
 
 .sub2{margin-top:12px;max-width:600px;text-wrap:balance}
+.rl3{max-width:820px;margin:48px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 64px}
+@media (max-width:700px){.rl3{grid-template-columns:minmax(0,1fr)}}
+
+.rl3 b{display:block;font-size:18px;letter-spacing:-.02em}
+.rl3 small{display:block;margin:4px 0 16px;font-size:14px;color:var(--mute)}
+.rl3 p{display:flex;align-items:center;gap:10px;font-size:15.5px;color:var(--ink2);line-height:1.4}.rl3 p+p{margin-top:8px}
+.rl3 em{font-style:normal;font-weight:600;color:var(--ink);min-width:86px}
+.rl3-foot{max-width:820px;margin:52px auto 0;display:grid;gap:8px;text-align:center}
+.rl3-foot p{font-size:15.5px;line-height:1.6;color:var(--ink2)}.rl3-foot b{color:var(--ink)}
 .rl2{max-width:920px;margin:44px auto 0;background:#fff;border-radius:28px;padding:8px clamp(22px,3.4vw,40px)}
 .rl2r{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:26px 0;border-top:1px solid #EFEBE2}.rl2r:first-child{border-top:0}
 .rl2r b{display:block;font-size:18px;letter-spacing:-.02em}.rl2r small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
@@ -1003,7 +1020,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 @media (max-width:900px){.ghost-b .brd{padding:4px}.gl{max-width:40vw}.gcard{top:28px;transform:translateX(-50%)}}
 
 .dv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-.dv-pn{background:#fff;border-radius:24px;padding:26px 28px}.dv-pn+.dv-pn{margin-top:16px}.dv-pn h3{font-size:18px;letter-spacing:-.02em;margin-bottom:8px}
+.dv-pn{padding:0}.dv-pn+.dv-pn{margin-top:44px}.dv-pn h3{font-size:18px;letter-spacing:-.02em;margin-bottom:8px}
 .dv-ep{padding:16px 0;border-top:1px solid #EFEBE2}.dv-ep:first-of-type{border-top:0}
 .dv-ep code{font-family:'Geist Mono',monospace;font-size:14px;color:var(--ink)}.dv-ep code b{font-weight:600;color:var(--green);margin-right:6px}
 .dv-ep p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--ink2)}
@@ -1013,7 +1030,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .dv-code{background:#10231C;border-radius:20px;overflow:hidden}.dv-code+.dv-code{margin-top:12px}
 .dv-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}.dv-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.16)}.dv-bar span{margin-left:8px;font-size:12px;color:rgba(243,239,230,.55)}
 .dv-code pre{margin:0;padding:18px 20px;font-family:'Geist Mono',monospace;font-size:13px;line-height:1.65;color:#E7F3EC;overflow-x:auto;white-space:pre}
-@media (max-width:900px){.dv{grid-template-columns:minmax(0,1fr)}.dv>*,.dv-main>*{min-width:0}.dv-code pre{overflow-x:auto}.dv-side{position:static}.dv-pn{padding:22px 20px}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
+@media (max-width:900px){.dv{grid-template-columns:minmax(0,1fr)}.dv>*,.dv-main>*{min-width:0}.dv-code pre{overflow-x:auto}.dv-side{position:static}.dv-pn{padding:0}.dv-ep code{font-size:12.5px;word-break:break-all}.dv-code pre{font-size:11.5px}}
 .lost{display:flex;justify-content:center;padding:clamp(48px,8vw,110px) 0}.lost-in{max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .lost h1{margin-top:24px;font-size:clamp(34px,4.4vw,52px);font-weight:600;letter-spacing:-.045em;line-height:1.05}.lost p{margin-top:14px;font-size:17px;line-height:1.6;color:var(--ink2);text-wrap:balance}.lost-a{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
 @media (max-width:900px){
@@ -1068,10 +1085,10 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 <style>${CSS}${MOTION}${STORY_CSS}${PAPERINK}${BRAND}</style><script>document.documentElement.classList.add('js')</script><script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/x*"}}]},"eagerness":"moderate"}]}</script></head><body>
 <nav class="nav"><a class="brand" href="/" aria-label="Qalibre home">${botMark(30)}<span>qalibre</span></a>
 <div class="links">${navFor(env).map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}</div>${env.user ? `<a class="me" href="/settings" title="Your account" style="${avatarStyle(env.user)}"><span>${esc(initial(env.user))}</span></a>` : '<a class="bn bn-small" href="/signin">Sign in</a>'}<div hidden></div>
-<button class="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
-<div class="sheet">${navFor(env).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a href="/faq">Questions</a>${env.user ? '<a href="/settings">Your account</a>' : '<a href="/signin">Sign in</a>'}</div></nav>
+<button class="burger" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
+<div class="sheet" id="sheet">${[...navFor(env), ...(navFor(env).some(([h]) => h === '/how') ? [] : [['/how', 'How it works']]), ['/developers', 'Developers']].map(([h, l]) => `<a href="${h}"${h === here ? ' class="on"' : ''}>${l}</a>`).join('')}${env.user ? '<a class="bn" href="/settings">Your account</a>' : '<a class="bn" href="/signin">Sign in</a>'}</div></nav>
 ${body}
-<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav></div></footer>
+<footer class="foot"><div class="wrap foot-in"><span>© ${new Date().getUTCFullYear()} Qalibre · Built on Robinhood Chain</span><nav><a href="/how">How it works</a><a href="/faq">FAQ</a><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/developers">Developers</a>${env.BOT_USERNAME ? `<a href="https://t.me/${esc(env.BOT_USERNAME)}">Telegram</a>` : ''}</nav><a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a></div></footer>
 <div class="printing" id="printing" hidden><div class="pc"><div class="pmini"><b><i></i><i></i></b></div><ol>${['Reading the post on X', 'Finding the moment it went out', 'Rebuilding the chain at that moment', 'Checking what happened next', 'Printing the receipt'].map((t) => `<li>${t}</li>`).join('')}</ol></div></div>
 <script>${SITE_JS}document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='Copied'}catch{}}));${FOLLOW_JS}${HERO_JS}</script>
 </body></html>`
@@ -1201,11 +1218,6 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
     <p class="bt">Every call lands on the caller’s own page, the ones that held up and the ones that didn’t. Prove your X handle is yours in a minute and your page carries a verified mark, so people know the record is really you.</p>
     <a class="bn" href="${env.user ? '/settings#claim' : '/signin?next=/settings'}">Verify your handle</a>
   </div>
-</div></section>
-
-<section class="endframe"><div class="ef">
-  <div class="efbot">${bot({ size: 0.6 })}</div>
-  <div><h2>Paste a call. See how it really ended.</h2>${pasteForm('', '', false)}</div>
 </div></section>`)
 
 const ICONS = [
@@ -1216,10 +1228,10 @@ const ICONS = [
 
 const OUTCOME = [['held', 'Held up'], ['broke', 'Didn’t hold'], ['recorded', 'On record']]
 const RULES2 = [
-  ['The dev won’t sell', '“Dev will never sell”', 'The creator’s wallet sold 0.1% of the supply or less before the check.', 'It sold more than that.', 'If the creator held none when the post went out, there is nothing to judge, so the facts are printed instead.'],
-  ['A price target', '“2x”, “10x by Friday”', 'The price reaches that multiple by the deadline. Reaching it early settles it on the spot.', 'It hasn’t reached it when the deadline arrives.', ''],
-  ['A burn', '“Burning 10% tonight”', 'Tokens were sent to the burn address before the check.', 'None were.', ''],
-  ['Going up', '“Send it”, “this is going up”', 'The price is higher at the check than when the post went out.', 'It’s the same or lower.', ''],
+  ['The dev won’t sell', '“Dev will never sell”', 'Dev sold 0.1% or less', 'Dev sold more'],
+  ['A price target', '“10x by Friday”', 'Price hit it in time', 'It didn’t'],
+  ['A burn', '“Burning 10% tonight”', 'Burned in time', 'None were'],
+  ['Going up', '“Send it”', 'Price is higher', 'Same or lower'],
 ]
 
 /** The green hero used by inner pages. */
@@ -1227,10 +1239,6 @@ const pageHero = (kicker, title, sub, side = '') => `<section class="frame-wrap"
   <div class="pf-in"><div><p class="pk">${kicker}</p><h1>${title}</h1><p class="fsub">${sub}</p></div>${side}</div>
 </div></section>`
 
-const endPanel = () => `<section class="endframe"><div class="ef">
-  <div class="efbot">${bot({ size: 0.6 })}</div>
-  <div><h2>Paste a call. See how it really ended.</h2>${pasteForm('', '', false)}</div>
-</div></section>`
 
 // The four steps of How it works. On a wide screen they play beside one stage; on a phone each step
 // carries its own picture, so the words and what they describe are always on screen together.
@@ -1271,12 +1279,11 @@ ${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>
 
 <section class="sec" id="rules"><div class="wrap">
   <div class="sechead"><h2>Clear rules, the same for everyone.</h2><p class="bt">Qalibre only judges what the chain can settle. Everything else is printed as facts, without a verdict.</p></div>
-  <div class="rl2">${RULES2.map(([k, ex, ok, no, note]) => `<div class="rl2r"><div><b>${k}</b><small>${ex}</small></div><div><p><i class="dot g"></i><span><em>Held up</em> if ${ok.charAt(0).toLowerCase() + ok.slice(1)}</span></p><p><i class="dot r"></i><span><em>Didn’t hold</em> if ${no.charAt(0).toLowerCase() + no.slice(1)}</span></p>${note ? `<p class="rl2n">${note}</p>` : ''}</div></div>`).join('')}
-    <div class="rl2r"><div><b>Anything else</b><small>“Best community on the chain”</small></div><div><p><i class="dot n"></i><span><em>On record.</em> The chain can’t settle an opinion, so the receipt prints the facts, price and dev wallet, without a verdict.</span></p></div></div>
+  <div class="rl3">${RULES2.map(([k, ex, ok, no]) => `<div><b>${k}</b><small>${ex}</small><p><i class="dot g"></i><em>Held up</em><span>${ok}</span></p><p><i class="dot r"></i><em>Didn’t hold</em><span>${no}</span></p></div>`).join('')}
+    <div><b>Anything else</b><small>“Best community on the chain”</small><p><i class="dot n"></i><em>On record</em><span>Facts only, no verdict</span></p></div>
   </div>
-  <div class="rl2-foot"><div><b>When it’s checked</b><p>On the deadline the post names, like “by Friday” or “in 1 hour”. If it names none, 24 hours after it went out.</p></div><div><b>Who decides</b><p>Not a person, and not an AI. The verdict is plain arithmetic on numbers read from Robinhood Chain. An AI only ever helps read an oddly worded post to tell which kind of promise it makes. It never sees the chain or touches the verdict.</p></div></div></div>
-</div></section>
-${endPanel()}`,
+  <div class="rl3-foot"><p><b>When it’s checked.</b> By the deadline the post names, or 24 hours after it went out.</p><p><b>Who decides.</b> Plain arithmetic on Robinhood Chain data. No person or AI picks the verdict.</p></div></div>
+</div></section>`,
   'How Qalibre turns a call on X into a receipt from Robinhood Chain, and the rules every call is judged by.', null, '/how')
 
 /** The public API, documented on one page. */
@@ -1321,8 +1328,7 @@ export const devPage = (env) => {
     <div class="dv-code"><div class="dv-bar"><i></i><i></i><i></i><span>Response</span></div><pre>${esc(sample)}</pre></div>
     <p class="dv-note">No key needed. JSON with open CORS, 600 requests an hour per address, answers cached for a minute.</p>
   </div>
-</div></section>
-${endPanel()}`, 'The Qalibre API: what a token’s creator promised on X and whether it held, read from Robinhood Chain.', null, '/developers')
+</div></section>`, 'The Qalibre API: what a token’s creator promised on X and whether it held, read from Robinhood Chain.', null, '/developers')
 }
 
 // Answers that depend on whether the X bot is switched on, so the page is never wrong about it.
@@ -1336,8 +1342,7 @@ export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('
 <section class="sec tight"><div class="wrap fq">
   <aside class="fq-side"><div class="fq-card">${bot({ size: 0.34 })}<b>Still wondering?</b><p>The fastest answer is a real receipt. Paste any call from X and see.</p><a class="bn" href="/#check">Paste a call</a><a class="ul" href="/how">How it works</a></div></aside>
   <div class="fq-list">${[...FAQ, ...botFaq(env)].map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
-</div></section>
-${endPanel()}`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
+</div></section>`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
 
 export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="auth"><div class="ac">
   <span class="mini big"><b><i></i><i></i></b></span>
@@ -1491,8 +1496,7 @@ export function roll(env, rows, v = null) {
     `<nav class="seg">${tabs.map(([k, l]) => `<a class="${(v || '') === k ? 'on' : ''}" href="/roll${k ? '?v=' + k : ''}">${l}</a>`).join('')}</nav>`)}
 <section class="sec tight"><div class="wrap">
   ${rows.length ? `<div class="rgrid">${rows.map(rcard).join('')}</div>` : `<div class="emp">${bot({ size: 0.36 })}<div><b>Nothing here yet.</b><p>Paste a call from X and its receipt prints here.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
-</div></section>
-${endPanel()}`, undefined, null, '/roll')
+</div></section>`, undefined, null, '/roll')
 }
 
 /** Callers ranked by the share of their checkable calls that held up. */
@@ -1523,8 +1527,7 @@ export function board(env, d) {
 ${d.recent.length ? `<section class="sec tight"><div class="wrap narrow2">
   <div class="rowhead"><h2>Recently called.</h2></div>
   <div class="brd">${d.recent.map(recentRow).join('')}</div>
-</div></section>` : ''}
-${endPanel()}`, 'Callers on X ranked by how their Robinhood Chain calls held up, from receipts read straight from the chain.', null, '/callers')
+</div></section>` : ''}`, 'Callers on X ranked by how their Robinhood Chain calls held up, from receipts read straight from the chain.', null, '/callers')
 }
 
 const lost = (env, title, h, p) => shell(env, title, `<main class="wrap lost"><div class="lost-in">${bot({ size: 0.5 })}<h1>${h}</h1><p>${p}</p><div class="lost-a"><a class="bn" href="/">Paste a call</a><a class="pill" href="/roll">See every receipt</a></div></div></main>`)
