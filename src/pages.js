@@ -1031,15 +1031,14 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 }
 
 .sub2{margin-top:12px;max-width:600px;text-wrap:balance}
-.rl3{max-width:820px;margin:48px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 64px}
-@media (max-width:700px){.rl3{grid-template-columns:minmax(0,1fr)}}
-
-.rl3 b{display:block;font-size:18px;letter-spacing:-.02em}
-.rl3 small{display:block;margin:4px 0 16px;font-size:14px;color:var(--mute)}
-.rl3 p{display:flex;align-items:center;gap:10px;font-size:15.5px;color:var(--ink2);line-height:1.4}.rl3 p+p{margin-top:8px}
-.rl3 em{font-style:normal;font-weight:600;color:var(--ink);min-width:86px}
-.rl3-foot{max-width:820px;margin:52px auto 0;display:grid;gap:8px;text-align:center}
-.rl3-foot p{font-size:15.5px;line-height:1.6;color:var(--ink2)}.rl3-foot b{color:var(--ink)}
+.rl4{max-width:960px;margin:56px auto 0;display:grid;gap:34px}
+.rl4>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:baseline}
+.rl4 dt{font-size:clamp(21px,2.3vw,27px);font-weight:600;letter-spacing:-.025em;line-height:1.2;color:var(--ink)}
+.rl4 dd{margin:0;font-size:17px;line-height:1.55;color:var(--ink2)}
+.rl4-n dt{color:var(--mute)}
+.rl4-foot{max-width:960px;margin:64px auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}
+.rl4-foot p{font-size:15.5px;line-height:1.6;color:var(--ink2)}.rl4-foot b{display:block;color:var(--ink);margin-bottom:4px}
+@media (max-width:700px){.rl4{gap:28px;margin-top:40px}.rl4>div{grid-template-columns:minmax(0,1fr);gap:6px}.rl4-foot{grid-template-columns:minmax(0,1fr);gap:20px;margin-top:44px}}
 .rl2{max-width:920px;margin:44px auto 0;background:#fff;border-radius:28px;padding:8px clamp(22px,3.4vw,40px)}
 .rl2r{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:26px 0;border-top:1px solid #EFEBE2}.rl2r:first-child{border-top:0}
 .rl2r b{display:block;font-size:18px;letter-spacing:-.02em}.rl2r small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
@@ -1254,10 +1253,10 @@ const ICONS = [
 
 const OUTCOME = [['held', 'Held up'], ['broke', 'Didn’t hold'], ['recorded', 'On record']]
 const RULES2 = [
-  ['The dev won’t sell', '“Dev will never sell”', 'Dev sold 0.1% or less', 'Dev sold more'],
-  ['A price target', '“10x by Friday”', 'Price hit it in time', 'It didn’t'],
-  ['A burn', '“Burning 10% tonight”', 'Burned in time', 'None were'],
-  ['Going up', '“Send it”', 'Price is higher', 'Same or lower'],
+  ['Dev will never sell', 'Held up if the dev wallet sold 0.1% of the supply or less.'],
+  ['10x by Friday', 'Held up if the price reached 10x before the deadline.'],
+  ['Burning 10% tonight', 'Held up if tokens reached the burn address in time.'],
+  ['Send it', 'Held up if the price is higher when it’s checked.'],
 ]
 
 /** The green hero used by inner pages. */
@@ -1304,11 +1303,11 @@ ${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>
 </ol></section>
 
 <section class="sec" id="rules"><div class="wrap">
-  <div class="sechead"><h2>Clear rules, the same for everyone.</h2><p class="bt">Qalibre only judges what the chain can settle. Everything else is printed as facts, without a verdict.</p></div>
-  <div class="rl3">${RULES2.map(([k, ex, ok, no]) => `<div><b>${k}</b><small>${ex}</small><p><i class="dot g"></i><em>Held up</em><span>${ok}</span></p><p><i class="dot r"></i><em>Didn’t hold</em><span>${no}</span></p></div>`).join('')}
-    <div><b>Anything else</b><small>“Best community on the chain”</small><p><i class="dot n"></i><em>On record</em><span>Facts only, no verdict</span></p></div>
-  </div>
-  <div class="rl3-foot"><p><b>When it’s checked.</b> By the deadline the post names, or 24 hours after it went out.</p><p><b>Who decides.</b> AI reads the promise; plain arithmetic on Robinhood Chain data settles it. No person or AI picks the verdict.</p></div></div>
+  <div class="sechead"><h2>One plain test for every promise.</h2><p class="bt">Pass it and the call held up. Miss it and it didn’t.</p></div>
+  <dl class="rl4">${RULES2.map(([q, t]) => `<div><dt>“${q}”</dt><dd>${t}</dd></div>`).join('')}
+    <div class="rl4-n"><dt>“Best community on the chain”</dt><dd>Nothing to settle, so it’s on record as facts only.</dd></div>
+  </dl>
+  <div class="rl4-foot"><p><b>When it’s checked.</b> By the deadline the post names, or 24 hours after it went out.</p><p><b>Who decides.</b> AI reads the promise; plain arithmetic on Robinhood Chain data settles it. No person or AI picks the verdict.</p></div></div>
 </div></section>`,
   'How Qalibre turns a call on X into a receipt from Robinhood Chain, and the rules every call is judged by.', null, '/how')
 
