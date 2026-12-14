@@ -1108,7 +1108,6 @@ const FAQ = [
   ['Who is “the dev”?', 'For Pons launches, the creator the launchpad recorded on chain. For other tokens, the contract’s owner() when it has one, which is often the deployer but can be a multisig. When neither exists, the receipt leaves the dev wallet out rather than guess.'],
   ['When does it check?', 'Twenty-four hours after the post, unless the post says when: “in 3 days”, “by Friday”, “tonight”, “next week”. Calls from the last 30 days can be checked.'],
   ['Can a receipt be changed or removed?', 'No. A receipt is printed once from what the chain recorded. If the post is deleted later, the receipt keeps the text it read.'],
-  ['Does Qalibre post on X?', 'No. The reply button opens a post from your own account, with the receipt attached as a link.'],
   ['How do notifications work?', 'Sign in, follow a caller or a token, and turn notifications on once. Your browser then tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
 ]
 
@@ -1298,11 +1297,17 @@ export const devPage = (env) => {
 ${endPanel()}`, 'The Qalibre API: what a token’s creator promised on X and whether it held, read from Robinhood Chain.', null, '/developers')
 }
 
+// Answers that depend on whether the X bot is switched on, so the page is never wrong about it.
+const botFaq = (env) => env.XBOT_ON
+  ? [['Does Qalibre post on X?', 'Only when someone asks. Tag the Qalibre account in a reply under a call: it answers with the receipt, then comes back to the same thread with the verdict. It never replies to anyone who didn’t tag it.'],
+     ['How many times can I tag it?', 'Everyone gets a few free tags a day. Link your X account on Qalibre and you get more. QLB holders get the most. Pasting a link on the site is always free and unlimited.']]
+  : [['Does Qalibre post on X?', 'Not yet. The reply button opens a post from your own account, with the receipt attached as a link.']]
+
 /** Questions, on their own page. */
 export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('Questions', 'Good to know.', 'The short answers to what people ask most. Anything else, paste a call and read the receipt. It explains itself.')}
 <section class="sec tight"><div class="wrap fq">
   <aside class="fq-side"><div class="fq-card">${bot({ size: 0.34 })}<b>Still wondering?</b><p>The fastest answer is a real receipt. Paste any call from X and see.</p><a class="bn" href="/#check">Paste a call</a><a class="ul" href="/how">How it works</a></div></aside>
-  <div class="fq-list">${FAQ.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
+  <div class="fq-list">${[...FAQ, ...botFaq(env)].map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
 </div></section>
 ${endPanel()}`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
 

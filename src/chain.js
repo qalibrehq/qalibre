@@ -45,6 +45,11 @@ export async function rpc(calls) {
 }
 
 const call = (to, abi, functionName, args = []) => ['eth_call', [{ to, data: encodeFunctionData({ abi, functionName, args }) }, 'latest']]
+/** A wallet's balance of a token, in its smallest unit. */
+export async function balanceOf(token, holder) {
+  const raw = await rpc(call(token, ERC20, 'balanceOf', [holder]))
+  return BigInt(decodeFunctionResult({ abi: ERC20, functionName: 'balanceOf', data: raw }))
+}
 export const head = async () => Number(BigInt(await rpc(['eth_blockNumber', []])))
 
 /** Logs in a range, halving the range whenever the RPC says it holds too many. */

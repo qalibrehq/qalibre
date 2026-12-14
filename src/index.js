@@ -24,6 +24,7 @@ const push = pusher(db, cfg.BASE_URL)
 const eng = engine(db, cfg, push)
 const pub = api(db, cfg.BASE_URL)
 const bot = xbot(db, eng, cfg)
+cfg.XBOT_ON = bot.on
 const acct = accounts(db, push, cfg)
 // Only same-site paths are allowed as a place to return to after signing in.
 const safeNext = (n) => (/^\/(?!\/)[\w\-/@.?=&%]*$/.test(n || '') ? n : '/home')
@@ -100,6 +101,7 @@ const server = createServer(async (req, res) => {
   const mustSignIn = () => go(`/signin?next=${encodeURIComponent(p + url.search)}`)
   try {
     if (p === '/api/health') return res.end('ok')
+    if (p === '/api/status') return out(200, { ok: true, bot: bot.status() })
     if (p.startsWith('/api/v1/')) {
       const h = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' }
       if (!allowed('v:' + ip, 600)) { res.writeHead(429, h); return res.end(JSON.stringify({ error: 'Too many requests. The limit is 600 an hour.' })) }
