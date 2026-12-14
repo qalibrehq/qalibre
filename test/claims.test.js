@@ -80,3 +80,39 @@ test('questions, status lines and comparisons are not promises', () => {
   assert.equal(kindOf('Burning 10% of $X supply tonight').kind, 'burn')
   assert.deepEqual(kindOf('$X will 5x by Friday'), { kind: 'target', target: 5 })
 })
+
+// ---- AI reads, rules check ----
+import { readCall, checkReading } from '../src/claims.js'
+const fake = (j) => async () => ({ json: async () => ({ result: { response: JSON.stringify(j) } }) })
+const withAI = async (fn) => { process.env.CF_ACCOUNT_ID = 'a'; process.env.CF_AI_TOKEN = 'b'; try { await fn() } finally { delete process.env.CF_ACCOUNT_ID; delete process.env.CF_AI_TOKEN } }
+
+test('AI catches a messy promise the rules miss', () => withAI(async () => {
+  const post = '$GLOW gm fam, no cap we torching 5% of supply b4 friday 🔥 burn incoming'
+  const k = await readCall(post, fake({ kind: 'burn', x: null, quote: 'burn incoming' }))
+  assert.equal(k.kind, 'burn'); assert.equal(k.by, 'ai'); assert.equal(k.quote, 'burn incoming')
+}))
+
+test('AI quote must be real words from the post', () => {
+  assert.equal(checkReading('$X dev never selling', { kind: 'dev', quote: 'team will hold forever' }), null)
+  assert.equal(checkReading('$X going 10x by friday', { kind: 'target', x: 50, quote: 'going 10x by friday' }), null)
+  assert.equal(checkReading('$X could 10x soon', { kind: 'target', x: 10, quote: 'could 10x soon' }), null)
+  assert.equal(checkReading('$X we burned 1M', { kind: 'burn', quote: 'we burned 1M' }), null)
+  assert.deepEqual(checkReading('$X going 10x by friday', { kind: 'target', x: 10, quote: 'going 10x by friday' }), { kind: 'target', target: 10, quote: 'going 10x by friday' })
+})
+
+test('AI and rules disagree: no verdict', () => withAI(async () => {
+  const k = await readCall('$X dev will never sell', fake({ kind: 'up', quote: 'dev will never sell' }))
+  assert.equal(k.kind, 'none')
+  const k2 = await readCall('$X dev will never sell', fake({ kind: 'none', quote: '' }))
+  assert.equal(k2.kind, 'none')
+}))
+
+test('AI off or broken: the rules still work', async () => {
+  assert.equal((await readCall('$X dev will never sell')).kind, 'dev')
+  await withAI(async () => { assert.equal((await readCall('$X dev will never sell', async () => { throw new Error('down') })).kind, 'dev') })
+})
+
+test('hard rules win over AI for leverage and lists', () => withAI(async () => {
+  const k = await readCall('$X long setup 20x leverage, entry 0.4', fake({ kind: 'target', x: 20, quote: '20x leverage' }))
+  assert.equal(k.kind, 'none')
+}))

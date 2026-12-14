@@ -1,5 +1,5 @@
 // Reads a call: which token, what kind of promise, and when to come back.
-// Plain rules first; the model is asked only when the rules can't tell.
+// AI reads the post; plain rules check its reading; the chain settles the verdict.
 
 const DAY = 86400, HOUR = 3600
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -75,27 +75,68 @@ export function horizon(text, now = Math.floor(Date.now() / 1000)) {
   return DAY
 }
 
-/** Ask the model only when plain rules found no checkable promise. Its answer is validated, never trusted.
- *  Uses Cloudflare Workers AI over its REST API when CF_ACCOUNT_ID and CF_AI_TOKEN are set (free tier). */
-export async function aiKind(text) {
-  const { CF_ACCOUNT_ID: acct, CF_AI_TOKEN: key } = process.env
-  if (!acct || !key) return { kind: 'none' }
+// ---- AI reads, the chain judges ---------------------------------------------------------------------
+// A model reads the post the way a person would: slang, typos, promises buried mid-thread. It never
+// decides a verdict. It must quote the exact words of the promise, and that quote is checked against
+// the post and against the same hard rules above. When the model and the rules disagree, nothing is
+// judged: the receipt prints the facts with no verdict.
+
+const MODEL = () => process.env.CF_AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+export const aiOn = () => !!(process.env.CF_ACCOUNT_ID && process.env.CF_AI_TOKEN)
+const norm = (x) => String(x).toLowerCase().replace(/[“”"‘’']/g, "'").replace(/\s+/g, ' ').trim()
+
+const PROMPT = `You read crypto posts on X and find a promise the blockchain can later check.
+Only a promise about the FUTURE of ONE token counts. Reply with JSON only:
+{"kind":"dev"|"burn"|"target"|"up"|"none","x":number|null,"quote":"exact words from the post"}
+dev = the developer or team will not sell or dump.
+burn = a burn that has NOT happened yet.
+target = a future price multiple, like 10x. Put the number in x.
+up = the price will go up.
+none = anything else: results that already happened ("it ran 50x", "we burned 1M"), questions, maybes ("could 10x"), several tokens at once, leveraged trades, news, ads, jokes.
+quote = the shortest exact words from the post that make the promise, copied character for character. Use "" for none.`
+
+/** Checks the model's reading against the post and the hard rules. Returns the reading, or null if it fails. */
+export function checkReading(text, j) {
+  if (!j || typeof j !== 'object') return null
+  if (j.kind === 'none') return { kind: 'none' }
+  if (!['dev', 'burn', 'target', 'up'].includes(j.kind)) return null
+  const q = norm(j.quote || '')
+  if (q.length < 4 || q.length > 220 || q.endsWith('?') || !norm(text).includes(q)) return null
+  if (j.kind !== 'dev' && PAST.test(q)) return null
+  if (j.kind === 'dev' && !/\b(sell|selling|sold|dump|dumping|hold|holding|diamond)/.test(q)) return null
+  if (j.kind === 'burn' && (!/\bburn/.test(q) || /\b(burned|burnt)\b/.test(q))) return null
+  if (j.kind === 'target') {
+    const x = Number(j.x)
+    if (!(x > 1 && x < 100000) || !new RegExp(`\\b${String(x).replace('.', '\\.')}\\s*x\\b`).test(q)) return null
+    if (/\b(could|might|can|if|would|needs? to)\b/.test(q)) return null
+    return { kind: 'target', target: x, quote: String(j.quote).trim() }
+  }
+  return { kind: j.kind, quote: String(j.quote).trim() }
+}
+
+/** Asks the model. Returns a checked reading, { kind: 'none' }, or null when the model is off or failed. */
+export async function aiRead(text, fetcher = fetch) {
+  if (!aiOn()) return null
   try {
-    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acct}/ai/run/@cf/meta/llama-3.1-8b-instruct`, {
+    const r = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/ai/run/${MODEL()}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        messages: [
-          { role: 'system', content: 'Classify a crypto post. Only a promise about the FUTURE of ONE token counts. Reply with JSON only: {"kind":"dev"|"burn"|"target"|"up"|"none","x":number|null}. dev = says the developer/team will not sell. burn = promises a burn that has not happened yet. target = promises a future price multiple (x). up = says the price will rise. none = anything else, including results that already happened ("it ran 50x", "we burned 1M"), lists of several tokens, trade setups with leverage, news and ads.' },
-          { role: 'user', content: text.slice(0, 600) },
-        ],
-        max_tokens: 40,
-      }),
-      signal: AbortSignal.timeout(8000),
+      headers: { authorization: `Bearer ${process.env.CF_AI_TOKEN}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, 1200) }], max_tokens: 120, temperature: 0 }),
+      signal: AbortSignal.timeout(12000),
     }).then((x) => x.json())
-    const j = JSON.parse(String(r?.result?.response).match(/\{[^}]*\}/)?.[0] ?? '{}')
-    if (j.kind === 'target' && Number(j.x) > 1 && Number(j.x) < 100000) return { kind: 'target', target: Number(j.x) }
-    if (['dev', 'burn', 'up'].includes(j.kind)) return { kind: j.kind }
-  } catch {}
-  return { kind: 'none' }
+    const raw = r?.result?.response
+    const j = typeof raw === 'object' ? raw : JSON.parse(String(raw).match(/\{[\s\S]*\}/)?.[0] ?? 'null')
+    return checkReading(text, j)
+  } catch { return null }
+}
+
+/** The full reading of a call. AI reads first; the hard rules check it; disagreement means no verdict. */
+export async function readCall(text, fetcher = fetch) {
+  const rules = kindOf(text)
+  if (rules.kind === 'none' && /several tokens|leveraged/.test(rules.why || '')) return { ...rules, by: 'rules' }
+  const ai = await aiRead(text, fetcher)
+  if (!ai) return { ...rules, by: 'rules' }
+  if (ai.kind === 'none') return rules.kind === 'none' ? { ...rules, by: 'ai' } : { kind: 'none', final: true, why: 'unclear promise', by: 'ai' }
+  if (rules.kind !== 'none' && (rules.kind !== ai.kind || (ai.kind === 'target' && rules.target !== ai.target))) return { kind: 'none', final: true, why: 'unclear promise', by: 'ai' }
+  return { ...ai, by: 'ai' }
 }

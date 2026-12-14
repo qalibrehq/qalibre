@@ -1,5 +1,6 @@
 // Qalibre server: the site where calls from X are pasted and checked, the indexer, the live watcher,
 // and the optional Telegram bot, in one process.
+import { aiOn } from './claims.js'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -107,7 +108,7 @@ const server = createServer(async (req, res) => {
   const mustSignIn = () => go(`/signin?next=${encodeURIComponent(p + url.search)}`)
   try {
     if (p === '/api/health') return res.end('ok')
-    if (p === '/api/status') return out(200, { ok: true, bot: bot.status() })
+    if (p === '/api/status') return out(200, { ok: true, ai_reader: aiOn(), bot: bot.status() })
     if (p.startsWith('/api/v1/')) {
       const h = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' }
       if (!allowed('v:' + ip, 600)) { res.writeHead(429, h); return res.end(JSON.stringify({ error: 'Too many requests. The limit is 600 an hour.' })) }

@@ -1,7 +1,7 @@
 // The engine: indexes every pool and token, locks claims, fires live alarms, and comes back with receipts.
 import { pools, poolsOf, launches, labels, poolStates, snapshot, stateAt, blockAt, head, ETH, USDG } from './chain.js'
 import { readPost } from './x.js'
-import { tokenRef, kindOf, horizon, aiKind } from './claims.js'
+import { tokenRef, horizon, readCall } from './claims.js'
 import { judge, VERDICT } from './verdict.js'
 import { check } from './alarms.js'
 import { send, sendPhoto, buttons, esc } from './telegram.js'
@@ -121,8 +121,7 @@ export function engine(db, cfg, push = null) {
     const tok = await resolveToken(ref)
     if (tok.error) return send(m.chat.id, tok.error, m.message_id)
 
-    let k = kindOf(claim)
-    if (k.kind === 'none' && !k.final) k = await aiKind(claim)
+    const k = await readCall(claim)
     const pool = await bestPool(tok.address)
     const snap = await snapshot(tok.address, tok.creator, pool?.id)
     const t = now()
@@ -138,9 +137,9 @@ export function engine(db, cfg, push = null) {
     const msg = target?.message_id ?? m.message_id
 
     const r = db.run(
-      `INSERT INTO watches (chat_id, claim_msg, caller, caller_id, claim, kind, target, token, symbol, creator, pool, token_is0, quote, copy_of, copy_block, lock_block, lock_time, due, supply, dev0, dead0, sqrt0, liq0)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      String(m.chat.id), msg, caller, callerId, claim.slice(0, 500), k.kind, k.target ?? null, tok.address, tok.symbol, tok.creator, pool?.id ?? null, pool?.tokenIs0 ?? null, pool?.quote ?? null,
+      `INSERT INTO watches (read_by, promise, chat_id, claim_msg, caller, caller_id, claim, kind, target, token, symbol, creator, pool, token_is0, quote, copy_of, copy_block, lock_block, lock_time, due, supply, dev0, dead0, sqrt0, liq0)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      k.by, k.quote ?? null, String(m.chat.id), msg, caller, callerId, claim.slice(0, 500), k.kind, k.target ?? null, tok.address, tok.symbol, tok.creator, pool?.id ?? null, pool?.tokenIs0 ?? null, pool?.quote ?? null,
       copy?.address ?? null, copy?.first_block ?? null, snap.block, t, due, snap.supply, snap.dev, snap.dead, snap.sqrt, snap.liq,
     )
     const id = Number(r.lastInsertRowid)
@@ -177,8 +176,7 @@ export function engine(db, cfg, push = null) {
     if (tok.candidates) return { need: 'token', post, why: `More than one token is called $${tok.symbol}. Pick the one this call is about, or paste its contract address.`, choices: await byDepth(tok.candidates) }
     if (tok.error) return { need: 'token', post, why: ref.symbol ? `Qalibre hasn’t indexed a $${ref.symbol}. It knows every Pons launch and every token from the last week.` : plain(tok.error) }
 
-    let k = kindOf(post.text)
-    if (k.kind === 'none' && !k.final) k = await aiKind(post.text)
+    const k = await readCall(post.text)
     const pool = await bestPool(tok.address)
     const cur = await snapshot(tok.address, tok.creator, pool?.id)
     const lockBlock = await blockAt(post.time)
@@ -188,9 +186,9 @@ export function engine(db, cfg, push = null) {
     let r
     try {
       r = db.run(
-        `INSERT INTO watches (src, chat_id, x_id, x_name, caller, claim, kind, target, token, symbol, creator, pool, token_is0, quote, copy_of, copy_block, lock_block, lock_time, due, supply, dev0, dead0, sqrt0, liq0)
-         VALUES ('x','',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        post.id, post.name.slice(0, 60), '@' + post.handle, post.text.slice(0, 500), k.kind, k.target ?? null, tok.address, tok.symbol, tok.creator, pool?.id ?? null, pool?.tokenIs0 ?? null, pool?.quote ?? null,
+        `INSERT INTO watches (read_by, promise, src, chat_id, x_id, x_name, caller, claim, kind, target, token, symbol, creator, pool, token_is0, quote, copy_of, copy_block, lock_block, lock_time, due, supply, dev0, dead0, sqrt0, liq0)
+         VALUES (?,?,'x','',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        k.by, k.quote ?? null, post.id, post.name.slice(0, 60), '@' + post.handle, post.text.slice(0, 500), k.kind, k.target ?? null, tok.address, tok.symbol, tok.creator, pool?.id ?? null, pool?.tokenIs0 ?? null, pool?.quote ?? null,
         copy?.address ?? null, copy?.first_block ?? null, lockBlock, post.time, due, s0.supply, s0.dev, s0.dead, s0.sqrt, s0.liq,
       )
     } catch {

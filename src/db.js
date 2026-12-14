@@ -88,6 +88,9 @@ function prepare(db) {
     "ALTER TABLE watches ADD COLUMN src TEXT NOT NULL DEFAULT 'tg'",
     'ALTER TABLE watches ADD COLUMN x_id TEXT',
     'ALTER TABLE watches ADD COLUMN x_name TEXT',
+    // How the promise was read: 'ai' (checked by the rules) or 'rules', and the exact words it rests on.
+    'ALTER TABLE watches ADD COLUMN read_by TEXT',
+    'ALTER TABLE watches ADD COLUMN promise TEXT',
   ]) {
     try { db.exec(sql) } catch {}
   }

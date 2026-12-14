@@ -249,6 +249,7 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .pfh h2{font-size:clamp(32px,5vw,56px);letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}
 .pfh a{display:inline-block;margin-top:6px;font-size:15px;color:var(--mute)}.pfh a:hover{color:var(--ink)}
 .pfh+.fw{margin-top:22px}
+.rc-ai{color:var(--ink2);margin-bottom:10px}
 .pf-none{margin:36px 0 8px;font-size:17px;line-height:1.6;color:var(--ink2);max-width:560px}
 .rgh{background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:170px}
 .rgh>i,.rgh span i{display:block;height:12px;border-radius:6px;background:#ECE8DF}.rgh>i:first-child{align-self:flex-end;height:20px}
@@ -1545,7 +1546,7 @@ export function receiptPage(env, w, j, events = []) {
     <div class="rc-act">${x ? `<a class="bn" href="${reply}" rel="noopener">Reply on X with this receipt</a><a class="pill" href="${share}" rel="noopener">Share</a>` : `<a class="bn" href="${share}" rel="noopener">Share receipt</a>`}<button class="pill copy" data-url="${esc(url)}">Copy link</button></div>
     <div class="rc-act sm"><button class="follow${env.saved?.has(w.id) ? ' on' : ''}" data-save="${w.id}" data-auth="${env.user ? 1 : 0}">${env.saved?.has(w.id) ? 'Saved' : 'Save'}</button>${x ? ` ${follow(env, 'caller', w.caller, `Follow ${w.caller}`, `Following ${w.caller}`)}` : ''}</div>
     <div class="rc-pn"><h3>What happened</h3>${timeline}</div>
-    <div class="rc-pn"><h3>How this was judged</h3><p>${esc(judged)}</p><p class="proof m">Pinned at block ${fmt(w.lock_block)}${j ? `, checked at block ${fmt(w.check_block)}` : ''}. Anyone can verify both on Robinhood Chain.</p></div>
+    <div class="rc-pn"><h3>How this was judged</h3>${w.read_by === 'ai' && w.promise ? `<p class="rc-ai">AI read the promise as “${esc(w.promise)}”, and the rules checked that reading against the post. The verdict itself is arithmetic on chain data.</p>` : ''}<p>${esc(judged)}</p><p class="proof m">Pinned at block ${fmt(w.lock_block)}${j ? `, checked at block ${fmt(w.check_block)}` : ''}. Anyone can verify both on Robinhood Chain.</p></div>
     <div class="rc-links"><a href="/t/${esc(w.token)}">$${esc(clip(w.symbol, 14))} token page</a>${w.creator ? `<a href="/c/${esc(w.creator)}">Creator’s other tokens</a>` : ''}${x ? `<a href="/${esc(w.caller)}">${esc(w.caller)}’s record</a>` : ''}</div>
   </div>
 </main>`, text.replace(/<[^>]+>/g, ''), `${env.BASE_URL}/r/${w.id}.png`)
