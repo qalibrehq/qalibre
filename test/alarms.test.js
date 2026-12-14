@@ -41,7 +41,7 @@ test('buttons drop links Telegram would refuse', async () => {
 
 test('only public usernames get a caller link', async () => {
   const { who } = await import('../src/pages.js')
-  assert.match(who('@beat_maxi'), /href="\/@beat_maxi"/)
-  assert.doesNotMatch(who('@beat_maxi', 'tg'), /href/)
+  assert.match(who('@beatmaxi_rh'), /href="\/@beatmaxi_rh"/)
+  assert.doesNotMatch(who('@beatmaxi_rh', 'tg'), /href/)
   assert.doesNotMatch(who('Dora'), /href/)
 })

@@ -250,6 +250,42 @@ h3.sm{font-size:16px;font-weight:600;color:var(--ink);margin-top:48px;letter-spa
 .pfh a{display:inline-block;margin-top:6px;font-size:15px;color:var(--mute)}.pfh a:hover{color:var(--ink)}
 .pfh+.fw{margin-top:22px}
 .rc-ai{color:var(--ink2);margin-bottom:10px}
+
+/* Inner pages: plain type on paper. The green frame is kept for the home page. */
+.qph{padding:clamp(48px,7vw,96px) 20px 0}
+.qph-in{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:40px;align-items:end}.qph-in.solo{grid-template-columns:minmax(0,1fr)}
+.qph-k{font-size:15px;font-weight:600;color:var(--green);margin-bottom:16px}
+.qph h1{font-size:clamp(40px,5vw,68px);font-weight:600;letter-spacing:-.045em;line-height:1.02;color:var(--ink);max-width:860px}
+.qph-s{margin-top:18px;font-size:18px;line-height:1.55;color:var(--ink2);max-width:580px}
+.qph .seg{background:rgba(23,32,27,.06);justify-self:end}.qph .seg a{color:var(--ink2)}.qph .seg a.on{background:#fff;color:var(--ink)}
+.qph .find{background:#fff;justify-self:end}
+@media (max-width:700px){.qph{padding:36px 20px 0}.qph-in{grid-template-columns:minmax(0,1fr);gap:26px}.qph h1{font-size:40px}.qph-s{font-size:16.5px;margin-top:14px}.qph .seg,.qph .find{justify-self:stretch;max-width:none}}
+/* Sign in: one centred column, like the best sign-in pages. */
+body:has(.sx) .foot{display:none}
+.sx{min-height:calc(100svh - 80px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px 28px;text-align:center}
+.sx-in{width:100%;max-width:380px;margin:auto 0}
+.sx-bot{display:flex;justify-content:center;margin-bottom:22px}
+.sx h1{font-size:clamp(30px,3.4vw,38px);font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.sx-sub{margin-top:12px;font-size:16.5px;line-height:1.55;color:var(--ink2)}
+.sx .err{margin-top:16px}
+.sx-ways{display:grid;gap:10px;margin-top:30px}
+.sx .si-btn.alt{box-shadow:inset 0 0 0 1px rgba(23,32,27,.12)}
+.sx-fine{margin-top:18px;font-size:13.5px;line-height:1.55;color:var(--mute)}
+.sx-legal{margin-top:40px;font-size:13px;color:var(--mute)}.sx-legal a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+/* Plain step numbers and FAQ signs, no tiles. */
+.hw-n,.hwm .hw-n,.hw-steps li.on .hw-n{width:auto;height:auto;border-radius:0;background:none!important;font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:500;font-size:14px;color:var(--mute)!important;padding-top:3px}
+.hw-steps li.on .hw-n,.hwm .hw-n{color:var(--green)!important}
+.fq-list summary i,.fq-list details[open] summary i{background:none!important}.fq-list details[open] summary i:before,.fq-list details[open] summary i:after{background:var(--ink)!important}
+/* The example record: a real-looking profile, numbers not tiles. */
+.cc-top .cav{width:48px;height:48px;font-size:20px;flex:none}.cc-top b{display:flex;align-items:center;gap:8px;font-size:17px}.cc-top .vf{margin-left:0;padding:3px 9px;font-size:12px}.cc-top small{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.cc-stats div{background:none!important;padding:0!important;border-radius:0}.cc-stats{gap:24px;margin:22px 0 16px}
+/* Empty pages on a phone: just the message. */
+@media (max-width:700px){.ghost-b .gb{display:none}.ghost-b .gcard{position:static;transform:none;width:auto;background:none;box-shadow:none;padding:24px 0 8px;text-align:center}}
+.bt,.sechead p,.qph-s{text-wrap:pretty}
+.qhv{position:relative;width:340px;height:390px;justify-self:center}.qhv .fslip{display:block!important}
+.qhv-s{left:50%;top:0;margin-left:-112px;--r:-4deg;--y:0px;animation:none;z-index:1}.qhv .kv b{color:var(--red)}
+.qhv-b{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:2}
+@media (max-width:700px){.qhv{width:340px;height:390px;margin:0 auto -66px;transform:scale(.83);transform-origin:50% 0}}
 .pf-none{margin:36px 0 8px;font-size:17px;line-height:1.6;color:var(--ink2);max-width:560px}
 .rgh{background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;min-height:170px}
 .rgh>i,.rgh span i{display:block;height:12px;border-radius:6px;background:#ECE8DF}.rgh>i:first-child{align-self:flex-end;height:20px}
@@ -1190,16 +1226,16 @@ const RULES = [
   ['Anything else', 'On record: the facts are printed, with no verdict, because the chain can’t settle an opinion.'],
 ]
 const FAQ = [
-  ['Does it cost anything?', 'No. Checking a call needs no account at all. A free account, with a wallet or with X, lets you follow callers and tokens, save receipts and get notified.'],
-  ['Why make an account?', 'To keep a feed of everyone and every token you care about, save receipts, get told the moment a dev wallet moves, and, if you post calls yourself, claim your caller page so people know it is really you.'],
-  ['Is signing in with a wallet safe?', 'Yes. You sign a short message that proves the wallet is yours. It is not a transaction: it costs no gas, moves nothing and gives Qalibre no access to your funds.'],
-  ['Is AI involved?', 'Only to read. AI reads the post and quotes the exact words of the promise, and fixed rules check that reading. The verdict is arithmetic on chain data, so AI never decides who held up.'],
-  ['Where do the numbers come from?', 'Straight from Robinhood Chain’s public node. Every receipt names the block it was locked at and the block it was checked at, so anyone can verify it.'],
-  ['How can it check an old post?', 'A post’s ID on X carries the second it was posted. Qalibre finds the block from that moment and rebuilds the token’s state there from the chain’s own transfer and swap records.'],
-  ['Who is “the dev”?', 'For Pons launches, the creator the launchpad recorded on chain. For other tokens, the contract’s owner() when it has one, which is often the deployer but can be a multisig. When neither exists, the receipt leaves the dev wallet out rather than guess.'],
-  ['When does it check?', 'Twenty-four hours after the post, unless the post says when: “in 3 days”, “by Friday”, “tonight”, “next week”. Calls from the last 30 days can be checked.'],
-  ['Can a receipt be changed or removed?', 'No. A receipt is printed once from what the chain recorded. If the post is deleted later, the receipt keeps the text it read.'],
-  ['How do notifications work?', 'Sign in, follow a caller or a token, and turn notifications on once. Your browser then tells you when a dev wallet moves, liquidity is pulled, a receipt prints, or that caller makes a new call. On iPhone, add Qalibre to your Home Screen first.'],
+  ['Does it cost anything?', 'No. Checking a call needs no account. A free account lets you follow callers and tokens, save receipts and get alerts.'],
+  ['Why make an account?', 'To follow the callers and tokens you care about, save receipts, get alerts when a dev wallet moves, and claim your own caller page.'],
+  ['Is signing in with a wallet safe?', 'Yes. You sign a short message, not a transaction. It costs no gas and gives Qalibre no access to your funds.'],
+  ['Is AI involved?', 'Only to read. AI quotes the exact words of the promise and fixed rules check it. The verdict is arithmetic on chain data.'],
+  ['Where do the numbers come from?', 'Robinhood Chain’s public node. Every receipt names the blocks it was read at, so anyone can check it.'],
+  ['How can it check an old post?', 'A post’s ID on X carries the second it went out. Qalibre finds that block and rebuilds the token’s state from the chain’s own records.'],
+  ['Who is “the dev”?', 'The creator the launchpad recorded, or the contract’s owner. If neither exists, the receipt leaves the dev wallet out rather than guess.'],
+  ['When does it check?', 'When the post says, like “tonight” or “by Friday”, or 24 hours after it went out. Posts from the last 30 days can be checked.'],
+  ['Can a receipt be changed or removed?', 'No. It’s printed once from what the chain recorded, and it keeps the post’s text even if the post is deleted.'],
+  ['How do notifications work?', 'Follow a caller or token and turn alerts on. Your browser tells you when a dev wallet moves, liquidity is pulled or a receipt prints. On iPhone, add Qalibre to your Home Screen first.'],
 ]
 
 /** A gold coin with the printer struck into it. */
@@ -1235,7 +1271,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
 </div></section>
 
 <section class="sec"><div class="wrap split rev">
-  <div class="caller-card"><div class="cc-top"><span class="av a2"></span><div><b>@onchain_sam</b><span class="vf">Verified</span></div></div>
+  <div class="caller-card"><div class="cc-top">${cav('@sam')}<div><b>Sam <span class="vf">Verified</span></b><small>@onchain_sam</small></div></div>
     <div class="cc-stats"><div><b>7 of 9</b><span>calls held up</span></div><div><b>78%</b><span>record</span></div></div>
     <ul class="perms"><li><span>“$EMBER burns 10% tonight”</span><b class="okc">Held up</b></li><li><span>“$GLOW 3x by Friday”</span><b class="okc">Held up</b></li><li><span>“Dev won’t sell $PIX”</span><b class="bad2">Didn’t hold</b></li></ul><p class="ex2">Example</p></div>
   <div>
@@ -1260,13 +1296,14 @@ const RULES2 = [
 ]
 
 /** The green hero used by inner pages. */
-const pageHero = (kicker, title, sub, side = '') => `<section class="frame-wrap"><div class="frame pframe">
-  <div class="pf-in"><div><p class="pk">${kicker}</p><h1>${title}</h1><p class="fsub">${sub}</p></div>${side}</div>
+const pageHero = (kicker, title, sub, side = '') => `<section class="qph"><div class="qph-in${side ? '' : ' solo'}">
+  <div><p class="qph-k">${kicker}</p><h1>${title}</h1><p class="qph-s">${sub}</p></div>${side}
 </div></section>`
 
 
 // The four steps of How it works. On a wide screen they play beside one stage; on a phone each step
 // carries its own picture, so the words and what they describe are always on screen together.
+const HOW_ART = () => `<div class="qhv" aria-hidden="true"><div class="fslip qhv-s"><div class="fin"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev sold</span><b>6.2%</b></div><div class="kv"><span>price</span><b>−41%</b></div><div class="stp">DIDN’T HOLD</div></div></div><div class="qhv-b">${bot({ size: 0.56 })}</div></div>`
 const HOW_STEPS = [
   ['You paste a link', 'Any post on X. AI reads it and finds the exact promise.'],
   ['It finds the exact second', 'Qalibre pins the post to the block it went out in.'],
@@ -1288,18 +1325,18 @@ const howScenes = () => [
 ]
 
 /** How it works: one stage that plays the process, a step list beside it, then the rules. */
-export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHero('How it works', 'From a post on X to a verdict.', 'Qalibre turns a promise made on X into a receipt anyone can check. Here is exactly what happens, and the rules it follows.', `<div class="pf-bot">${bot({ size: 0.62 })}</div>`)}
+export const howPage = (env) => shell(env, 'How it works · Qalibre', `${pageHero('How it works', 'From a post on X to a verdict.', 'From the post to the receipt, in four steps.', HOW_ART())}
 
 <section class="sec"><div class="wrap hwx">
   <ol class="hw-steps">
-${HOW_STEPS.map(([t, d], i) => `    <li${i ? '' : ' class="on"'}><button type="button"><span class="hw-n">${i + 1}</span><span><b>${t}</b><small>${d}</small></span></button><i></i></li>`).join('\n')}
+${HOW_STEPS.map(([t, d], i) => `    <li${i ? '' : ' class="on"'}><button type="button"><span class="hw-n">${String(i + 1).padStart(2, '0')}</span><span><b>${t}</b><small>${d}</small></span></button><i></i></li>`).join('\n')}
   </ol>
   <div class="hw-stage" aria-live="polite">
 ${howScenes().map((h, i) => `    <div class="hw-scene${i ? '' : ' on'}" data-k="${i + 1}">${h}</div>`).join('\n')}
   </div>
 </div>
 <ol class="wrap hwm">
-${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('\n')}
+${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${String(i + 1).padStart(2, '0')}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('\n')}
 </ol></section>
 
 <section class="sec" id="rules"><div class="wrap">
@@ -1315,9 +1352,9 @@ ${HOW_STEPS.map(([t, d], i) => `  <li><span class="hw-n">${i + 1}</span><div><b>
 export const devPage = (env) => {
   const b = esc(env.BASE_URL)
   const eps = [
-    ['GET', '/api/v1/token/{address}', 'Everything Qalibre has on a token: its creator, how the creator’s “won’t sell” promises turned out, every call made about it, and a one-word signal.'],
-    ['GET', '/api/v1/caller/{handle}', 'A caller’s record on X: calls made, how many held up, and their latest receipts.'],
-    ['GET', '/api/v1/receipt/{id}', 'One receipt: the claim, the verdict, and the two blocks it was read at.'],
+    ['GET', '/api/v1/token/{address}', 'A token’s creator, their promise record, every call about it, and a one-word signal.'],
+    ['GET', '/api/v1/caller/{handle}', 'A caller’s record: calls made, how many held up, latest receipts.'],
+    ['GET', '/api/v1/receipt/{id}', 'One receipt: the claim, the verdict and the blocks it was read at.'],
   ]
   const sample = `{
   "symbol": "MOONCAT",
@@ -1338,20 +1375,20 @@ export const devPage = (env) => {
   },
   "receipts": [ … ]
 }`
-  return shell(env, 'Developers · Qalibre', `${pageHero('Developers', 'Ask the chain before you act.', 'A free, open read API for apps, wallets and AI agents. Before buying a token, ask what its creator promised and whether it held.')}
+  return shell(env, 'Developers · Qalibre', `${pageHero('Developers', 'Ask the chain before you act.', 'A free, open API for apps, wallets and AI agents.')}
 <section class="sec tight"><div class="wrap dv">
   <div class="dv-main">
     <div class="dv-pn"><h3>Endpoints</h3>${eps.map(([m, path, d]) => `<div class="dv-ep"><code><b>${m}</b> ${path}</code><p>${d}</p></div>`).join('')}</div>
     <div class="dv-pn"><h3>The signal</h3>
-      <div class="dv-sg"><span class="tag broke">caution</span><p>The creator broke a “won’t sell” promise, or the token copies an earlier one.</p></div>
-      <div class="dv-sg"><span class="tag held">clean</span><p>The creator’s promises were checked and every one held.</p></div>
-      <div class="dv-sg"><span class="tag dv-un">unknown</span><p>Nothing checked yet. Not a warning, just no history.</p></div>
-      <p class="dv-note">The signal is arithmetic on chain data, never an opinion. Every answer links the receipts behind it so anyone can check.</p></div>
+      <div class="dv-sg"><span class="tag broke">caution</span><p>The creator broke a “won’t sell” promise, or the token is a copy.</p></div>
+      <div class="dv-sg"><span class="tag held">clean</span><p>Every promise checked so far held.</p></div>
+      <div class="dv-sg"><span class="tag dv-un">unknown</span><p>No history yet. Not a warning.</p></div>
+      <p class="dv-note">Arithmetic on chain data, never an opinion, with the receipts linked.</p></div>
   </div>
   <div class="dv-side">
     <div class="dv-code"><div class="dv-bar"><i></i><i></i><i></i><span>Request</span></div><pre>curl ${b}/api/v1/token/0x4f2a…9c1e</pre></div>
     <div class="dv-code"><div class="dv-bar"><i></i><i></i><i></i><span>Response</span></div><pre>${esc(sample)}</pre></div>
-    <p class="dv-note">No key needed. JSON with open CORS, 600 requests an hour per address, answers cached for a minute.</p>
+    <p class="dv-note">No key. JSON, open CORS, 600 requests an hour.</p>
   </div>
 </div></section>`, 'The Qalibre API: what a token’s creator promised on X and whether it held, read from Robinhood Chain.', null, '/developers')
 }
@@ -1363,29 +1400,25 @@ const botFaq = (env) => env.XBOT_ON
   : [['Does Qalibre post on X?', 'Not yet. The reply button opens a post from your own account, with the receipt attached as a link.']]
 
 /** Questions, on their own page. */
-export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('Questions', 'Good to know.', 'The short answers to what people ask most. Anything else, paste a call and read the receipt. It explains itself.')}
+export const faqPage = (env) => shell(env, 'Questions · Qalibre', `${pageHero('Questions', 'Good to know.', 'Short answers to what people ask most.')}
 <section class="sec tight"><div class="wrap fq">
   <aside class="fq-side"><div class="fq-card">${bot({ size: 0.34 })}<b>Still wondering?</b><p>The fastest answer is a real receipt. Paste any call from X and see.</p><a class="bn" href="/#check">Paste a call</a><a class="ul" href="/how">How it works</a></div></aside>
   <div class="fq-list">${[...FAQ, ...botFaq(env)].map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}<i></i></summary><p>${a}</p></details>`).join('')}</div>
 </div></section>`, 'Answers about Qalibre: what it costs, where the numbers come from, and how receipts work.', null, '/faq')
 
-export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="si">
-  <div class="si-main">
-    <p class="pk">Sign in</p>
-    <h1>Keep every call you care about in one place.</h1>
-    <p class="si-sub">Follow callers and tokens, save receipts, and get an alert the moment a dev wallet moves. Free.</p>
+export const signinPage = (env, { next = '/home', xOn = false, error = '' } = {}) => shell(env, 'Sign in · Qalibre', `<main class="sx">
+  <div class="sx-in">
+    <div class="sx-bot">${bot({ size: 0.3 })}</div>
+    <h1>Sign in to Qalibre</h1>
+    <p class="sx-sub">Follow callers and tokens, save receipts, and get an alert the moment a dev wallet moves.</p>
     ${error ? `<p class="err">${esc(error)}</p>` : ''}
-    <div class="si-ways">
+    <div class="sx-ways">
       <button class="si-btn" data-wallet data-next="${esc(next)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/></svg>Continue with a wallet</button>
       ${xOn ? `<a class="si-btn alt" href="/auth/x?next=${encodeURIComponent(next)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Continue with X</a>` : ''}
     </div>
-    <p class="si-fine">You sign one short message to prove the wallet is yours. It costs no gas and Qalibre never gets access to your funds.</p>
-    <p class="si-legal">By continuing you agree to the <a href="/terms">Terms</a> and the <a href="/privacy">Privacy Policy</a>.</p>
+    <p class="sx-fine">You sign one short message to prove the wallet is yours. No gas, and no access to your funds.</p>
   </div>
-  <div class="si-art" aria-hidden="true"><div class="si-stage">
-    <div class="fslip si-slip"><div class="fin"><div class="c">@burnbook_rh<b>$EMBER</b></div><div class="cl">“Burning 10% tonight.”</div><div class="kv"><span>burned</span><b class="good">10.00%</b></div><div class="kv"><span>price</span><b class="good">+18%</b></div><div class="stp held">HELD UP</div></div></div>
-    <div class="si-bot">${bot({ size: 0.7 })}</div>
-  </div></div>
+  <p class="sx-legal">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
 </main>`, 'Sign in to Qalibre to follow callers and tokens, save receipts and get notified.', null, '/signin')
 
 /** Terms, privacy and the not-advice notice: plain words that match what the app really does. */
@@ -1562,7 +1595,7 @@ const rcard = (w) => {
 
 export function roll(env, rows, v = null) {
   const tabs = [['', 'All'], ['held', 'Held up'], ['broke', 'Didn’t hold'], ['watching', 'Watching']]
-  return shell(env, 'Receipts · Qalibre', `${pageHero('Receipts', 'Every call, on record.', 'Every call Qalibre is watching, and every receipt it has printed. Newest first.',
+  return shell(env, 'Receipts · Qalibre', `${pageHero('Receipts', 'Every call, on record.', 'Every call checked, newest first.',
     rows.length || v ? `<nav class="seg">${tabs.map(([k, l]) => `<a class="${(v || '') === k ? 'on' : ''}" href="/roll${k ? '?v=' + k : ''}">${l}</a>`).join('')}</nav>` : '')}
 <section class="sec tight"><div class="wrap">
   ${rows.length ? `<div class="rgrid">${rows.map(rcard).join('')}</div>` : v
@@ -1588,11 +1621,11 @@ export function board(env, d) {
     const chip = r.open ? `<i class="tag watching">${r.open} watching</i>` : checked ? `<i class="tag ${r.held / checked >= 0.5 ? 'held' : 'broke'}">${r.held || 0} of ${checked} held</i>` : '<i class="tag recorded">On record</i>'
     return `<a class="rr" href="/${esc(r.caller)}">${cav(r.caller)}<span class="brn"><b>${esc(r.caller)}</b><small>${fmt(r.calls)} call${r.calls === 1 ? '' : 's'}${r.last ? ' · ' + ago(r.last) : ''}</small></span>${chip}</a>`
   }
-  return shell(env, 'Callers · Qalibre', `${pageHero('Callers on X', 'Every caller, on record.', 'Every call that gets pasted lands on the caller’s own page. The best records rise to the top, and one lucky call is never enough.',
+  return shell(env, 'Callers · Qalibre', `${pageHero('Callers on X', 'Every caller, on record.', 'Ranked by the calls that held up.',
     `<form class="find" action="/callers" onsubmit="event.preventDefault();var v=this.q.value.trim().replace(/^.*x\\.com\\//,'').replace(/^@/,'').split(/[/?]/)[0];if(v)location.href='/@'+v"><input name="q" placeholder="Find a caller, e.g. @handle" autocomplete="off" spellcheck="false" aria-label="Find a caller"><button>Find</button></form>`)}
 
 <section class="sec tight"><div class="wrap narrow2">
-  <h2>Top callers.</h2><p class="bt sub2">Ranked by the share of their checked calls that held up. ${d.min} checked calls to get on the board.</p>
+  <h2>Top callers.</h2><p class="bt sub2">${d.min} checked calls to get on the board.</p>
   ${d.ranked.length ? `<div class="brd">${d.ranked.map(rankRow).join('')}</div>` : `<div class="ghost-b"><div class="brd gb" aria-hidden="true">${[[82, 'a'], [71, 'b'], [64, 'c'], [55, 'd'], [47, 'e']].map(([w, k], i) => `<div class="br"><span class="brk">${i + 1}</span><span class="cav gc"></span><span class="brn"><i class="gl" style="width:${110 + w}px"></i><i class="gl s" style="width:${90 + w / 2}px"></i></span><span class="brbar"><i style="width:${w}%"></i></span><span class="brp">${w}%</span></div>`).join('')}</div>
     <div class="gcard">${bot({ size: 0.2 })}<b>The board opens soon.</b><p>Callers appear here as their receipts come back.</p><a class="bn" href="/#check">Paste a call</a></div></div>`}
 </div></section>
