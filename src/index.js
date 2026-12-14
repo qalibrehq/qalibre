@@ -19,7 +19,7 @@ import { xbot } from './xbot.js'
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
   BOT_USERNAME: process.env.BOT_USERNAME || 'QalibreBot',
-  GITHUB_URL: process.env.GITHUB_URL || '',
+  GITHUB_URL: 'https://github.com/qalibrehq/qalibre',
 }
 const db = open()
 const push = pusher(db, cfg.BASE_URL)
