@@ -293,7 +293,7 @@ body:has(.sx) .foot{display:none}
 .qst-l p{margin-top:8px;font-size:16px;line-height:1.55;color:var(--ink2)}
 @media (max-width:900px){.qst-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px}}
 @media (max-width:560px){.qst{padding-top:44px}.qst-l{grid-template-columns:minmax(0,1fr);gap:26px}.qst-l li{display:grid;grid-template-columns:34px minmax(0,1fr)}.qst-l span{grid-row:span 2;margin:4px 0 0}.qst-l b{font-size:18px}.qst-l p{margin-top:4px}}
-@media (max-width:560px){#rules .sechead{text-align:left;margin-left:0}#rules .sechead p{margin-left:0}}
+@media (max-width:560px){main .sechead,body .sechead{text-align:left;margin-left:0}body .sechead .bt,body .sechead p{margin-left:0}body .frame svg.coin{display:none!important}}
 .qfq{padding:clamp(36px,5vw,64px) 0 0}
 .qfq-l{max-width:760px}
 .qfq-l details{border-top:1px solid #E8E3D9}.qfq-l details:last-child{border-bottom:1px solid #E8E3D9}
@@ -1180,7 +1180,7 @@ ${(image = image || `${env.BASE_URL}/brand/og.png`) ? `<meta property="og:image"
 ${body}
 <footer class="foot"><div class="wrap ft">
   <div class="ft-top">
-    <div class="ft-brand"><a class="brand" href="/" aria-label="Qalibre home">${botMark(26)}<span>qalibre</span></a><p>Every call gets a receipt, read straight from Robinhood Chain.</p>
+    <div class="ft-brand"><a class="brand" href="/" aria-label="Qalibre home">${botMark(26)}<span>qalibre</span></a><p>Reputation, proven on-chain.</p>
       <a class="fmail" href="mailto:hello@qalibre.app" aria-label="Email hello@qalibre.app" title="hello@qalibre.app"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a></div>
     <div class="ft-cols">
       <div><b>Product</b><a href="/roll">Receipts</a><a href="/callers">Callers</a><a href="/how">How it works</a><a href="/faq">FAQ</a></div>
@@ -1263,7 +1263,7 @@ const coin = (cls) => `<svg class="coin ${cls}" viewBox="0 0 100 100" aria-hidde
 
 export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<section class="frame-wrap"><div class="frame">
   <h1>Every call gets a receipt.</h1>
-  <p class="fsub">Paste a call from X and Qalibre prints how it really ended, straight from Robinhood Chain.</p>
+  <p class="fsub">Paste a call from X and see how it really ended, straight from the chain.</p>
   ${pasteForm()}
   <div class="fslip fs1"><div class="fin"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2%</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><div class="stp broke">DIDN’T HOLD</div></div></div>
   <div class="fslip fs2"><div class="fin"><div class="c">@burnbook_rh<b>$EMBER</b></div><div class="cl">“Burning 10% tonight.”</div><div class="kv"><span>burned</span><b class="good">10.00%</b></div><div class="kv"><span>price</span><b class="good">+18%</b></div><div class="stp held">HELD UP</div></div></div>
@@ -1273,7 +1273,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
 </div></section>
 
 <section class="sec"><div class="wrap">
-  <div class="sechead"><h2>How a receipt is made.</h2><p class="bt">Every receipt shows its working, line by line, and one tap posts it under the call on X.</p></div>
+  <div class="sechead"><h2>How a receipt is made.</h2><p class="bt">Every receipt shows its working, line by line.</p></div>
   <div class="tape" role="img" aria-label="An example receipt showing each step">
     <div class="tph"><span>Example</span><b>qalibre</b><span>Robinhood Chain</span></div>
     <ol class="tpl">
@@ -1292,7 +1292,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
     <ul class="perms"><li><span>“$EMBER burns 10% tonight”</span><b class="okc">Held up</b></li><li><span>“$GLOW 3x by Friday”</span><b class="okc">Held up</b></li><li><span>“Dev won’t sell $PIX”</span><b class="bad2">Didn’t hold</b></li></ul><p class="ex2">Example</p></div>
   <div>
     <h2>Every caller gets a record.</h2>
-    <p class="bt">Every call lands on the caller’s own page, the ones that held up and the ones that didn’t. Prove your X handle is yours in a minute and your page carries a verified mark, so people know the record is really you.</p>
+    <p class="bt">Every call lands on the caller’s own page, the ones that held up and the ones that didn’t. Verify your X handle to show it’s really you.</p>
     <a class="bn" href="${env.user ? '/settings#claim' : '/signin?next=/settings'}">Verify your handle</a>
   </div>
 </div></section>`)
