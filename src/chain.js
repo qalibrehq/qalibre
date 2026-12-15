@@ -2,7 +2,10 @@
 // balances and pool state. Batches stay small and retries back off, because the public RPC rate-limits.
 import { encodeAbiParameters, encodeFunctionData, decodeFunctionResult, keccak256, getAddress, hexToString, toHex } from 'viem'
 
-export const RPC_URL = process.env.RPC_URL || 'https://rpc.mainnet.chain.robinhood.com'
+const PUBLIC_RPC = 'https://rpc.mainnet.chain.robinhood.com'
+export const RPC_URL = process.env.RPC_URL || PUBLIC_RPC
+/** Wide log searches stay on the public RPC: hosted plans cap eth_getLogs ranges far below what rebuilding past state needs. */
+const LOGS_URL = process.env.LOGS_RPC_URL || PUBLIC_RPC
 export const POOL_MANAGER = '0x8366a39CC670B4001A1121B8F6A443A643e40951'
 export const PONS_FACTORY = '0x134216de473810945cd63d6c874e7a5c42e64ced'
 export const ETH = '0x0000000000000000000000000000000000000000'
@@ -25,12 +28,16 @@ const EXTSLOAD = [{ type: 'function', name: 'extsload', stateMutability: 'view',
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let seq = 0
+let privateRestUntil = 0
 /** One request, or a batch when given an array of [method, params]. Retries rate limits with backoff. */
-export async function rpc(calls) {
+export async function rpc(calls, url = RPC_URL) {
   const batch = Array.isArray(calls[0])
   const body = (batch ? calls : [calls]).map(([method, params]) => ({ jsonrpc: '2.0', id: ++seq, method, params }))
+  if (url !== PUBLIC_RPC && Date.now() < privateRestUntil) url = PUBLIC_RPC
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(30000) }).catch(() => null)
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(url === PUBLIC_RPC ? 30000 : 8000) }).catch(() => null)
+    // A private RPC that is down, slow, out of allowance or refusing its key hands over to the public one at once.
+    if (url !== PUBLIC_RPC && !res?.ok) { privateRestUntil = Date.now() + 5 * 60_000; url = PUBLIC_RPC; continue }
     const limited = !res || res.status === 429 || res.status >= 500
     if (limited && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }
     if (!res?.ok) throw new Error(`rpc ${res?.status ?? 'unreachable'}`)
@@ -55,7 +62,7 @@ export const head = async () => Number(BigInt(await rpc(['eth_blockNumber', []])
 /** Logs in a range, halving the range whenever the RPC says it holds too many. */
 async function logs(filter, from, to) {
   try {
-    return await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]])
+    return await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
   } catch (e) {
     if (!/exceeds limit|narrow the block range|too many results/i.test(e.message) || to <= from) throw e
     const mid = Math.floor((from + to) / 2)
