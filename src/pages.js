@@ -811,7 +811,7 @@ h1,h2,h3{color:inherit}
 .links{margin:0 auto;display:flex;gap:2px;background:#fff;padding:5px;border-radius:14px;font-size:14px}
 .links a{padding:8px 14px;border-radius:10px;color:var(--ink2)}.links a:hover{background:#F3EFE6;color:var(--ink)}.links a.on{background:#F3EFE6;color:var(--ink)}
 .bn,.cta,.paste button{background:var(--btn)!important;color:#F3EFE6!important}
-.bn:hover,.cta:hover,.paste button:hover{background:#1C3A30!important}
+.bn:hover,.cta:hover,.paste button:hover{background:#1F2A3D!important}.frame .paste button,.ef .paste button{background:#C9A66B!important;color:#101828!important}.frame .paste button:hover,.ef .paste button:hover{background:#D6B67E!important}
 .bn-small{height:42px;border-radius:12px;padding:0 18px}
 /* the frame */
 .frame-wrap{padding:6px 20px 0}
@@ -1289,7 +1289,7 @@ export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<
 </div></section>
 
 <section class="sec"><div class="wrap split rev">
-  <div class="caller-card"><div class="cc-top">${cav('@sam')}<div><b>Sam <span class="vf">Verified</span></b><small>@onchain_sam</small></div></div>
+  <div class="caller-card"><div class="cc-top">${cav('@remy')}<div><b>Remy <span class="vf">Verified</span></b><small>@onchain_remy</small></div></div>
     <div class="cc-stats"><div><b>7 of 9</b><span>calls held up</span></div><div><b>78%</b><span>record</span></div></div>
     <ul class="perms"><li><span>“$EMBER burns 10% tonight”</span><b class="okc">Held up</b></li><li><span>“$GLOW 3x by Friday”</span><b class="okc">Held up</b></li><li><span>“Dev won’t sell $PIX”</span><b class="bad2">Didn’t hold</b></li></ul><p class="ex2">Example</p></div>
   <div>
