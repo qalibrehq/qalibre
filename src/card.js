@@ -13,7 +13,7 @@ const FONTS = [
   { name: 'M', data: font('ibm-plex-mono-latin-400-normal.woff'), weight: 400 },
   { name: 'M', data: font('ibm-plex-mono-latin-500-normal.woff'), weight: 500 },
 ]
-const C = { ink: '#16181C', teal: '#0E7C66', red: '#D8432B', cream: '#EDE6D9', paper: '#FFFEF9', mute: '#6B6456', line: '#CFC6B5', led: '#3BE3B9', ledr: '#FF5A3C' }
+const C = { ink: '#16181C', teal: '#0E7C66', red: '#D8432B', cream: '#EDE6D9', paper: '#FFFEF9', mute: '#6B6456', line: '#CFC6B5', led: '#9AD8FF', ledr: '#FF5A3C' }
 const TONE = { held: C.teal, broke: C.red, recorded: C.ink, watching: C.teal }
 const LEAD = { held: 'Held up.', broke: 'Didn’t hold.', recorded: 'On record.', watching: 'Watching.' }
 
