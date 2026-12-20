@@ -339,7 +339,7 @@ body:has(.sx) .foot{display:none}
 .si-btn.alt{background:#fff;color:var(--ink)!important}.si-btn.alt:hover{background:#FBFAF7}.si-btn.alt svg{fill:currentColor;stroke:none;width:18px;height:18px}
 .si-fine{font-size:14.5px;color:var(--ink2);margin-top:20px;max-width:400px;line-height:1.55}
 .si-legal{font-size:13.5px;color:var(--mute);margin-top:12px;max-width:400px}.si-legal a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.si-stage{position:relative;height:540px;border-radius:32px;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.12),transparent 70%),linear-gradient(180deg,#26447A,#14284A)}
+.si-stage{position:relative;height:540px;border-radius:32px;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.12),transparent 70%),linear-gradient(180deg,#2F7BFF,#1450E6)}
 .si .si-slip{--r:-5deg;--y:0px;left:50%;top:54px;margin-left:-112px;animation:none}
 .si-bot{position:absolute;left:50%;bottom:36px;transform:translateX(-50%)}
 @media (max-width:900px){.si{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:28px}.si-art{display:none}.si-ways,.si-fine,.si-legal{max-width:none}}
@@ -802,7 +802,7 @@ h1 span,h2 span{display:block}h1 em{font-style:normal;color:var(--green);backgro
 /** Design I: a green frame with the printer, paper everywhere else. Loaded last. */
 const BRAND = `
 ${BOT_CSS}
-:root{--bg:#F3EFE6;--ink:#101828;--ink2:#4A5263;--mute:#8C909B;--green:#1B2F55;--green2:#13223F;--btn:#101828;--ok:#14704F}
+:root{--bg:#F3EFE6;--ink:#101828;--ink2:#4A5263;--mute:#8C909B;--green:#1D5BEA;--green2:#1450E6;--btn:#101828;--ok:#14704F}
 body{background:var(--bg);color:var(--ink)}
 h1,h2,h3{color:inherit}
 /* nav */
@@ -864,7 +864,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 
 /* premium hero pass */
 @property --y{syntax:'<length>';inherits:false;initial-value:0px}
-.frame{background:radial-gradient(70% 55% at 50% 0%,rgba(255,255,255,.10),transparent 70%),linear-gradient(180deg,#26447A,#14284A)}
+.frame{background:radial-gradient(70% 55% at 50% 0%,rgba(255,255,255,.10),transparent 70%),linear-gradient(180deg,#2F7BFF,#1450E6)}
 .frame:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .hbot{bottom:52px}.floor{position:absolute;left:8%;right:8%;bottom:-22px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.38),transparent);z-index:-1}
 .fslip{position:absolute;width:224px;padding:0;background:none;-webkit-mask:none;mask:none;z-index:2;transform:rotate(var(--r)) translateY(var(--y)) scale(var(--k,1));animation:bob 7s ease-in-out infinite;transition:--k .6s cubic-bezier(.3,.6,.1,1),filter .6s;filter:drop-shadow(0 26px 22px rgba(0,0,0,.32))}
@@ -913,7 +913,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .tpl li{display:grid;grid-template-columns:92px 1fr;gap:18px;padding:16px 0;border-bottom:1px dashed #E6E1D7}
 .tpl time{font-size:13px;color:#8A887F;padding-top:2px}.tpl b{display:block;font-family:Inter,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.02em;color:#111}.tpl span{display:block;margin-top:4px;font-size:13px;line-height:1.5}
 .tpf{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:24px;font-size:12px;color:#A09E96}.tpf .stp{margin:0;font-size:22px;padding:5px 16px;border-width:3px}
-.endframe .ef{background:radial-gradient(70% 70% at 20% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#26447A,#14284A)}
+.endframe .ef{background:radial-gradient(70% 70% at 20% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#2F7BFF,#1450E6)}
 .efbot{display:flex;justify-content:center}
 .foot-in{align-items:center}
 /* phone: premium, not squeezed */
@@ -953,7 +953,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .pframe{height:auto;min-height:0;text-align:left;padding:clamp(44px,6vw,72px) clamp(28px,5vw,72px)}
 .pf-in{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:40px;align-items:center}
 .pframe h1{padding:0;font-size:clamp(40px,4.6vw,64px);text-align:left}.pframe .fsub{margin:18px 0 0;padding:0;max-width:520px}
-.pk{font-size:14px;font-weight:600;color:#A9BEE3;margin:0 0 16px}
+.pk{font-size:14px;font-weight:600;color:#D6E4FF;margin:0 0 16px}
 .pf-bot{justify-self:center}
 .find{display:flex;gap:6px;padding:6px;background:#F3EFE6;border-radius:16px;width:100%;max-width:420px;justify-self:end}.find input{flex:1;min-width:0;height:50px;border:0;background:transparent;padding:0 14px;font:inherit;font-size:16px;color:var(--ink);outline:0}.find button{height:50px;padding:0 20px;border:0;border-radius:11px;background:var(--btn);color:#F3EFE6;font:inherit;font-weight:600;cursor:pointer}
 .steps2{display:grid;gap:clamp(56px,7vw,96px)}
@@ -1019,7 +1019,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .hw-steps li.on>i{opacity:1}.hw-steps li.on>i:after{content:'';display:block;height:100%;width:0;background:var(--green);animation:hwfill var(--hwt,5s) linear forwards}
 .hwx.paused .hw-steps li.on>i:after{animation:none;width:100%}
 @keyframes hwfill{to{width:100%}}
-.hw-stage{position:relative;height:500px;border-radius:32px;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#26447A,#14284A)}
+.hw-stage{position:relative;height:500px;border-radius:32px;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#2F7BFF,#1450E6)}
 .hw-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .6s cubic-bezier(.3,.6,.1,1);pointer-events:none}
 .hw-scene.on{opacity:1;transform:none}
 .hw-post{width:min(420px,100%);background:#fff;border-radius:20px;padding:18px 20px;color:#0F1419;box-shadow:0 30px 50px -30px rgba(0,0,0,.5)}.hw-post p{font-size:16px;line-height:1.4;margin:10px 0 8px}.hw-post>small{font-size:13px;color:#536471}
@@ -1064,7 +1064,7 @@ b.bad{color:#C2412D!important}b.good{color:#0E7C66!important}
 .rcd-f{display:flex;align-items:center;gap:10px;margin-top:auto}.rcd-f .cav{width:32px;height:32px;font-size:13px}.rcd-f b{display:block;font-size:14px}.rcd-f small{font-size:13px;color:var(--ink2)}
 /* receipt page */
 .rcp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start;padding-top:12px}
-.rc-stage{position:sticky;top:96px;border-radius:32px;padding:clamp(36px,5vw,64px) 24px;display:flex;justify-content:center;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#26447A,#14284A)}
+.rc-stage{position:sticky;top:96px;border-radius:32px;padding:clamp(36px,5vw,64px) 24px;display:flex;justify-content:center;background:radial-gradient(70% 60% at 50% 0%,rgba(255,255,255,.1),transparent 70%),linear-gradient(180deg,#2F7BFF,#1450E6)}
 .rc-sl{width:min(400px,100%);filter:drop-shadow(0 30px 30px rgba(0,0,0,.35))}.rc-sl .slip{margin:0;box-shadow:none}
 .rc-body{padding-top:clamp(8px,2vw,24px)}
 .rc-k{font-size:14px;font-weight:600;margin:0 0 10px;color:var(--ink2)}.rc-k.held{color:var(--ok)}.rc-k.broke{color:#C2412D}
@@ -1263,8 +1263,8 @@ const coin = (cls) => `<svg class="coin ${cls}" viewBox="0 0 100 100" aria-hidde
 <g transform="translate(27 33)"><rect x="0" y="0" width="46" height="34" rx="13" fill="#B07A22" stroke="#FFE9B0" stroke-opacity=".8" stroke-width="1.4"/><rect x="8" y="6" width="30" height="14" rx="7" fill="#8A5C14"/><rect x="13" y="11.5" width="7" height="3.6" rx="1.8" fill="#FFE29A"/><rect x="26" y="11.5" width="7" height="3.6" rx="1.8" fill="#FFE29A"/><rect x="9" y="25" width="28" height="2.6" rx="1.3" fill="#8A5C14"/></g>
 <ellipse cx="36" cy="24" rx="16" ry="7" fill="#fff" opacity=".28" transform="rotate(-25 36 24)"/></svg>`
 
-export const home = (env) => shell(env, 'Qalibre: every call gets a receipt', `<section class="frame-wrap"><div class="frame">
-  <h1>Every call gets a receipt.</h1>
+export const home = (env) => shell(env, 'Qalibre: the track record for crypto calls', `<section class="frame-wrap"><div class="frame">
+  <h1>The track record for crypto calls.</h1>
   <p class="fsub">Paste a call from X and see how it really ended, straight from the chain.</p>
   ${pasteForm()}
   <div class="fslip fs1"><div class="fin"><div class="c">@moonboi_rh<b>$MOONCAT</b></div><div class="cl">“Dev will never sell.”</div><div class="kv"><span>dev wallet</span><b class="bad">sold 6.2%</b></div><div class="kv"><span>price</span><b class="bad">−41%</b></div><div class="stp broke">DIDN’T HOLD</div></div></div>

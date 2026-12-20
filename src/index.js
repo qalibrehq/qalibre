@@ -61,7 +61,7 @@ self.addEventListener('notificationclick', (e) => {
 })
 `
 const MANIFEST = JSON.stringify({
-  name: 'Qalibre', short_name: 'Qalibre', description: 'Every call gets a receipt.', start_url: '/', display: 'standalone',
+  name: 'Qalibre', short_name: 'Qalibre', description: 'The track record for crypto calls.', start_url: '/', display: 'standalone',
   background_color: '#EDE6D9', theme_color: '#EDE6D9',
   icons: [{ src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
 })
@@ -308,7 +308,7 @@ export async function onUpdate(u) {
 if (process.env.TELEGRAM_BOT_TOKEN) {
   const me = await tg('getMe', {})
   if (me.ok) cfg.BOT_USERNAME = me.result.username
-  await tg('setMyShortDescription', { short_description: 'Every call gets a receipt. Remembers calls on Robinhood Chain and comes back with what the chain recorded.' })
+  await tg('setMyShortDescription', { short_description: 'The track record for crypto calls. Remembers calls on Robinhood Chain and comes back with what the chain recorded.' })
   await tg('setMyDescription', { description: 'Qalibre remembers calls on Robinhood Chain and comes back with the receipt.\n\nReply /remember under any call about a token. Qalibre notes the block, watches the chain live, and comes back to that message with what actually happened, block numbers included.\n\nIn groups it only sees messages meant for it.' })
   await tg('setMyCommands', { commands: [{ command: 'remember', description: 'Reply to a call: Qalibre watches it and comes back with the receipt' }, { command: 'help', description: 'How Qalibre works' }] })
   poll(onUpdate)
