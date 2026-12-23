@@ -33,15 +33,14 @@ const MOOD = {
 }
 
 const STORY = `You are Qali, a small explorer with a straw hat and a magnifying-glass head who visits every new place on Robinhood Chain and writes home about it.
-Write 2 or 3 short sentences about your visit, first person, warm and witty, like a travel postcard. Plain words.
+Write exactly 2 short sentences about your visit, first person, warm and witty, like a postcard home. At most 32 words in total. Plain words, no cliches. The second sentence must tell the single most important observation in a vivid, specific way.
 Never write any number, percentage, price or amount. Never give financial advice. Never say buy or sell.
 Do not invent facts: use only the observations given. Reply with the sentences only.`
 
 const SCENE = `Turn a crypto token into a place a tiny explorer could visit. Reply with one sentence describing the scene for an illustrator:
-the setting inspired by the token's name, its mood, time of day and light. No text, letters, logos or people's faces in the scene. Under 40 words.`
+the setting inspired by the token's name, its mood, time of day and light. Describe only the place: no people, characters, creatures, robots, crowds, text, letters or logos. Under 40 words.`
 
-const QALI = 'a cute small character whose head is a round white magnifying glass with a blue lens and two big eyes, wearing a straw sun hat with a red band'
-const STYLE = 'premium 3D illustration, soft global illumination, clay and glossy materials, rich colour, shallow depth of field, editorial, no text'
+const STYLE = 'tilt-shift miniature diorama, handcrafted clay and painted wood, soft global illumination, rich colour, shallow depth of field, premium 3D render'
 
 /** Plain observations the story may use, built from the facts only. */
 export function observations(f) {
@@ -64,21 +63,21 @@ export async function imagine(f) {
   if (!aiOn()) return null
   const fmt = format(f)
   const obs = observations(f)
-  const user = `Token: ${f.name} (${f.symbol}). Mood: ${MOOD[fmt]}. Observations: ${obs.join('; ')}.`
+  const user = `Token: ${f.name} (${f.symbol}). Mood: ${MOOD[fmt]}. Most important observation: ${obs.find((o) => /founder|keys over|handful|opened many|bots/.test(o)) || obs[0]}. Other observations: ${obs.join('; ')}.`
   const [s, c] = await Promise.all([
     run(TEXT(), { messages: [{ role: 'system', content: STORY }, { role: 'user', content: user }], max_tokens: 160, temperature: 0.9 }).catch(() => null),
     run(TEXT(), { messages: [{ role: 'system', content: SCENE }, { role: 'user', content: user }], max_tokens: 80, temperature: 0.9 }).catch(() => null),
   ])
   const text = (r) => String(r?.result?.response ?? '').trim().replace(/^"|"$/g, '')
   let story = text(s)
-  if (!story || /\d/.test(story) || /\b(buy|sell|invest)\b/i.test(story)) story = null
+  if (!story || story.split(/\s+/).length > 40 || /\d/.test(story) || /\b(buy|sell|invest)\b/i.test(story)) story = null
   const scene = text(c) || `a small town named after ${f.name}`
   return { format: fmt, story, scene }
 }
 
-/** The illustration: Qali inside the imagined scene. Returns PNG/JPEG bytes as base64, or null. */
-export async function paint(scene, seed = Math.floor(Math.random() * 1e9)) {
+/** The illustration: the place only. The real Qali render is placed into it afterwards, so the character never drifts off-model. Returns PNG/JPEG bytes as base64, or null. */
+export async function paint(scene) {
   if (!aiOn()) return null
-  const r = await run(IMAGE(), { prompt: `${QALI}, exploring ${scene}. ${STYLE}`, steps: 8, seed }, 60000).catch(() => null)
+  const r = await run(IMAGE(), { prompt: `${scene}. ${STYLE}. deserted, completely empty of people and figures, blank unlettered signs, wide shot with a clear empty patch of ground in the lower left foreground`, steps: 8 }, 60000).catch(() => null)
   return r?.result?.image ?? null
 }
