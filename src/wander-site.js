@@ -30,8 +30,11 @@ nav .in{display:flex;justify-content:space-between;align-items:center;gap:20px;p
 .links .cta:hover{background:var(--ink)}
 .cta.light{background:#FBF8F1;color:var(--ink)}
 .cta.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(11,27,63,.2)}
-body.inside .brand,body.inside .links a:not(.cta){color:#FBF8F1}
-body.inside .links .cta{background:#FBF8F1;color:var(--ink)}
+body.inside nav .brand,body.inside nav .links a:not(.cta){color:#FBF8F1}
+body.inside nav .links a:not(.cta):hover{background:rgba(255,255,255,.12)}
+body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
+body.frost nav{background:rgba(251,248,241,.84);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 1px 0 var(--line)}
+body.frost.inside nav{background:rgba(38,100,238,.74);box-shadow:0 1px 0 rgba(255,255,255,.14)}
 body.past nav,body.solid nav{background:rgba(251,248,241,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
 .k{font-family:M;font-size:13px;letter-spacing:.2em;color:var(--blue);margin-bottom:18px;text-transform:uppercase}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)}
@@ -51,6 +54,9 @@ footer ul{list-style:none;padding:0;display:grid;gap:10px}
 footer li a,footer li span{font-weight:500;font-size:15px;text-decoration:none}
 footer li span{color:var(--blue)}
 footer li a:hover{color:var(--blue)}
+.social{display:flex;gap:10px}
+.social a{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,color .2s}
+.social a:hover{background:var(--ink);color:#FBF8F1}
 footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;font-family:M;font-size:12px;letter-spacing:.06em;color:var(--mute)}
 @media (max-width:860px){
  .links a:not(.cta),.links span{display:none}
@@ -59,7 +65,7 @@ footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 }`
 
 const NAV = [['/builders', 'Builders'], ['/faq', 'FAQ']]
-const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(mark(64).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}">
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <style>${fontCss()}${CSS}${extra}</style></head>`
 const nav = (here) => `<nav><div class="in">${here === '/' ? `<div class="brand">${mark()}Qalibre</div>` : `<a class="brand" href="/">${mark()}Qalibre</a>`}
@@ -69,7 +75,7 @@ const footer = (here) => {
   return `<footer><div class="wrap"><div class="cols">
 <div>${here === '/' ? `<div class="brand">${mark(28)}Qalibre</div>` : `<a class="brand" href="/">${mark(28)}Qalibre</a>`}<p class="about">Your own explorer on Robinhood Chain. Qali visits new apps for you and brings home postcards, souvenirs and a Passport.</p></div>
 <div><h4>QALIBRE</h4><ul>${li('/wanderer', 'Create my Qali')}${li('/builders', 'For builders')}${li('/faq', 'FAQ')}</ul></div>
-<div><h4>FOLLOW</h4><ul><li><a href="https://x.com/qalibrehq" rel="noopener">X</a></li><li><a href="https://github.com/qalibrehq/qalibre" rel="noopener">GitHub</a></li></ul></div>
+<div><h4>FOLLOW</h4><div class="social"><a href="https://x.com/qalibrehq" rel="noopener" aria-label="Qalibre on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/qalibrehq/qalibre" rel="noopener" aria-label="Qalibre on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div></div>
 </div><div class="base"><span>© 2026 Qalibre</span><span>Built on Robinhood Chain</span></div></div></footer>`
 }
 
@@ -98,7 +104,10 @@ h1 em{font-style:normal;color:var(--blue)}
 canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .hint{position:absolute;z-index:2;bottom:26px;left:50%;transform:translateX(-50%);font-family:M;font-size:12px;letter-spacing:.24em;color:var(--mute)}
 /* product */
-.prod{position:relative;z-index:5;margin-top:-55vh;padding:calc(22vh + 40px) 0 clamp(72px,8vw,104px);background:linear-gradient(rgba(43,110,242,0) 0,#2B6EF2 22vh,#1D5BEA 100%);color:#FBF8F1}
+.prod{position:relative;z-index:4;margin-top:-20vh;padding:calc(10vh + 16px) 0 clamp(72px,8vw,104px);background:linear-gradient(rgba(46,108,242,0) 0,#2E6CF2 10vh,#2463EE 50%,#1D5BEA 100%);color:#FBF8F1;overflow:hidden}
+.prod:before{content:"";position:absolute;inset:0 0 auto;height:520px;pointer-events:none;opacity:.7;background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 27% 62%,#fff 50%,transparent 51%),radial-gradient(1.8px 1.8px at 81% 24%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 68% 8%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 91% 58%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 6% 74%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 12%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 58% 44%,#fff 50%,transparent 51%);-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+.prod .wrap{position:relative}
+.fade{position:absolute;z-index:2;left:0;right:0;bottom:0;height:45vh;background:linear-gradient(rgba(46,108,242,0),#2E6CF2);opacity:0;pointer-events:none}
 .prod h2 em{color:#FFE3A8}
 .prod .tile p{color:rgba(251,248,241,.78)}
 .welcome{text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -168,6 +177,7 @@ export function homePage() {
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
+ <div class="fade" id="fade"></div>
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
@@ -187,7 +197,7 @@ export function homePage() {
 ${footer('/')}
 <script>
 (()=>{
- const N=${N},USE=62,hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
+ const N=${N},USE=67,fade=document.getElementById('fade'),hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const frames=[],src=(i)=>'/wander/film/f_'+String(i).padStart(3,'0')+'.webp'
  let want=0,S=1008,W=0,H=0
@@ -201,10 +211,10 @@ ${footer('/')}
   const s0=mobile?Math.min(W*1.2,H*.56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?H*.05:(H-s0)/2+H*.01
   const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((t-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
-  want=Math.round(cl(t/.92)*(USE-1));draw()
+  want=Math.round(cl(t/.96)*(USE-1));draw();fade.style.opacity=cl((t-.82)/.18)
   copy.style.opacity=1-cl(t*3.4);copy.style.pointerEvents=t>.2?'none':'auto';hint.style.opacity=1-cl(t*8)
-  const hb=hero.getBoundingClientRect().bottom,inProd=hb<=90&&prod.getBoundingClientRect().bottom>90
-  document.body.classList.toggle('inside',t>.8&&!(hb<=90&&!inProd));document.body.classList.toggle('past',hb<=90&&!inProd)
+  const hb=hero.getBoundingClientRect().bottom,inProd=hb<=70&&prod.getBoundingClientRect().bottom>70
+  document.body.classList.toggle('inside',(t>.84&&hb>70)||inProd);document.body.classList.toggle('frost',scrollY>8)
  }
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})},{passive:true})
  addEventListener('resize',size);size()
