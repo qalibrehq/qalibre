@@ -17,6 +17,7 @@ import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { wanderPage } from './wander-page.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -214,6 +215,14 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
     if (WANDER && p === '/wanderer') return html(wanderPage(cfg))
+    if (WANDER && p === '/') return html(wanderHome())
+    if (WANDER && p === '/builders') return html(buildersPage())
+    if (WANDER && p === '/faq') return html(wanderFaq())
+    const wimg = WANDER && p.match(/^\/wander\/((?:film\/)?[a-z0-9_]+\.webp)$/)
+    if (wimg) {
+      const f = new URL(`../assets/wander/${wimg[1]}`, import.meta.url)
+      try { const b = readFileSync(f); res.writeHead(200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800' }); return res.end(b) } catch { res.writeHead(404); return res.end() }
+    }
     if (p.startsWith('/api/me/') && req.method === 'POST') {
       if (!user) return out(401, { ok: false, error: 'Sign in first.' })
       if (!String(req.headers['content-type'] || '').startsWith('application/json')) return out(415, { ok: false })

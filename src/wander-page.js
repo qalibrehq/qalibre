@@ -18,7 +18,7 @@ export function wanderPage(cfg) {
 :root{--ink:#0B1B3F;--blue:#1D5BEA;--paper:#FBF8F1;--mute:#5B6478;--cream:#FFE3A8}
 body{min-height:100vh;background:var(--paper);color:var(--ink);font-family:B,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
 header{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(20px,5vw,56px)}
-.logo{font-weight:800;font-size:22px;letter-spacing:-.03em}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
 .net{font-family:M;font-size:12px;letter-spacing:.16em;color:var(--mute);border:1px solid rgba(11,27,63,.14);border-radius:99px;padding:7px 12px}
 main{flex:1;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:40px;padding:0 clamp(20px,5vw,56px) 56px;max-width:1240px;margin:0 auto;width:100%}
 @media (max-width:860px){main{grid-template-columns:1fr;text-align:center;gap:8px}.stage{order:-1}.stage svg{width:min(190px,50vw)!important}header{padding:18px 20px}.net{font-size:10px;padding:6px 10px}h1{font-size:clamp(38px,10.5vw,56px)}p.lead{font-size:16px;margin:12px auto 18px}input,button{padding:16px 18px}form{flex-direction:column;align-items:stretch}}
@@ -47,7 +47,7 @@ button:disabled{opacity:.55;cursor:wait}
 .card .row{display:flex;gap:10px;margin-top:20px;font-weight:500;color:var(--mute);font-size:15px;line-height:1.5}
 .fine{font-family:M;font-size:12px;letter-spacing:.08em;color:var(--mute);margin-top:26px;opacity:.8}
 </style></head><body>
-<header><div class="logo">Qalibre</div><div class="net">${testnet ? 'ROBINHOOD CHAIN · TESTNET' : 'ROBINHOOD CHAIN'}</div></header>
+<header><a class="logo" href="/">Qalibre</a><div class="net">${testnet ? 'ROBINHOOD CHAIN · TESTNET' : 'ROBINHOOD CHAIN'}</div></header>
 <main>
 <section>
   <div id="start">
