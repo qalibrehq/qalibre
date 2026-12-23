@@ -15,6 +15,8 @@ import { accounts } from './accounts.js'
 import { receiptCard } from './card.js'
 import { api } from './api.js'
 import { xbot } from './xbot.js'
+import { passkeys } from './passkeys.js'
+import { wanderPage } from './wander-page.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -28,6 +30,13 @@ const pub = api(db, cfg.BASE_URL)
 const bot = xbot(db, eng, cfg)
 cfg.XBOT_ON = bot.on
 const acct = accounts(db, push, cfg)
+// Qalibre Wanderer (passkey sign-in and your own Qali). Off unless WANDERER_ON=1, so the live site is
+// unchanged until launch.
+const WANDER = process.env.WANDERER_ON === '1'
+const pk = passkeys(db, cfg)
+db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL UNIQUE, validator TEXT NOT NULL, created INTEGER NOT NULL)')
+let wanderJs = null
+const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
 const safeNext = (n) => (/^\/(?!\/)[\w\-/@.?=&%]*$/.test(n || '') ? n : '/home')
 
@@ -174,6 +183,37 @@ const server = createServer(async (req, res) => {
         return go(`/settings?claimed=${encodeURIComponent(await acct.claim(user, link))}`)
       } catch (e) { return html(settingsPage(env, { code: acct.claimCode(user), pushOn: acct.pushOn(user), xOn: acct.xOn(), error: e.message }), 400) }
     }
+    if (WANDER && p.startsWith('/api/passkey/') && req.method === 'POST') {
+      if (!allowed('pk:' + ip, 60)) return out(429, { error: 'Too many tries. Wait a minute.' })
+      const b = (await json(req)) || {}
+      try {
+        if (p === '/api/passkey/register/options') return out(200, await pk.registerOptions(b))
+        if (p === '/api/passkey/login/options') return out(200, await pk.loginOptions())
+        const r = p === '/api/passkey/register/verify' ? await pk.registerVerify(b, acct.newUser)
+          : p === '/api/passkey/login/verify' ? await pk.loginVerify(b) : null
+        if (!r) return out(404, { error: 'unknown' })
+        const ok = r.verified || r.verification?.verified
+        const { userId, ...body } = r
+        res.writeHead(200, { 'content-type': 'application/json', ...(ok ? { 'set-cookie': acct.cookie(acct.startSession(userId)) } : {}) })
+        return res.end(JSON.stringify(body))
+      } catch (e) { return out(400, { verified: false, verification: { verified: false }, error: String(e.message).slice(0, 200) }) }
+    }
+    if (WANDER && p === '/api/wanderer/me') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      if (req.method === 'POST') {
+        const b = (await json(req)) || {}
+        const name = String(b.name || '').trim().slice(0, 24) || 'Qali'
+        if (!/^0x[0-9a-fA-F]{40}$/.test(b.address || '') || typeof b.validator !== 'string' || b.validator.length > 4000) return out(400, { error: 'Bad request.' })
+        const had = db.get('SELECT * FROM wanderers WHERE user_id = ?', user.id)
+        if (had && had.address.toLowerCase() !== b.address.toLowerCase()) return out(409, { error: 'You already have a Qali.' })
+        if (!had) db.run('INSERT INTO wanderers (user_id, name, address, validator, created) VALUES (?,?,?,?,?)', user.id, name, b.address, b.validator, Math.floor(Date.now() / 1000))
+        else db.run('UPDATE wanderers SET name = ? WHERE user_id = ?', name, user.id)
+      }
+      const w = db.get('SELECT name, address, created FROM wanderers WHERE user_id = ?', user.id)
+      return out(200, { wanderer: w || null })
+    }
+    if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
+    if (WANDER && p === '/wanderer') return html(wanderPage(cfg))
     if (p.startsWith('/api/me/') && req.method === 'POST') {
       if (!user) return out(401, { ok: false, error: 'Sign in first.' })
       if (!String(req.headers['content-type'] || '').startsWith('application/json')) return out(415, { ok: false })

@@ -183,5 +183,10 @@ export function accounts(db, push, cfg) {
   const onboarded = (u) => db.run('UPDATE users SET onboarded = 1 WHERE id = ?', u.id)
   const claimedBy = (handle) => db.get('SELECT id FROM users WHERE x_handle = ? COLLATE NOCASE', handle)
 
-  return { session, cookie, signOut, walletMessage, signInWallet, xOn, xStart, xFinish, claimCode, claim, follow, save, linkPush, pushOn, follows, saved, feed, suggestions, onboarded, claimedBy }
+  // ---- passkey ----
+  // A passkey person starts with no wallet or X link; their Qali's account is recorded in the wanderers table.
+  const newUser = () => { db.run('INSERT INTO users (created) VALUES (?)', now()); return db.get('SELECT last_insert_rowid() AS id').id }
+  const startSession = (userId) => newSession(userId)
+
+  return { newUser, startSession, session, cookie, signOut, walletMessage, signInWallet, xOn, xStart, xFinish, claimCode, claim, follow, save, linkPush, pushOn, follows, saved, feed, suggestions, onboarded, claimedBy }
 }
