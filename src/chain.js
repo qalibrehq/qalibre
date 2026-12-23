@@ -60,7 +60,7 @@ export async function balanceOf(token, holder) {
 export const head = async () => Number(BigInt(await rpc(['eth_blockNumber', []])))
 
 /** Logs in a range, halving the range whenever the RPC says it holds too many. */
-async function logs(filter, from, to) {
+export async function logs(filter, from, to) {
   try {
     return await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
   } catch (e) {
