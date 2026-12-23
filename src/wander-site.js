@@ -103,50 +103,41 @@ h1 em{font-style:normal;color:var(--blue)}
 .copy .lede{margin:26px 0 34px;max-width:470px}
 canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .hint{position:absolute;z-index:2;bottom:26px;left:50%;transform:translateX(-50%);font-family:M;font-size:12px;letter-spacing:.24em;color:var(--mute)}
-/* product */
-.prod{position:relative;z-index:4;margin-top:-20vh;padding:calc(10vh + 16px) 0 clamp(72px,8vw,104px);background:linear-gradient(rgba(46,108,242,0) 0,#2E6CF2 10vh,#2463EE 50%,#1D5BEA 100%);color:#FBF8F1;overflow:hidden}
-.prod:before{content:"";position:absolute;inset:0 0 auto;height:520px;pointer-events:none;opacity:.7;background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 27% 62%,#fff 50%,transparent 51%),radial-gradient(1.8px 1.8px at 81% 24%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 68% 8%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 91% 58%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 6% 74%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 12%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 58% 44%,#fff 50%,transparent 51%);-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
-.prod .wrap{position:relative}
-.fade{position:absolute;z-index:2;left:0;right:0;bottom:0;height:45vh;background:linear-gradient(rgba(46,108,242,0),#2E6CF2);opacity:0;pointer-events:none}
-.prod h2 em{color:#FFE3A8}
-.prod .tile p{color:rgba(251,248,241,.78)}
-.welcome{text-align:center;display:flex;flex-direction:column;align-items:center}
-.welcome img{width:min(220px,46vw);height:auto;filter:drop-shadow(0 0 60px rgba(255,246,221,.45))}
-.welcome h2{font-size:clamp(46px,5.6vw,80px);margin-top:2px}
-.welcome p{font-weight:500;font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:rgba(251,248,241,.82);margin-top:12px;max-width:460px}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:clamp(36px,4vw,52px)}
-.tile .viz{height:300px;border-radius:22px;overflow:hidden;position:relative;display:grid;place-items:center}
-.tile b{display:block;font-weight:800;font-size:20px;letter-spacing:-.025em;margin:20px 0 6px}
-.tile p{font-weight:500;font-size:16px;line-height:1.5;color:var(--mute);max-width:340px}
-.v1{background:var(--ink)}
-.v1 .pc{width:76%;background:#FFFDF8;border-radius:8px;padding:9px 9px 12px;transform:rotate(-3deg);box-shadow:0 30px 50px -24px rgba(0,0,0,.7)}
-.v1 .pc img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:3px}
-.v1 .pc p{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:13px;line-height:1.45;color:#2B3550;padding:10px 4px 0}
-.v2{background:#FBF8F1}
-.v2 .check{color:var(--ink);width:82%;background:#fff;border-radius:16px;box-shadow:0 24px 50px -30px rgba(11,27,63,.4),0 0 0 1px var(--line);padding:18px}
-.check .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.check .hd b{font-weight:800;font-size:16px;letter-spacing:-.02em;margin:0}
-.check .ok{white-space:nowrap;font-family:M;font-size:10px;letter-spacing:.14em;color:var(--green);background:rgba(18,128,92,.1);padding:6px 9px;border-radius:999px}
-.check ul{list-style:none;padding:6px 0 0}
-.check li{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:500;font-size:14px}
-.check li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--green);display:grid;place-items:center}
-.v3{background:radial-gradient(90% 120% at 50% 0%,#17327A 0%,#0B1B3F 100%)}
-.v3 .stamps{display:grid;grid-template-columns:repeat(3,72px);gap:16px 22px}
-.v3 .st svg{width:72px;filter:drop-shadow(0 10px 14px rgba(0,10,60,.3))}
-.v3 .st.lock svg{filter:none}
-.v3 figcaption{display:none}
-.strip{background:var(--ink);color:#FBF8F1}
-.strip .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-top:44px;padding-bottom:44px;flex-wrap:wrap}
-.strip p{font-weight:800;font-size:clamp(22px,2.2vw,30px);letter-spacing:-.03em;line-height:1.15}
-.strip p span{color:#8FB4FF}
+/* Qali's world: the Lantern Market, then what it brings home */
+.fade{display:none}
+.world{position:relative;z-index:4;margin-top:-22vh;color:#FBF8F1}
+.scene{position:relative;height:calc(22vh + max(600px,min(100vh,56.25vw)));overflow:hidden;background:linear-gradient(rgba(41,48,123,0) 0,#29307B 22vh)}
+.scene img{position:absolute;left:0;right:0;bottom:0;top:22vh;width:100%;height:calc(100% - 22vh);object-fit:cover;object-position:50% 100%}
+.scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(rgba(22,23,60,0),#16173C 92%)}
+.scene .say{position:absolute;z-index:1;left:0;right:0;top:calc(22vh + 5vw);text-align:center;padding:0 22px}
+.say h2{font-size:clamp(48px,6.4vw,96px);text-shadow:0 10px 40px rgba(10,10,40,.35)}
+.say p{font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.5;color:rgba(251,248,241,.86);margin:14px auto 0;max-width:500px}
+.things{position:relative;padding:0 0 clamp(80px,9vw,120px);margin-top:-1px;background:#16173C}
+.things .wrap{max-width:1400px;position:relative;top:-7vw;margin-bottom:-7vw}
+.things:before{content:"";position:absolute;left:50%;top:-10%;width:90%;height:70%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,160,80,.13),transparent);pointer-events:none}
+.row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px);align-items:end}
+.row figure{text-align:center}
+.row img{display:block;width:112%;margin:0 -6%;height:auto;filter:drop-shadow(0 30px 40px rgba(0,0,20,.45))}
+.row b{display:block;font-weight:800;font-size:22px;letter-spacing:-.025em;margin-top:10px}
+.row p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.7);margin:8px auto 0;max-width:320px}
+body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
+body.frost.inside nav{background:rgba(26,28,74,.72)}
+.build{padding:clamp(48px,6vw,72px) 0}
+.build .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.build p{font-weight:800;font-size:clamp(22px,2.2vw,30px);letter-spacing:-.03em;line-height:1.2}
+.build p span{color:var(--mute);font-weight:500}
 @media (max-width:860px){
  .copy{left:22px;right:22px;width:auto;top:auto;bottom:max(34px,4vh);transform:none;text-align:center}
  h1{font-size:clamp(36px,10.4vw,54px)}
  .copy .lede{font-size:16px;margin:12px auto 20px;max-width:360px}
  .copy .cta{display:block}
  .hint{display:none}
- .tiles{grid-template-columns:1fr}
- .tile .viz{height:260px}
+ .row{grid-template-columns:1fr;gap:44px}
+ .row img{max-width:420px;margin:0 auto}
+ .scene{height:calc(22vh + 74vh)}
+ .things .wrap{top:-4vh;margin-bottom:-4vh}
+ .row img{width:100%;margin:0 auto}
+ .scene img{object-position:50% 100%}
 }
 @media (prefers-reduced-motion:reduce){#hero{height:100vh}}`
 
@@ -181,19 +172,15 @@ export function homePage() {
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
-<section class="prod" id="prod"><div class="wrap">
- <div class="welcome"><img src="/wander/film/wave.webp" alt="Qali waving"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div>
- <div class="tiles">
-  <div class="tile"><div class="viz v1"><div class="pc"><img src="/wander/market.webp" alt="A lantern-lit market on the water at dusk" loading="lazy"><p>The lanterns came on one by one as I reached the market. I saved you the smallest one.</p></div></div>
-   <b>Postcards</b><p>A painted story of every trip, with the facts underneath read straight from Robinhood Chain.</p></div>
-  <div class="tile"><div class="viz v2"><div class="check"><div class="hd"><b>Lantern Market</b><span class="ok">SAFE TO VISIT</span></div><ul>
-   <li>${tick}Nobody can print more of its token</li><li>${tick}Nobody can freeze what you hold</li><li>${tick}The rules can't change later</li><li>${tick}The builder has a clean record</li></ul></div></div>
-   <b>Checked first</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p></div>
-  <div class="tile"><div class="viz v3"><div class="stamps">${stamp('', '#1D5BEA', 'lantern')}${stamp('', '#E2573A', 'boat')}${stamp('', '#12805C', 'dome')}${stamp('', '#6A4BD8', 'peak')}${stamp('', '#0E7FA8', 'wave')}${stamp('', '', '', true)}</div></div>
-   <b>Passport</b><p>Every stamp is kept on Robinhood Chain, so your Passport shows where you got to first.</p></div>
- </div>
-</div></section>
-<section class="strip"><div class="wrap"><p>Building on Robinhood Chain?<br><span>Put your app on Qali's map.</span></p><a class="cta light" href="/builders">For builders</a></div></section>
+<section class="world" id="prod">
+ <div class="scene"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk" loading="lazy"><div class="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div></div>
+ <div class="things"><div class="wrap"><div class="row">
+  <figure><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"><b>A postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p></figure>
+  <figure><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"><b>A safety check</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p></figure>
+  <figure><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><b>A Passport stamp</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p></figure>
+ </div></div></div>
+</section>
+<section class="build"><div class="wrap"><p>Building on Robinhood Chain? <span>Put your app on Qali's map.</span></p><a class="cta" href="/builders">For builders</a></div></section>
 ${footer('/')}
 <script>
 (()=>{
@@ -211,7 +198,7 @@ ${footer('/')}
   const s0=mobile?Math.min(W*1.2,H*.56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?H*.05:(H-s0)/2+H*.01
   const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((t-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
-  want=Math.round(cl(t/.96)*(USE-1));draw();fade.style.opacity=cl((t-.82)/.18)
+  want=Math.round(cl(t/.96)*(USE-1));draw();fade.style.opacity=cl((t-.7)/.16)
   copy.style.opacity=1-cl(t*3.4);copy.style.pointerEvents=t>.2?'none':'auto';hint.style.opacity=1-cl(t*8)
   const hb=hero.getBoundingClientRect().bottom,inProd=hb<=70&&prod.getBoundingClientRect().bottom>70
   document.body.classList.toggle('inside',(t>.84&&hb>70)||inProd);document.body.classList.toggle('frost',scrollY>8)
