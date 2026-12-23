@@ -95,7 +95,7 @@ function stamp(name, color, icon, locked = false) {
 }
 
 const HOME_CSS = `
-#hero{height:190vh;position:relative}
+#hero{height:260vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(70% 80% at 68% 50%,#FFFFFF 0%,var(--paper) 60%,#F4EFE4 100%)}
 .copy{position:absolute;z-index:2;left:max(clamp(20px,6vw,120px),calc(50% - 600px));top:50%;transform:translateY(-50%);width:min(600px,44vw)}
 h1{font-weight:800;font-size:clamp(48px,5.9vw,86px);letter-spacing:-.055em;line-height:.92}
@@ -105,27 +105,29 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .hint{position:absolute;z-index:2;bottom:26px;left:50%;transform:translateX(-50%);font-family:M;font-size:12px;letter-spacing:.24em;color:var(--mute)}
 /* Qali's world: the Lantern Market, then what it brings home */
 .fade{display:none}
-.world{position:relative;z-index:4;margin-top:-22vh;color:#FBF8F1}
-.scene{position:relative;height:calc(22vh + max(600px,min(100vh,56.25vw)));overflow:hidden;background:linear-gradient(rgba(41,48,123,0) 0,#29307B 22vh)}
-.scene img{position:absolute;left:0;right:0;bottom:0;top:22vh;width:100%;height:calc(100% - 22vh);object-fit:cover;object-position:50% 100%}
-.scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(rgba(22,23,60,0),#16173C 92%)}
-.scene .say{position:absolute;z-index:1;left:0;right:0;top:calc(22vh + 5vw);text-align:center;padding:0 22px}
+.land{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;color:#FBF8F1;transform-origin:50% 60%;will-change:opacity,transform}
+.land img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.land:after{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(rgba(22,23,60,0),#16173C 95%)}
+.say{position:absolute;z-index:1;left:0;right:0;top:calc(12vh + 3vw);text-align:center;padding:0 22px;opacity:0}
 .say h2{font-size:clamp(48px,6.4vw,96px);text-shadow:0 10px 40px rgba(10,10,40,.35)}
-.say p{font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.5;color:rgba(251,248,241,.86);margin:14px auto 0;max-width:500px}
-.things{position:relative;padding:0 0 clamp(80px,9vw,120px);margin-top:-1px;background:#16173C}
-.things .wrap{max-width:1400px;position:relative;top:-7vw;margin-bottom:-7vw}
-.things:before{content:"";position:absolute;left:50%;top:-10%;width:90%;height:70%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,160,80,.13),transparent);pointer-events:none}
-.row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px);align-items:end}
+.say p{font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.5;color:rgba(251,248,241,.88);margin:14px auto 0;max-width:500px}
+.things{position:relative;padding:clamp(24px,3vw,40px) 0 clamp(80px,9vw,120px);margin-top:-1px;background:#16173C;color:#FBF8F1}
+.things .wrap{max-width:1400px;position:relative}
+.things:before{content:"";position:absolute;left:50%;top:0;width:90%;height:60%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,160,80,.10),transparent);pointer-events:none}
+.row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);align-items:start}
 .row figure{text-align:center}
-.row img{display:block;width:112%;margin:0 -6%;height:auto;filter:drop-shadow(0 30px 40px rgba(0,0,20,.45))}
-.row b{display:block;font-weight:800;font-size:22px;letter-spacing:-.025em;margin-top:10px}
-.row p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.7);margin:8px auto 0;max-width:320px}
+.row img{display:block;width:100%;height:auto}
+.row b{display:block;font-weight:800;font-size:22px;letter-spacing:-.025em;margin-top:4px}
+.row p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:320px}
+.close{text-align:center;margin-top:clamp(56px,7vw,96px)}
+.close h3{font-weight:800;font-size:clamp(32px,3.6vw,52px);letter-spacing:-.045em;line-height:1}
+.close .cta{margin-top:26px}
+.close .fine{color:rgba(251,248,241,.6)}
+.close .bld{margin-top:40px;font-weight:500;font-size:16px;color:rgba(251,248,241,.7)}
+.close .bld a{color:#FFE3A8;text-decoration:none;font-weight:800}
+.close .bld a:hover{text-decoration:underline}
 body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
 body.frost.inside nav{background:rgba(26,28,74,.72)}
-.build{padding:clamp(48px,6vw,72px) 0}
-.build .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
-.build p{font-weight:800;font-size:clamp(22px,2.2vw,30px);letter-spacing:-.03em;line-height:1.2}
-.build p span{color:var(--mute);font-weight:500}
 @media (max-width:860px){
  .copy{left:22px;right:22px;width:auto;top:auto;bottom:max(34px,4vh);transform:none;text-align:center}
  h1{font-size:clamp(36px,10.4vw,54px)}
@@ -134,10 +136,7 @@ body.frost.inside nav{background:rgba(26,28,74,.72)}
  .hint{display:none}
  .row{grid-template-columns:1fr;gap:44px}
  .row img{max-width:420px;margin:0 auto}
- .scene{height:calc(22vh + 74vh)}
- .things .wrap{top:-4vh;margin-bottom:-4vh}
  .row img{width:100%;margin:0 auto}
- .scene img{object-position:50% 100%}
 }
 @media (prefers-reduced-motion:reduce){#hero{height:100vh}}`
 
@@ -168,23 +167,22 @@ export function homePage() {
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
- <div class="fade" id="fade"></div>
+ <div class="land" id="land"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk"><div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div></div>
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
-<section class="world" id="prod">
- <div class="scene"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk" loading="lazy"><div class="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div></div>
- <div class="things"><div class="wrap"><div class="row">
+<section class="things" id="prod"><div class="wrap"><div class="row">
   <figure><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"><b>A postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p></figure>
   <figure><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"><b>A safety check</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p></figure>
   <figure><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><b>A Passport stamp</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p></figure>
- </div></div></div>
-</section>
-<section class="build"><div class="wrap"><p>Building on Robinhood Chain? <span>Put your app on Qali's map.</span></p><a class="cta" href="/builders">For builders</a></div></section>
+ </div>
+ <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
+ <p class="bld">Building on Robinhood Chain? <a href="/builders">Put your app on Qali's map</a></p></div>
+</div></section>
 ${footer('/')}
 <script>
 (()=>{
- const N=${N},USE=67,fade=document.getElementById('fade'),hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
+ const N=${N},USE=65,land=document.getElementById('land'),say=document.getElementById('say'),hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const frames=[],src=(i)=>'/wander/film/f_'+String(i).padStart(3,'0')+'.webp'
  let want=0,S=1008,W=0,H=0
@@ -194,14 +192,16 @@ ${footer('/')}
  function size(){W=innerWidth;H=innerHeight;cv.width=S;cv.height=S;cv.style.width=S+'px';cv.style.height=S+'px';frame()}
  function draw(){let i=want;while(i>0&&!(frames[i]&&frames[i].complete&&frames[i].naturalWidth))i--;const im=frames[i];if(im&&im.complete&&im.naturalWidth){cx.clearRect(0,0,S,S);cx.drawImage(im,0,0,S,S)}}
  function frame(){
-  const span=hero.offsetHeight-H,t=still?0:cl(-hero.getBoundingClientRect().top/span),mobile=W<860
+  const span=hero.offsetHeight-H,t=still?0:cl(-hero.getBoundingClientRect().top/span),tf=cl(t/.69),mobile=W<860
   const s0=mobile?Math.min(W*1.2,H*.56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?H*.05:(H-s0)/2+H*.01
-  const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((t-.3)/.4))
+  const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((tf-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
-  want=Math.round(cl(t/.96)*(USE-1));draw();fade.style.opacity=cl((t-.7)/.16)
-  copy.style.opacity=1-cl(t*3.4);copy.style.pointerEvents=t>.2?'none':'auto';hint.style.opacity=1-cl(t*8)
+  want=Math.round(tf*(USE-1));draw()
+  const lo=cl((tf-.86)/.14);land.style.opacity=lo;land.style.transform='scale('+(1+.35*(1-io(cl((t-.56)/.26))))+')';cv.style.visibility=lo>=1?'hidden':'visible'
+  const so=cl((t-.66)/.12);say.style.opacity=so;say.style.transform='translateY('+(24*(1-so))+'px)'
+  copy.style.opacity=1-cl(tf*3.4);copy.style.pointerEvents=tf>.2?'none':'auto';hint.style.opacity=1-cl(tf*8)
   const hb=hero.getBoundingClientRect().bottom,inProd=hb<=70&&prod.getBoundingClientRect().bottom>70
-  document.body.classList.toggle('inside',(t>.84&&hb>70)||inProd);document.body.classList.toggle('frost',scrollY>8)
+  document.body.classList.toggle('inside',(tf>.9&&hb>70)||inProd);document.body.classList.toggle('frost',scrollY>8)
  }
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})},{passive:true})
  addEventListener('resize',size);size()
