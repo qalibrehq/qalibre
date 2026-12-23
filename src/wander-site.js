@@ -89,25 +89,22 @@ function stamp(name, color, icon, locked = false) {
 }
 
 const HOME_CSS = `
-#hero{height:250vh;position:relative}
+#hero{height:190vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(70% 80% at 68% 50%,#FFFFFF 0%,var(--paper) 60%,#F4EFE4 100%)}
 .copy{position:absolute;z-index:2;left:max(clamp(20px,6vw,120px),calc(50% - 600px));top:50%;transform:translateY(-50%);width:min(600px,44vw)}
 h1{font-weight:800;font-size:clamp(48px,5.9vw,86px);letter-spacing:-.055em;line-height:.92}
 h1 em{font-style:normal;color:var(--blue)}
 .copy .lede{margin:26px 0 34px;max-width:470px}
 canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
-.world{position:absolute;inset:0;z-index:3;background:radial-gradient(75% 75% at 50% 50%,#4B90FF 0%,#2463EE 55%,#1347D6 100%);opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#FBF8F1;padding:96px 24px 40px}
-.world.on{pointer-events:auto}
-.world .glow{position:absolute;left:50%;top:40%;width:min(620px,120vw);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,246,221,.5),rgba(255,246,221,.16) 45%,transparent 72%);pointer-events:none}
-.world>*:not(.glow){position:relative}
-.world img{width:min(230px,44vw);height:auto;opacity:0}
-.world h2{font-size:clamp(44px,5.6vw,80px);margin-top:4px}
-.world p{font-weight:500;font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:rgba(251,248,241,.85);margin:14px auto 0;max-width:460px}
-.world .down{margin-top:30px;font-family:M;font-size:12px;letter-spacing:.22em;color:rgba(251,248,241,.75)}
 .hint{position:absolute;z-index:2;bottom:26px;left:50%;transform:translateX(-50%);font-family:M;font-size:12px;letter-spacing:.24em;color:var(--mute)}
 /* product */
-.prod{padding:clamp(80px,9vw,120px) 0 clamp(64px,7vw,96px)}
-.prod h2{max-width:720px}
+.prod{position:relative;z-index:5;margin-top:-55vh;padding:calc(22vh + 40px) 0 clamp(72px,8vw,104px);background:linear-gradient(rgba(43,110,242,0) 0,#2B6EF2 22vh,#1D5BEA 100%);color:#FBF8F1}
+.prod h2 em{color:#FFE3A8}
+.prod .tile p{color:rgba(251,248,241,.78)}
+.welcome{text-align:center;display:flex;flex-direction:column;align-items:center}
+.welcome img{width:min(220px,46vw);height:auto;filter:drop-shadow(0 0 60px rgba(255,246,221,.45))}
+.welcome h2{font-size:clamp(46px,5.6vw,80px);margin-top:2px}
+.welcome p{font-weight:500;font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:rgba(251,248,241,.82);margin-top:12px;max-width:460px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:clamp(36px,4vw,52px)}
 .tile .viz{height:300px;border-radius:22px;overflow:hidden;position:relative;display:grid;place-items:center}
 .tile b{display:block;font-weight:800;font-size:20px;letter-spacing:-.025em;margin:20px 0 6px}
@@ -116,15 +113,15 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .v1 .pc{width:76%;background:#FFFDF8;border-radius:8px;padding:9px 9px 12px;transform:rotate(-3deg);box-shadow:0 30px 50px -24px rgba(0,0,0,.7)}
 .v1 .pc img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:3px}
 .v1 .pc p{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:13px;line-height:1.45;color:#2B3550;padding:10px 4px 0}
-.v2{background:#EEF2FB}
-.v2 .check{width:82%;background:#fff;border-radius:16px;box-shadow:0 24px 50px -30px rgba(11,27,63,.4),0 0 0 1px var(--line);padding:18px}
+.v2{background:#FBF8F1}
+.v2 .check{color:var(--ink);width:82%;background:#fff;border-radius:16px;box-shadow:0 24px 50px -30px rgba(11,27,63,.4),0 0 0 1px var(--line);padding:18px}
 .check .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .check .hd b{font-weight:800;font-size:16px;letter-spacing:-.02em;margin:0}
 .check .ok{white-space:nowrap;font-family:M;font-size:10px;letter-spacing:.14em;color:var(--green);background:rgba(18,128,92,.1);padding:6px 9px;border-radius:999px}
 .check ul{list-style:none;padding:6px 0 0}
 .check li{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:500;font-size:14px}
 .check li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--green);display:grid;place-items:center}
-.v3{background:radial-gradient(90% 120% at 50% 0%,#3B84FF 0%,#1D5BEA 55%,#1446CF 100%)}
+.v3{background:radial-gradient(90% 120% at 50% 0%,#17327A 0%,#0B1B3F 100%)}
 .v3 .stamps{display:grid;grid-template-columns:repeat(3,72px);gap:16px 22px}
 .v3 .st svg{width:72px;filter:drop-shadow(0 10px 14px rgba(0,10,60,.3))}
 .v3 .st.lock svg{filter:none}
@@ -171,16 +168,11 @@ export function homePage() {
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
- <div class="world" id="world"><div class="glow"></div>
-  <img id="wq" src="/wander/film/wave.webp" alt="">
-  <h2>Welcome in.</h2>
-  <p>This is where Qali lives.</p>
- </div>
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
-<section class="prod"><div class="wrap">
- <h2>Everything Qali <em>brings home.</em></h2>
+<section class="prod" id="prod"><div class="wrap">
+ <div class="welcome"><img src="/wander/film/wave.webp" alt="Qali waving"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div>
  <div class="tiles">
   <div class="tile"><div class="viz v1"><div class="pc"><img src="/wander/market.webp" alt="A lantern-lit market on the water at dusk" loading="lazy"><p>The lanterns came on one by one as I reached the market. I saved you the smallest one.</p></div></div>
    <b>Postcards</b><p>A painted story of every trip, with the facts underneath read straight from Robinhood Chain.</p></div>
@@ -195,12 +187,12 @@ export function homePage() {
 ${footer('/')}
 <script>
 (()=>{
- const N=${N},hero=document.getElementById('hero'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),world=document.getElementById('world'),wq=document.getElementById('wq'),hint=document.getElementById('hint')
+ const N=${N},USE=62,hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const frames=[],src=(i)=>'/wander/film/f_'+String(i).padStart(3,'0')+'.webp'
  let want=0,S=1008,W=0,H=0
  const load=(i)=>{if(frames[i])return frames[i];const im=new Image();im.decoding='async';im.src=src(i);im.onload=()=>{if(i===want)draw()};return frames[i]=im}
- load(0);addEventListener('load',()=>{if(!still)for(let i=1;i<N;i++)load(i)})
+ load(0);addEventListener('load',()=>{if(!still)for(let i=1;i<USE;i++)load(i)})
  const cl=(x)=>Math.max(0,Math.min(1,x)),io=(x)=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2
  function size(){W=innerWidth;H=innerHeight;cv.width=S;cv.height=S;cv.style.width=S+'px';cv.style.height=S+'px';frame()}
  function draw(){let i=want;while(i>0&&!(frames[i]&&frames[i].complete&&frames[i].naturalWidth))i--;const im=frames[i];if(im&&im.complete&&im.naturalWidth){cx.clearRect(0,0,S,S);cx.drawImage(im,0,0,S,S)}}
@@ -209,11 +201,10 @@ ${footer('/')}
   const s0=mobile?Math.min(W*1.2,H*.56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?H*.05:(H-s0)/2+H*.01
   const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((t-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
-  want=Math.round(cl(t/.84)*(N-1));draw()
+  want=Math.round(cl(t/.92)*(USE-1));draw()
   copy.style.opacity=1-cl(t*3.4);copy.style.pointerEvents=t>.2?'none':'auto';hint.style.opacity=1-cl(t*8)
-  const w=cl((t-.78)/.08);world.style.opacity=w;world.classList.toggle('on',w>.6)
-  const q=cl((t-.82)/.12);wq.style.opacity=q;wq.style.transform='translateY('+(30*(1-q))+'px) scale('+(.9+.1*q)+')'
-  const hb=hero.getBoundingClientRect().bottom;document.body.classList.toggle('inside',w>.5&&hb>90);document.body.classList.toggle('past',hb<=90)
+  const hb=hero.getBoundingClientRect().bottom,inProd=hb<=90&&prod.getBoundingClientRect().bottom>90
+  document.body.classList.toggle('inside',t>.8&&!(hb<=90&&!inProd));document.body.classList.toggle('past',hb<=90&&!inProd)
  }
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})},{passive:true})
  addEventListener('resize',size);size()
