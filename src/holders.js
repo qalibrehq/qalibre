@@ -15,6 +15,11 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
   const firstIn = new Map() // wallet -> first block it received tokens
   const fromDev = new Set()
   let minted = 0n
+  // Trades: tokens leaving the pool manager are buys, tokens arriving are sells.
+  const buys = new Map(), sells = new Map() // wallet -> [blocks]
+  const note = (m, w, b) => (m.get(w) || m.set(w, []).get(w)).push(b)
+  // Net flow per transaction, so routers that pass tokens straight through cancel out.
+  const txs = new Map()
   const add = (w, v) => bal.set(w, (bal.get(w) || 0n) + v)
   for (const l of list) {
     const f = who(l.topics[1]), t = who(l.topics[2]), v = BigInt(l.data)
@@ -22,6 +27,9 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
     if (f === ZERO) minted += v; else add(f, -v)
     add(t, v)
     if (!firstIn.has(t)) firstIn.set(t, block)
+    const tx = txs.get(l.transactionHash) || txs.set(l.transactionHash, { block, net: new Map() }).get(l.transactionHash)
+    tx.net.set(f, (tx.net.get(f) || 0n) - v)
+    tx.net.set(t, (tx.net.get(t) || 0n) + v)
     if (dev && f === getAddress(dev) && t !== POOL_MANAGER) fromDev.add(t)
   }
   const burned = (bal.get(DEAD) || 0n) + (bal.get(ZERO) || 0n)
@@ -36,7 +44,22 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
   const insiders = wallets.filter(([w]) => fromDev.has(w))
   const top = wallets.slice(0, 10)
   const codes = top.length ? await rpc(top.map(([w]) => ['eth_getCode', [w, 'latest']])) : []
+  for (const { block, net } of txs.values()) {
+    const pm = net.get(POOL_MANAGER) || 0n
+    if (pm === 0n) continue
+    for (const [w, d] of net) {
+      if (w === POOL_MANAGER || w === ZERO) continue
+      if (pm < 0n && d > 0n) note(buys, w, block)
+      if (pm > 0n && d < 0n) note(sells, w, block)
+    }
+  }
+  // Flippers: bought and sold again within 20 blocks, the usual signature of bots.
+  let flippers = 0
+  for (const [w, bb] of buys) { const ss = sells.get(w); if (ss && bb.some((b) => ss.some((x) => x >= b && x - b <= 20))) flippers++ }
+  const count = (m) => [...m.values()].reduce((n, a) => n + a.length, 0)
+  const trades = { buys: count(buys), sells: count(sells), buyers: buys.size, sellers: sells.size, flippers, devSold: !!(dev && sells.has(getAddress(dev))) }
   return {
+    trades,
     transfers: list.length,
     holders: wallets.length,
     supply: supply.toString(),
