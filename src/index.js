@@ -16,7 +16,7 @@ import { receiptCard } from './card.js'
 import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -215,6 +215,19 @@ const server = createServer(async (req, res) => {
       return out(200, { wanderer: w || null })
     }
     if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
+    if (WANDER && p === '/api/wanderer/scarf' && req.method === 'POST') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      const b = (await json(req)) || {}
+      if (!SCARVES.includes(b.scarf)) return out(400, { error: 'Pick one of the scarves.' })
+      if (!db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return out(404, { error: 'Make your Qali first.' })
+      db.run('UPDATE wanderers SET scarf = ? WHERE user_id = ?', b.scarf, user.id)
+      return out(200, { scarf: b.scarf })
+    }
+    if (WANDER && p === '/qali') {
+      const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
+      return w ? html(myPage(w)) : go('/wanderer')
+    }
+    if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))
     if (WANDER && p === '/') return html(wanderHome())
     if (WANDER && p === '/builders') return html(buildersPage())
