@@ -254,8 +254,8 @@ ${footer('/')}
 (()=>{
  const N=${N},USE=65,land=document.getElementById('land'),say=document.getElementById('say'),hero=document.getElementById('hero'),prod=document.getElementById('prod'),cv=document.getElementById('film'),cx=cv.getContext('2d'),copy=document.getElementById('copy'),hint=document.getElementById('hint')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
- const frames=[],src=(i)=>'/wander/film/f_'+String(i).padStart(3,'0')+'.webp'
- let want=0,S=1008,W=0,H=0
+ const small=innerWidth<760,frames=[],src=(i)=>'/wander/film'+(small?'-m':'')+'/f_'+String(i).padStart(3,'0')+'.webp'
+ let want=0,S=small?600:1008,W=0,H=0
  const load=(i)=>{if(frames[i])return frames[i];const im=new Image();im.decoding='async';im.src=src(i);im.onload=()=>{if(i===want)draw()};return frames[i]=im}
  load(0);addEventListener('load',()=>{if(!still)for(let i=1;i<USE;i++)load(i)})
  const cl=(x)=>Math.max(0,Math.min(1,x)),io=(x)=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2
@@ -309,21 +309,67 @@ const PAGE_CSS = `
 .qa details[open] summary:after{content:'−'}
 .qa p{font-weight:500;font-size:17px;line-height:1.6;color:var(--mute);margin-top:12px;max-width:720px}
 .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px}
-@media (max-width:860px){.steps{grid-template-columns:1fr}.need li{flex-direction:column;gap:6px}.need li b{width:auto}}`
+@media (max-width:860px){.steps{grid-template-columns:1fr}.need li{flex-direction:column;gap:6px}.need li b{width:auto}}
+body.dusk{background:#16173C;color:#FBF8F1}
+body.dusk nav{background:rgba(22,23,60,.7);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 1px 0 rgba(255,255,255,.07)}
+body.dusk .links span{color:#FFE3A8}
+body.dusk .k{color:#FFB877}
+body.dusk .lede{color:rgba(251,248,241,.76)}
+body.dusk h1 em,body.dusk h2 em{color:#FFE3A8}
+body.dusk .cta.ghost{color:#FBF8F1;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+body.dusk .cta.ghost:hover{background:rgba(255,255,255,.08)}
+.scene-top{position:relative;min-height:min(86vh,880px);display:flex;align-items:center;overflow:hidden;isolation:isolate}
+.scene-top>img{position:absolute;z-index:-2;top:0;right:0;width:74%;height:100%;object-fit:cover;object-position:50% 62%}
+.scene-top:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#16173C 26%,rgba(22,23,60,.82) 38%,rgba(22,23,60,0) 60%),linear-gradient(0deg,#16173C 0%,rgba(22,23,60,0) 26%),linear-gradient(180deg,rgba(22,23,60,.55) 0%,rgba(22,23,60,0) 22%)}
+.scene-top .wrap{width:100%;padding-top:110px;padding-bottom:70px}
+.scene-top h1{font-weight:800;font-size:clamp(44px,6vw,92px);letter-spacing:-.055em;line-height:.94;max-width:640px}
+.scene-top .lede{max-width:500px}
+.dk{padding:clamp(80px,10vw,140px) 0;position:relative}
+.dk.glow{background:radial-gradient(60% 70% at 50% 40%,rgba(255,170,100,.09),transparent 70%)}
+.dk h2{font-weight:800;font-size:clamp(34px,4.4vw,62px);letter-spacing:-.045em;line-height:1}
+body.dusk .steps span{color:#FFB877}
+body.dusk .steps p{color:rgba(251,248,241,.72)}
+.steps li{border-top:1px solid rgba(255,255,255,.12);padding-top:22px}
+.checks{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(30px,5vw,80px);align-items:center}
+.checks img{width:100%;max-width:460px;justify-self:center;filter:drop-shadow(0 30px 60px rgba(0,0,0,.4))}
+body.dusk .need li{border-color:rgba(255,255,255,.12)}
+body.dusk .need li span{color:rgba(251,248,241,.74)}
+body.dusk .qa details{border-color:rgba(255,255,255,.12)}
+body.dusk .qa summary{color:#FBF8F1}
+body.dusk .qa summary:after{color:#FFB877}
+body.dusk .qa p{color:rgba(251,248,241,.74)}
+body.dusk .qa details[open] summary{color:#FFE3A8}
+body.dusk footer{border-color:rgba(255,255,255,.08)}
+body.dusk footer .about,body.dusk footer h4,body.dusk footer .base{color:rgba(251,248,241,.55)}
+body.dusk footer li span{color:#FFE3A8}
+body.dusk .social a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+body.dusk .social a:hover{background:#FBF8F1;color:#16173C}
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(30px,6vw,100px);align-items:start}
+.faq-side{position:sticky;top:120px}
+.faq-side img{width:100%;max-width:380px;filter:drop-shadow(0 30px 60px rgba(0,0,0,.4))}
+.faq-side p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.7);margin-top:18px;max-width:340px}
+.faq-grid .qa{margin-top:0}
+@media (max-width:860px){
+ .scene-top{min-height:0;display:block}
+ .scene-top>img{position:relative;width:100%;height:50vh;object-position:50% 62%;-webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 58%,transparent 100%)}
+ .scene-top:before{background:linear-gradient(180deg,rgba(22,23,60,.6) 0%,rgba(22,23,60,0) 12%)}
+ .scene-top .wrap{padding-top:0;margin-top:-6vh;padding-bottom:40px}
+ .checks,.faq-grid{grid-template-columns:1fr}.checks img{max-width:300px;order:-1}
+ .faq-side{position:static}.faq-side img{max-width:240px;display:block;margin:0 auto}.faq-side p{text-align:center;margin:14px auto 0}}`
 
 export function buildersPage() {
-  return `${head('For builders · Qalibre', 'Put your Robinhood Chain app on Qali\'s map and real people walk in.', PAGE_CSS)}<body class="solid">${nav('/builders')}
-<header class="top"><div class="wrap"><div class="k">For builders</div><h1>Real people walk into <em>your app.</em></h1>
+  return `${head('For builders · Qalibre', 'Put your Robinhood Chain app on Qali\'s map and real people walk in.', PAGE_CSS)}<body class="dusk inside">${nav('/builders')}
+<header class="scene-top"><img src="/wander/scene.webp" alt="Qali waving from the dock of the Lantern Market at dusk"><div class="wrap"><div class="k">For builders</div><h1>Real people walk into <em>your app.</em></h1>
 <p class="lede">Every Qali belongs to a real person who signed in with a passkey. When your app is on Qali's map, those explorers visit, sign your guestbook and carry your name home on a postcard.</p>
-<div class="end"><a class="cta" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a></div></div></header>
-<section class="band ink"><div class="wrap"><div class="k">How it works</div><h2>From contract address to first visitor.</h2>
+<div class="end"><a class="cta light" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a></div></div></header>
+<section class="dk"><div class="wrap"><div class="k">How it works</div><h2>From contract address to <em>first visitor.</em></h2>
 <ol class="steps">
  <li><span>01</span><b>Send your contract address</b><p>Tell us which app on Robinhood Chain you want Qali to visit. One address is enough to start.</p></li>
  <li><span>02</span><b>Qali checks it</b><p>Qali reads your contracts the same way it reads every place. Apps that pass go on the map.</p></li>
  <li><span>03</span><b>Open your guestbook</b><p>Visitors sign a guestbook on Robinhood Chain and receive a souvenir you design, so every visit leaves a trace.</p></li>
  <li><span>04</span><b>Cover the first visit</b><p>Pay the small network fee for a visitor's first trip. Trying your app costs them nothing, and you see every visit as it happens.</p></li>
 </ol></div></section>
-<section class="band"><div class="wrap"><div class="k">What Qali checks</div><h2>Only places people can trust.</h2>
+<section class="dk glow"><div class="wrap checks"><div><div class="k">What Qali checks</div><h2>Only places people <em>can trust.</em></h2>
 <p class="lede">Qali's checks protect the people behind every Qali, and they protect your name too. These are the things that keep a place off the map.</p>
 <ul class="need">
  <li><b>Printing more tokens</b><span>If someone can add supply whenever they like, Qali won't go.</span></li>
@@ -331,15 +377,17 @@ export function buildersPage() {
  <li><b>Changing the rules</b><span>If the contract can be swapped for new code later, Qali waits until that power is gone.</span></li>
  <li><b>The builder's record</b><span>Qali looks at earlier apps from the same wallet. A clean record matters.</span></li>
 </ul>
-<div class="end"><a class="cta" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div></section>
+<div class="end"><a class="cta light" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div>
+<img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market, marked safe to visit" loading="lazy"></div></section>
 ${footer('/builders')}</body></html>`
 }
 
 export function faqPage() {
-  return `${head('FAQ · Qalibre', 'Answers about Qali, passkeys, souvenirs, the Passport and Robinhood Chain.', PAGE_CSS)}<body class="solid">${nav('/faq')}
-<header class="top"><div class="wrap"><div class="k">FAQ</div><h1>Questions, <em>answered.</em></h1>
+  return `${head('FAQ · Qalibre', 'Answers about Qali, passkeys, souvenirs, the Passport and Robinhood Chain.', PAGE_CSS)}<body class="dusk inside">${nav('/faq')}
+<header class="scene-top"><img src="/wander/market_empty.webp" alt="The Lantern Market at dusk, quiet while Qali is away"><div class="wrap"><div class="k">FAQ</div><h1>Questions, <em>answered.</em></h1>
 <p class="lede">Everything about Qali, passkeys, souvenirs and the Passport. If something is missing, ask us on X.</p></div></header>
-<section style="padding-bottom:clamp(80px,10vw,130px)"><div class="wrap">${qa(FAQ)}
-<div class="end"><a class="cta" href="/wanderer">Create my Qali</a><a class="cta ghost" href="https://x.com/qalibrehq" rel="noopener">Ask on X</a></div></div></section>
+<section class="dk" style="padding-top:clamp(30px,4vw,60px)"><div class="wrap faq-grid"><div class="faq-side"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><p>Every answer here is how Qali works today on the Robinhood Chain testnet.</p></div>
+<div>${qa(FAQ)}
+<div class="end"><a class="cta light" href="/wanderer">Create my Qali</a><a class="cta ghost" href="https://x.com/qalibrehq" rel="noopener">Ask on X</a></div></div></div></section>
 ${footer('/faq')}</body></html>`
 }
