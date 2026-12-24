@@ -137,6 +137,15 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .things:before{content:"";position:absolute;left:50%;top:0;width:90%;height:60%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,160,80,.10),transparent);pointer-events:none}
 .row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);align-items:start}
 .row figure{text-align:center}
+.tilt{transition:transform .5s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d;will-change:transform}
+.step{display:block;font-family:M;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#FFB877;margin-top:2px}
+.rise{opacity:0;transform:translateY(46px);transition:opacity .9s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
+.rise.in{opacity:1;transform:none}
+.rise:nth-child(2){transition-delay:.12s}.rise:nth-child(3){transition-delay:.24s}
+.trust{list-style:none;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 28px;margin:30px auto 0;max-width:none}
+.trust li{display:flex;align-items:center;gap:9px;font-weight:500;font-size:15px;color:rgba(251,248,241,.82)}
+.trust svg{color:#8FD9B6;flex:none}
+@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
 .row img{display:block;width:100%;height:auto}
 .row b{display:block;font-weight:800;font-size:clamp(22px,1.5vw,34px);letter-spacing:-.025em;margin-top:4px}
 .row p{font-weight:500;font-size:clamp(16px,1.05vw,22px);line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:min(460px,90%)}
@@ -147,7 +156,7 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .close h3{font-weight:800;font-size:clamp(32px,3.6vw,72px);letter-spacing:-.045em;line-height:1}
 .close .cta{margin-top:26px}
 .close .fine{color:rgba(251,248,241,.6)}
-.close .bld{margin-top:40px;font-weight:500;font-size:16px;color:rgba(251,248,241,.7)}
+.close .bld{margin-top:28px;font-weight:500;font-size:16px;color:rgba(251,248,241,.7)}
 .close .bld a{color:#FFE3A8;text-decoration:none;font-weight:800}
 .close .bld a:hover{text-decoration:underline}
 body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
@@ -194,16 +203,17 @@ export function homePage() {
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
  <div class="land" id="land"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk"></div>
- <div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div>
+ <div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Here is how every trip goes.</p></div>
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
 <section class="things" id="prod"><div class="wrap"><div class="row">
-  <figure><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"><b>A postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p><a class="more" href="/faq#postcards">About postcards</a></figure>
-  <figure><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"><b>A safety check</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p><a class="more" href="/faq#safety">How the check works</a></figure>
-  <figure><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><b>A Passport stamp</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><a class="more" href="/faq#passport">About the Passport</a></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"></div><span class="step">01 · Before it goes</span><b>It checks the place</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p><a class="more" href="/faq#safety">How the check works</a></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"></div><span class="step">02 · While it is there</span><b>It sends a postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p><a class="more" href="/faq#postcards">About postcards</a></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"></div><span class="step">03 · When it is home</span><b>It stamps your Passport</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><a class="more" href="/faq#passport">About the Passport</a></figure>
  </div>
  <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
+ <ul class="trust"><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7.5 18.5c-1.4-1.8-2.2-4-2.2-6.5a6.7 6.7 0 0 1 11.5-4.7M18.6 10.4c.2.5.2 1 .2 1.6 0 3-1 5.7-2.6 7.8M12 12v1.5c0 2.5-.8 4.8-2.2 6.6M12 8.6a3.4 3.4 0 0 1 3.4 3.4v1.2c0 1.7-.4 3.3-1 4.7M8.6 12a3.4 3.4 0 0 1 1.4-2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Your passkey stays on your phone</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l7.5 3v5.6c0 4.6-3.1 8.6-7.5 9.9-4.4-1.3-7.5-5.3-7.5-9.9V5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Qali can only spend what a trip allows</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Every record lives on Robinhood Chain</li></ul>
  <p class="bld">Building on Robinhood Chain? <a href="/builders">Put your app on Qali's map</a></p></div>
 </div></section>
 ${footer('/')}
@@ -234,6 +244,11 @@ ${footer('/')}
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})},{passive:true})
  addEventListener('resize',size);size()
 })()
+const ro=new IntersectionObserver((es)=>es.forEach((e)=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{threshold:.2})
+document.querySelectorAll('.rise').forEach((f)=>ro.observe(f))
+if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('.rise').forEach((f)=>{const t=f.querySelector('.tilt')
+ f.addEventListener('pointermove',(e)=>{const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform='perspective(900px) rotateX('+(-y*7)+'deg) rotateY('+(x*9)+'deg) translateY(-6px)'})
+ f.addEventListener('pointerleave',()=>{t.style.transform=''})})
 </script></body></html>`
 }
 
