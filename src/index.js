@@ -291,6 +291,12 @@ const server = createServer(async (req, res) => {
         return out(200, { place: await pl.claim(b.message, b.signature) })
       } catch (e) { return out(400, { error: e.message }) }
     }
+    if (WANDER && /^\/stamp\/[0-9a-f]{64}\.json$/.test(p)) {
+      const t = '0x' + p.slice(31, 71), s = sc.place(t)
+      if (!s) return out(404, { error: 'Qali has not been here.' })
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=600' })
+      return res.end(JSON.stringify({ name: `Passport stamp: ${s.name || s.symbol || 'a place'}`, description: `A Qali went into ${s.name || s.symbol || 'this place'} on Robinhood Chain after every check passed, and stamped its Passport. Stamps cannot be moved.`, image: `${cfg.BASE_URL}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}`, external_url: `${cfg.BASE_URL}/place/${s.token}` }))
+    }
     if (WANDER && /^\/souvenir\/[0-9a-f]{64}\.json$/.test(p)) {
       const t = '0x' + p.slice(34, 74), c = pl.get(t), s = sc.place(t)
       if (!c) return out(404, { error: 'No souvenir here.' })

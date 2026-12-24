@@ -1,0 +1,9 @@
+{
+  "chainId": 46630,
+  "network": "Robinhood Chain testnet",
+  "deployed": "2026-12-24",
+  "Passport": "0x95F32C5ab1866DD6107ED61EaE33be15F5E8e073",
+  "Trips": "0xc53008BBb5BcB056d5F92f94e6966E25a157360B",
+  "relayer": "0xd6D5c0c1748E8BB52F8b1cB2B62a2E1D43F974a8",
+  "notes": "Passport has no owner. Trips owner is the relayer: it can only register claimed places, never mint, move or take back souvenirs. Both verified on the explorer."
+}
