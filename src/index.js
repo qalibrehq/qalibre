@@ -16,8 +16,7 @@ import { receiptCard } from './card.js'
 import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
-import { wanderPage } from './wander-page.js'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -213,7 +212,7 @@ const server = createServer(async (req, res) => {
       return out(200, { wanderer: w || null })
     }
     if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
-    if (WANDER && p === '/wanderer') return html(wanderPage(cfg))
+    if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))
     if (WANDER && p === '/') return html(wanderHome())
     if (WANDER && p === '/builders') return html(buildersPage())
     if (WANDER && p === '/faq') return html(wanderFaq())

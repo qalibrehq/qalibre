@@ -83,7 +83,7 @@ footer li a:hover{color:var(--blue)}
 .social a:hover{background:var(--ink);color:#FBF8F1}
 body.home footer{background:#16173C;color:#FBF8F1;border-color:rgba(255,255,255,.08)}
 body.home footer .about,body.home footer h4,body.home footer .base{color:rgba(251,248,241,.55)}
-body.home footer li a:hover{color:#FFE3A8}
+body.home footer li a:hover,body.home footer li span{color:#FFE3A8}
 body.home .social a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 body.home .social a:hover{background:#FBF8F1;color:#16173C}
 body.dusk footer li a:hover{color:#FFE3A8}
@@ -101,9 +101,9 @@ const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head>
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <style>${fontCss()}${CSS}${extra}</style></head>`
 const nav = (here) => `<nav><div class="in">${here === '/' ? `<div class="brand">${mark()}Qalibre</div>` : `<a class="brand" href="/">${mark()}Qalibre</a>`}
-<div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}<a class="cta" href="/wanderer">Create my Qali</a><button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div></div></nav>
+<div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}${here === '/wanderer' ? '' : '<a class="cta" href="/wanderer">Create my Qali</a>'}<button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div></div></nav>
 <div class="sheet" id="sheet" hidden><div class="sheet-in">${[['/', 'Home'], ...NAV].map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}
-<a class="cta" href="/wanderer">Create my Qali</a><div class="sheet-social"><a href="https://x.com/qalibrehq" rel="noopener" aria-label="Qalibre on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/qalibrehq/qalibre" rel="noopener" aria-label="Qalibre on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div></div></div>
+${here === '/wanderer' ? '' : '<a class="cta" href="/wanderer">Create my Qali</a>'}<div class="sheet-social"><a href="https://x.com/qalibrehq" rel="noopener" aria-label="Qalibre on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/qalibrehq/qalibre" rel="noopener" aria-label="Qalibre on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div></div></div>
 <script>(()=>{const b=document.getElementById('menu'),sh=document.getElementById('sheet');const set=(o)=>{document.body.classList.toggle('open',o);sh.hidden=!o;b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Close menu':'Open menu')};b.addEventListener('click',()=>set(sh.hidden));sh.addEventListener('click',(e)=>{if(e.target.closest('a'))set(false)});addEventListener('keydown',(e)=>{if(e.key==='Escape')set(false)})})()</script>`
 const footer = (here) => {
   const li = (h, t) => (h === here ? `<li><span aria-current="page">${t}</span></li>` : `<li><a href="${h}">${t}</a></li>`)
@@ -404,4 +404,70 @@ export function faqPage() {
 <div>${qa(FAQ)}
 <div class="end"><a class="cta light" href="/wanderer">Create my Qali</a><a class="cta ghost" href="https://x.com/qalibrehq" rel="noopener">Ask on X</a></div></div></div></section>
 ${footer('/faq')}</body></html>`
+}
+
+const START_CSS = `
+.start{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px}
+.start .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(30px,5vw,80px);align-items:center}
+.start h1{font-weight:800;font-size:clamp(44px,5.6vw,84px);letter-spacing:-.055em;line-height:.94}
+.start h1 em{font-style:normal;color:var(--blue)}
+.start .lede{max-width:520px}
+.how{list-style:none;padding:0;display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;font-weight:500;font-size:15px;color:var(--ink)}
+.how li{display:flex;align-items:center;gap:9px}
+.how li i{font-style:normal;font-family:M;font-size:12px;width:26px;height:26px;border-radius:99px;display:grid;place-items:center;background:rgba(29,91,234,.1);color:var(--blue)}
+form{display:flex;gap:10px;max-width:540px;margin-top:30px}
+input{flex:1;min-width:0;font:500 18px B,system-ui;padding:18px 20px;border-radius:16px;border:1.5px solid rgba(11,27,63,.16);background:#fff;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(29,91,234,.12)}
+form .cta{border:0;cursor:pointer;flex:none}
+form .cta:disabled{opacity:.55;cursor:wait;transform:none}
+.alt{margin-top:18px;font-weight:500;font-size:15px;color:var(--mute)}
+.alt button{font:800 15px B,system-ui;color:var(--ink);background:none;border:0;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.msg{margin-top:8px;font-weight:500;font-size:15px;min-height:22px}
+.msg.err{color:var(--red)}
+.hero-q{position:relative;display:flex;justify-content:center}
+.hero-q img{width:min(440px,100%);height:auto;animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.hero-q img{animation:none}}
+.card{display:none;max-width:540px}
+.card .addr{font-family:M;font-size:13px;color:var(--mute);margin-top:18px;word-break:break-all;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.card .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+@media (max-width:860px){
+ .start{min-height:0;padding:84px 0 56px}
+ .start .wrap{grid-template-columns:1fr;gap:6px;text-align:center}
+ .hero-q{order:-1}.hero-q img{width:min(230px,58vw)}
+ .start .lede{margin-left:auto;margin-right:auto}
+ .how{justify-content:center;gap:12px;font-size:14px;flex-wrap:nowrap}.how li{gap:6px;white-space:nowrap}.how li i{width:22px;height:22px;font-size:11px}
+ .card .addr{font-size:11.5px;padding:12px}
+ form{flex-direction:column;margin:26px auto 0}
+ .card{margin:0 auto}.card .end{justify-content:center}
+}
+@media (max-width:370px){.how{flex-wrap:wrap}}`
+
+export function startPage(chain) {
+  return `${head('Create my Qali · Qalibre', 'Name your Qali and make a passkey. Your own explorer on Robinhood Chain.', START_CSS)}<body class="home solid">${nav('/wanderer')}
+<main class="start"><div class="wrap"><div>
+<div id="first"><div class="k">Create my Qali</div><h1>Give your Qali<br><em>a name.</em></h1>
+<p class="lede">Then make a passkey with Face ID or your fingerprint. It is the only key to Qali's wallet, so nobody else can move what is in it, Qalibre included.</p>
+<ol class="how"><li><i>1</i>Name it</li><li><i>2</i>Make a passkey</li><li><i>3</i>Meet Qali</li></ol>
+<form id="f"><input id="name" maxlength="24" placeholder="Name your Qali" aria-label="Name your Qali" autocomplete="off" required><button class="cta" id="go" type="submit">Create my Qali</button></form>
+<div class="alt">Already have one? <button type="button" id="back">Unlock with your passkey</button></div>
+<div class="msg" id="msg" role="status"></div>
+<div class="fine">Free to start · ${chain.id === 46630 ? 'Robinhood Chain testnet' : 'Robinhood Chain'}</div></div>
+<div class="card" id="card"><div class="k">Ready to explore</div><h1>Say hello to <em id="cname">Qali</em>.</h1>
+<p class="lede">Your passkey owns this wallet on Robinhood Chain. Trips start soon, and this is where you will see them.</p>
+<div class="addr" id="caddr"></div>
+<div class="end"><a class="cta" href="/">Back to home</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div>
+</div><div class="hero-q"><img src="/wander/film/wave.webp" width="562" height="627" alt="Qali waving hello"></div></div></main>
+${footer('/wanderer')}
+<script>window.QALI_CHAIN=${JSON.stringify(chain)}</script>
+<script src="/wanderer.js" defer></script>
+<script>
+const $=(i)=>document.getElementById(i),msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+const show=(w)=>{$('first').style.display='none';$('card').style.display='block';$('cname').textContent=w.name;$('caddr').textContent=w.address}
+const busy=(b)=>{$('go').disabled=b;$('back').disabled=b}
+const nice=(e)=>/NotAllowed|cancel|abort/i.test(String(e&&(e.name||e.message)))?'Passkey cancelled. Try again when you are ready.':(e&&e.message)||'Something went wrong.'
+addEventListener('qali-ready',async()=>{const w=await Qali.me();if(w)show(w)})
+$('f').onsubmit=async(e)=>{e.preventDefault();busy(true);msg('Waiting for your passkey…');try{show(await Qali.create($('name').value.trim()))}catch(x){msg(nice(x),1)}finally{busy(false)}}
+$('back').onclick=async()=>{busy(true);msg('Waiting for your passkey…');try{show(await Qali.unlock())}catch(x){msg(nice(x),1)}finally{busy(false)}}
+</script></body></html>`
 }
