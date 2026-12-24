@@ -424,17 +424,34 @@ form .cta:disabled{opacity:.55;cursor:wait;transform:none}
 .alt button{font:800 15px B,system-ui;color:var(--ink);background:none;border:0;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .msg{margin-top:8px;font-weight:500;font-size:15px;min-height:22px}
 .msg.err{color:var(--red)}
-.hero-q{position:relative;display:flex;justify-content:center}
-.hero-q img{width:min(440px,100%);height:auto;animation:bob 3.4s ease-in-out infinite}
+.hero-q{position:relative;display:flex;justify-content:center;perspective:1400px}
+.pp{position:relative;width:min(520px,100%);aspect-ratio:1.42;border-radius:22px;padding:22px 24px 18px;color:#16173C;background:radial-gradient(120% 90% at 100% 0%,rgba(29,91,234,.07),transparent 60%),repeating-radial-gradient(circle at 20% 120%,rgba(22,23,60,.035) 0 1px,transparent 1px 7px),#FFFDF7;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 0 0 1px rgba(22,23,60,.08),0 40px 80px -30px rgba(11,27,63,.45),0 12px 24px -12px rgba(11,27,63,.2);transform:rotate(-3deg);transition:transform .6s cubic-bezier(.2,.8,.2,1);display:grid;grid-template-columns:38% 1fr;grid-template-rows:auto 1fr auto;gap:0 20px}
+.pp:hover{transform:rotate(-1deg) translateY(-4px)}
+.pp-top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-family:M;font-size:11px;letter-spacing:.22em;color:#1D5BEA;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(22,23,60,.1)}
+.pp-top b{display:flex;align-items:center;gap:8px;font-weight:500}
+.pp-ph{border-radius:14px;background:linear-gradient(180deg,#EAF0FF,#F6F3EA);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(22,23,60,.08)}
+.pp-ph img{width:92%;height:auto;margin-bottom:-6%;animation:bob 3.4s ease-in-out infinite}
+.pp-f{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pp-f small{display:block;font-family:M;font-size:9.5px;letter-spacing:.2em;color:#7A8094;margin-bottom:3px}
+.pp-f b{display:block;font-weight:800;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-f .nm{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.04em;line-height:1.05;color:#1D5BEA;min-height:1.1em}
+.pp-f .nm.ph{color:rgba(22,23,60,.22)}
+.pp-f .two2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pp-mrz{grid-column:1/-1;font-family:M;font-size:11.5px;letter-spacing:.14em;color:rgba(22,23,60,.5);margin-top:16px;padding-top:12px;border-top:1px dashed rgba(22,23,60,.15);white-space:nowrap;overflow:hidden}
+.pp-st{position:absolute;right:5%;bottom:6%;width:118px;height:118px;border-radius:50%;border:3px solid #E5582B;color:#E5582B;display:grid;place-items:center;text-align:center;font-family:M;font-size:10px;letter-spacing:.16em;line-height:1.5;transform:rotate(-14deg) scale(1.8);opacity:0;mix-blend-mode:multiply;pointer-events:none}
+.pp-st:before{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid currentColor}
+.pp-st b{display:block;font:800 17px B,system-ui;letter-spacing:-.02em}
+.pp.done .pp-st{animation:stampin .45s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes stampin{to{opacity:.92;transform:rotate(-14deg) scale(1)}}
 @keyframes bob{50%{transform:translateY(-12px)}}
-@media (prefers-reduced-motion:reduce){.hero-q img{animation:none}}
+@media (prefers-reduced-motion:reduce){.pp-ph img{animation:none}.pp{transition:none}.pp.done .pp-st{animation:none;opacity:.92;transform:rotate(-14deg)}}
 .card{display:none;max-width:540px}
 .card .addr{font-family:M;font-size:13px;color:var(--mute);margin-top:18px;word-break:break-all;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .card .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 @media (max-width:860px){
- .start{min-height:0;padding:84px 0 56px}
+ .start{min-height:0;padding:104px 0 56px}
  .start .wrap{grid-template-columns:1fr;gap:6px;text-align:center}
- .hero-q{order:-1}.hero-q img{width:min(230px,58vw)}
+ .hero-q{order:-1;margin-bottom:26px}.pp{aspect-ratio:auto;width:min(360px,100%);padding:16px 16px 14px;border-radius:18px;gap:0 14px;text-align:left}.pp-top{font-size:9.5px;padding-bottom:10px;margin-bottom:12px}.pp-f{gap:8px}.pp-f b{font-size:13px}.pp-f small{font-size:8.5px}.pp-mrz{font-size:9.5px;margin-top:10px;padding-top:9px}.pp-st{width:92px;height:92px;font-size:8.5px}.pp-st b{font-size:14px}
  .start .lede{margin-left:auto;margin-right:auto}
  .how{justify-content:center;gap:12px;font-size:14px;flex-wrap:nowrap}.how li{gap:6px;white-space:nowrap}.how li i{width:22px;height:22px;font-size:11px}
  .card .addr{font-size:11.5px;padding:12px}
@@ -453,17 +470,25 @@ export function startPage(chain) {
 <div class="alt">Already have one? <button type="button" id="back">Unlock with your passkey</button></div>
 <div class="msg" id="msg" role="status"></div>
 <div class="fine">Free to start · ${chain.id === 46630 ? 'Robinhood Chain testnet' : 'Robinhood Chain'}</div></div>
-<div class="card" id="card"><div class="k">Ready to explore</div><h1>Say hello to <em id="cname">Qali</em>.</h1>
-<p class="lede">Your passkey owns this wallet on Robinhood Chain. Trips start soon, and this is where you will see them.</p>
+<div class="card" id="card"><div class="k">Ready to explore</div><h1><em id="cname">Qali</em> is ready.</h1>
+<p class="lede">Your passkey is the only key to this wallet on Robinhood Chain. Trips start soon, and every place Qali visits will be stamped here.</p>
 <div class="addr" id="caddr"></div>
 <div class="end"><a class="cta" href="/">Back to home</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div>
-</div><div class="hero-q"><img src="/wander/film/wave.webp" width="562" height="627" alt="Qali waving hello"></div></div></main>
+</div><div class="hero-q"><div class="pp" id="pp" aria-hidden="true"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
+<div class="pp-ph"><img src="/wander/film/wave.webp" width="562" height="627" alt=""></div>
+<div class="pp-f"><div><small>EXPLORER</small><b class="nm ph" id="ppn">Your Qali</b></div><div class="two2"><div><small>SINCE</small><b id="ppd"></b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b id="ppw">Made with your passkey</b></div></div>
+<div class="pp-mrz" id="ppm">P&lt;QALI&lt;&lt;YOUR&lt;QALI&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+<div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div></div></main>
 ${footer('/wanderer')}
 <script>window.QALI_CHAIN=${JSON.stringify(chain)}</script>
 <script src="/wanderer.js" defer></script>
 <script>
 const $=(i)=>document.getElementById(i),msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
-const show=(w)=>{$('first').style.display='none';$('card').style.display='block';$('cname').textContent=w.name;$('caddr').textContent=w.address}
+const mrz=(n)=>('P<QALI<<'+(n||'YOUR QALI').toUpperCase().replace(/[^A-Z0-9]+/g,'<')+'<'.repeat(40)).slice(0,44)
+const name=(n)=>{const t=n.trim();$('ppn').textContent=t||'Your Qali';$('ppn').classList.toggle('ph',!t);$('ppm').textContent=mrz(t)}
+$('ppd').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
+$('name').addEventListener('input',(e)=>name(e.target.value))
+const show=(w)=>{$('first').style.display='none';$('card').style.display='block';$('cname').textContent=w.name;$('caddr').textContent=w.address;name(w.name);$('ppw').textContent=w.address.slice(0,6)+'…'+w.address.slice(-4);$('pp').classList.add('done')}
 const busy=(b)=>{$('go').disabled=b;$('back').disabled=b}
 const nice=(e)=>/NotAllowed|cancel|abort/i.test(String(e&&(e.name||e.message)))?'Passkey cancelled. Try again when you are ready.':(e&&e.message)||'Something went wrong.'
 addEventListener('qali-ready',async()=>{const w=await Qali.me();if(w)show(w)})
