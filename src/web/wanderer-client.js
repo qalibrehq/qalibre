@@ -8,6 +8,7 @@ import { toCallPolicy, toTimestampPolicy, CallPolicyVersion } from '@zerodev/per
 import { KERNEL_V3_1, getEntryPoint } from '@zerodev/sdk/constants'
 import { toPasskeyValidator, toWebAuthnKey, deserializePasskeyValidator, WebAuthnMode, PasskeyValidatorContractVersion } from '@zerodev/passkey-validator'
 const STAMP = parseAbi(['function stamp(address place) returns (uint256)'])
+const BRING = parseAbi(['function bring(address place) returns (bool)'])
 
 const CHAIN = window.QALI_CHAIN // { id, rpc } from the page
 const chain = { id: CHAIN.id, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [CHAIN.rpc] } } }
@@ -43,7 +44,7 @@ window.Qali = {
   },
   /**
    * Let Qali explore for a week. One passkey prompt approves a permission for Qali's trip key that can only
-   * call Passport.stamp, and only until the date shown. The server keeps it and cannot widen it.
+   * call Passport.stamp and Trips.bring (taking home a claimed place's souvenir), and only until the date shown. The server keeps it and cannot widen it.
    */
   async explore() {
     const r = await fetch('/api/qali/plan')
@@ -55,7 +56,7 @@ window.Qali = {
     const regular = await toPermissionValidator(pc, {
       entryPoint, kernelVersion: KERNEL_V3_1, signer,
       policies: [
-        toCallPolicy({ policyVersion: CallPolicyVersion.V0_0_4, permissions: [{ target: p.passport, abi: STAMP, functionName: 'stamp', valueLimit: 0n }] }),
+        toCallPolicy({ policyVersion: CallPolicyVersion.V0_0_4, permissions: [{ target: p.passport, abi: STAMP, functionName: 'stamp', valueLimit: 0n }, ...(p.trips ? [{ target: p.trips, abi: BRING, functionName: 'bring', valueLimit: 0n }] : [])] }),
         toTimestampPolicy({ validAfter: 0, validUntil: p.until }),
       ],
     })

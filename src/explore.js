@@ -4,13 +4,15 @@
 //
 // Safety, enforced on-chain by the owner's Kernel account and not by this server:
 //   - the owner approves with their passkey a permission for Qali's trip key that can call one function only,
-//     Passport.stamp, and nothing else: no tokens, no approvals, no transfers;
+//     Passport.stamp and Trips.bring (taking home what a claimed place gives), and nothing else: no tokens,
+//     no approvals, no transfers. A builder's action is called by the Trips contract, never by the Qali's account;
 //   - the permission ends on its own (at most eight days); the owner approves again to keep exploring.
 // The trip key is derived here from a server secret and the person's id, so nothing secret is stored per person.
 import { createHmac } from 'node:crypto'
 import { parseAbi, encodeFunctionData, decodeEventLog, getAddress, createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { clientFor, chain, onTrip, go } from './trip.js'
+import { TRIPS_ABI } from './places.js'
 
 const now = () => Math.floor(Date.now() / 1000)
 const DAY = 86400
@@ -32,7 +34,7 @@ export function readPermission(serialized) {
   return { calls, until: Number(time?.validUntil || 0), other: other.length, account: p.accountParams?.accountAddress }
 }
 
-export function explorer(db, { rpc, chainId, passport, relayerKey, secret, perDay = 3, perTick = 6, scouts }) {
+export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, relayerKey, secret, perDay = 3, perTick = 6, scouts, claimed = () => null }) {
   db.run('CREATE TABLE IF NOT EXISTS permits (user_id INTEGER PRIMARY KEY, permission TEXT NOT NULL, until INTEGER NOT NULL, at INTEGER NOT NULL)')
   db.run(`CREATE TABLE IF NOT EXISTS trips (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,6 +48,7 @@ export function explorer(db, { rpc, chainId, passport, relayerKey, secret, perDa
     error    TEXT
   )`)
   db.run('CREATE UNIQUE INDEX IF NOT EXISTS trips_once ON trips (user_id, token) WHERE ok = 1')
+  for (const col of ['souvenir TEXT', 'acted INTEGER']) try { db.run(`ALTER TABLE trips ADD COLUMN ${col}`) } catch {}
   const on = !!(rpc && passport && relayerKey && secret)
   const client = on ? clientFor(rpc, chainId) : null
   const relayer = on ? createWalletClient({ chain: chain(rpc, chainId), transport: http(rpc), account: privateKeyToAccount(relayerKey) }) : null
@@ -55,7 +58,7 @@ export function explorer(db, { rpc, chainId, passport, relayerKey, secret, perDa
   const tripAddress = (userId) => privateKeyToAccount(tripKey(userId)).address
 
   /** What the browser needs to build the permission the owner approves. */
-  const plan = (userId) => ({ chainId, passport, tripKey: tripAddress(userId), until: now() + 7 * DAY })
+  const plan = (userId) => ({ chainId, passport, trips: tripsAt, tripKey: tripAddress(userId), until: now() + 7 * DAY })
 
   /** Keep a permission the owner approved, after checking it is for their Qali and allows nothing but stamping. */
   async function permit(userId, wanderer, serialized) {
@@ -63,7 +66,8 @@ export function explorer(db, { rpc, chainId, passport, relayerKey, secret, perDa
     let p
     try { p = readPermission(serialized) } catch { throw new Error('That approval could not be read.') }
     if (!p.account || getAddress(p.account) !== getAddress(wanderer)) throw new Error('That approval is for a different Qali.')
-    if (p.other || !p.calls.length || p.calls.some((c) => getAddress(c.target) !== getAddress(passport) || c.functionName !== 'stamp' || BigInt(c.valueLimit || 0) !== 0n)) throw new Error('That approval allows more than stamping the Passport.')
+    const allowed = (c) => BigInt(c.valueLimit || 0) === 0n && ((getAddress(c.target) === getAddress(passport) && c.functionName === 'stamp') || (tripsAt && getAddress(c.target) === getAddress(tripsAt) && c.functionName === 'bring'))
+    if (p.other || !p.calls.some((c) => c.functionName === 'stamp') || p.calls.some((c) => !allowed(c))) throw new Error('That approval allows more than stamping the Passport.')
     if (p.until < now() + 3600 || p.until > now() + MAX_DAYS * DAY) throw new Error('That approval has the wrong end date.')
     const acct = await onTrip(client, serialized, tripKey(userId))
     if (getAddress(acct.address) !== getAddress(wanderer)) throw new Error('That approval is for a different Qali.')
@@ -85,16 +89,25 @@ export function explorer(db, { rpc, chainId, passport, relayerKey, secret, perDa
     let row
     try {
       const qali = await onTrip(client, pm.permission, tripKey(userId))
-      const r = await go(client, relayer, qali, [{ to: passport, value: 0n, data: encodeFunctionData({ abi: PASSPORT_ABI, functionName: 'stamp', args: [getAddress(s.token)] }) }], { gas: 200_000n })
-      let visitor = null
+      // A claimed place also gives something: the souvenir, and the builder's one action. Both in the same visit.
+      const place = tripsAt ? claimed(s.token) : null
+      const bring = !!(place?.live && readPermission(pm.permission).calls.some((c) => c.functionName === 'bring'))
+      const calls = [{ to: passport, value: 0n, data: encodeFunctionData({ abi: PASSPORT_ABI, functionName: 'stamp', args: [getAddress(s.token)] }) }]
+      if (bring) calls.push({ to: tripsAt, value: 0n, data: encodeFunctionData({ abi: TRIPS_ABI, functionName: 'bring', args: [getAddress(s.token)] }) })
+      const r = await go(client, relayer, qali, calls, { gas: bring ? 700_000n : 200_000n })
+      let visitor = null, souvenir = null, action = null
       if (r.ok) {
         const rc = await client.getTransactionReceipt({ hash: r.hash })
         for (const l of rc.logs) {
           if (l.address.toLowerCase() !== passport.toLowerCase()) continue
           try { const e = decodeEventLog({ abi: PASSPORT_ABI, data: l.data, topics: l.topics }); if (e.eventName === 'Stamped') visitor = Number(e.args.visitor) } catch {}
         }
+        for (const l of bring ? rc.logs : []) {
+          if (l.address.toLowerCase() !== tripsAt.toLowerCase()) continue
+          try { const e = decodeEventLog({ abi: TRIPS_ABI, data: l.data, topics: l.topics }); if (e.eventName === 'Brought') { souvenir = e.args.souvenir ? place.souvenir : null; action = e.args.action ? 1 : 0 } } catch {}
+        }
       }
-      row = db.get('INSERT INTO trips (user_id, scout_id, token, at, tx, visitor, ok, error) VALUES (?,?,?,?,?,?,?,?) RETURNING *', userId, s.id, s.token, now(), r.hash, visitor, r.ok && visitor ? 1 : 0, r.ok ? null : 'The stamp did not go through.')
+      row = db.get('INSERT INTO trips (user_id, scout_id, token, at, tx, visitor, ok, error, souvenir, acted) VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING *', userId, s.id, s.token, now(), r.hash, visitor, r.ok && visitor ? 1 : 0, r.ok ? null : 'The stamp did not go through.', souvenir, action)
     } catch (e) {
       console.log('visit failed', userId, s.token, String(e.shortMessage || e.message).split('\n')[0], e.details || '')
       row = db.get('INSERT INTO trips (user_id, scout_id, token, at, tx, visitor, ok, error) VALUES (?,?,?,?,?,?,?,?) RETURNING *', userId, s.id, s.token, now(), null, null, 0, String(e.shortMessage || e.message).split('\n')[0].slice(0, 200))

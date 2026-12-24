@@ -232,7 +232,8 @@ const FAQ = [
   ['What is the Passport?', 'Every place your Qali goes into is stamped in its Passport, from its own account on Robinhood Chain, with the visitor number it got. Visitor #1 means your Qali was there first, and anyone can check it on the chain. Places Qali turned back from are listed too, but never stamped.'],
   ['I built a token. How do I use this?', 'Paste your address on the Builders page. Your token gets a public report, a live badge for your site that redraws after every visit, and a free JSON API that wallets and bots can read.'],
   ['Do I need a wallet?', 'No. You sign in with a passkey, which means Face ID, your fingerprint or your phone lock. That passkey owns your Qali\'s own account on Robinhood Chain, and there is nothing to write down.'],
-['Can Qali spend my money?', 'No. When you let Qali explore, your passkey approves one thing only: stamping its Passport. Your Qali\'s account itself refuses anything else, such as sending or approving tokens, and the approval ends by itself after seven days.'],
+['Can Qali spend my money?', 'No. When you let Qali explore, your passkey approves two things only: stamping its Passport and taking home the souvenir from a place its builder claimed. Your Qali\'s account itself refuses anything else, such as sending or approving tokens, and the approval ends by itself after seven days.'],
+  ['I launched a token. Can I claim its place?', 'Yes. Open your token\'s page on Qalibre and claim it with the wallet that launched it. Name a souvenir and every Qali that visits brings one home. You can also add one function on your own contract that Qali\'s visit runs, like a free mint. It is called by Qalibre\'s Trips contract, never by anyone\'s Qali, so it can never take anything from a visitor.'],
   ['What does it cost?', 'Nothing. Reading reports, sending Qali and the builder badge are all free.'],
 ]
 const FAQ_ID = { 'How does Qali decide where it is safe to go?': 'safety', 'What is on a postcard?': 'postcards', 'What is the Passport?': 'passport' }
@@ -313,7 +314,7 @@ const PAGE_CSS = `
 .top{padding:clamp(140px,16vw,200px) 0 clamp(60px,8vw,100px)}
 .top h1{font-weight:800;font-size:clamp(44px,6vw,84px);letter-spacing:-.055em;line-height:.94;max-width:900px}
 .top h1 em{font-style:normal;color:var(--blue)}
-.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4vw,56px) clamp(32px,5vw,80px);margin-top:clamp(40px,5vw,64px)}
+.bclaim .cl-l{font-weight:500;font-size:17px;line-height:1.6;color:rgba(11,27,63,.65);max-width:640px;margin:18px 0 26px}.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4vw,56px) clamp(32px,5vw,80px);margin-top:clamp(40px,5vw,64px)}
 .steps span{font-family:M;font-size:13px;letter-spacing:.2em;color:var(--blue)}
 .steps b{display:block;font-weight:800;font-size:24px;letter-spacing:-.03em;margin:10px 0 10px}
 .steps p{font-weight:500;font-size:17px;line-height:1.6;color:var(--mute)}
@@ -412,6 +413,9 @@ export function buildersPage(recent = []) {
  <li><span>03</span><b>A free API</b><p>Wallets, bots and launchpads can read the same report as JSON at /api/place/your-address and show it next to the buy button.</p></li>
  <li><span>04</span><b>A return visit</b><p>Qali goes back a week later. A token that is still clean says so on its badge, and a fresh launch can't fake that.</p></li>
 </ol></section>
+<section class="bsec bclaim"><div class="k">Claim your place</div><h2>Give every visitor <em>a souvenir.</em></h2>
+<p class="cl-l">Qali finds your token by itself. Claim its page with the wallet that launched it, name a souvenir, and every Qali that goes in brings one home in its own account. You can add one thing Qali does there too, like a free mint from your contract. Each visit is stamped on the chain with the visitor's number, so your first visitors can prove they were early.</p>
+<a class="cta" href="#bf">Find my token's page</a></section>
 <section class="bsec bgrid"><div><div class="k">What Qali checks</div><h2>The same rules <em>for everyone.</em></h2>
 <ul class="need">
  <li><b>Who holds it</b><span>Qali turns back when the top 10 wallets hold 60% or more.</span></li>
@@ -801,7 +805,7 @@ export function row(s) {
   return `<li class="row ${c}" data-go="${s.go ? 1 : 0}"><a href="/place/${s.token}"><span class="dot">${s.go ? ok : no}</span><span><b>${esc(s.name || s.symbol || 'Unnamed')}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>${esc(line)}</small></span><time>${ago(s.at)}</time></a></li>`
 }
 
-const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span class="dot">#${t.visitor}</span><span><b>${esc(t.s?.name || t.s?.symbol || 'A new place')}${t.s?.symbol ? `<span>$${esc(t.s.symbol)}</span>` : ''}</b><small>Visitor #${t.visitor} · stamped on the chain</small></span><time>${ago(t.at)}</time></a></li>`
+const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span class="dot">#${t.visitor}</span><span><b>${esc(t.s?.name || t.s?.symbol || 'A new place')}${t.s?.symbol ? `<span>$${esc(t.s.symbol)}</span>` : ''}</b><small>Visitor #${t.visitor} · ${t.souvenir ? `brought home ${esc(t.souvenir)}` : 'stamped on the chain'}</small></span><time>${ago(t.at)}</time></a></li>`
 
 /** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
 export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null } = {}) {
@@ -913,6 +917,18 @@ const PLACE_CSS = `
 .badgeprev{margin-top:14px;display:block}
 .fix{list-style:none;margin:12px 0 0;padding:0}.fix li{font-weight:500;font-size:14.5px;line-height:1.55;color:rgba(11,27,63,.75);padding:8px 0 8px 18px;position:relative}.fix li:before{content:"";position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:var(--blue)}
 .again{margin-top:18px}
+.cl{margin-top:14px;display:grid;gap:10px}.cl[hidden]{display:none}
+.cl label{display:grid;gap:6px;font:600 11px M,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(11,27,63,.5)}
+.cl input{font:500 15px M,monospace;padding:14px 16px;border-radius:14px;border:0;background:rgba(11,27,63,.056);color:var(--ink);outline:none;box-shadow:inset 0 0 0 1px rgba(11,27,63,.08);width:100%;min-width:0;letter-spacing:0;text-transform:none}
+.cl input:focus{box-shadow:inset 0 0 0 2px var(--blue)}.cl input::placeholder{color:rgba(11,27,63,.32)}
+.cl details summary{cursor:pointer;font:800 14.5px B,system-ui;color:var(--blue);list-style:none;padding:4px 0}.cl details summary::-webkit-details-marker{display:none}
+.cl details[open] summary{margin-bottom:10px}.cl details>div{display:grid;gap:10px}
+.cl small{font-weight:500;font-size:13px;line-height:1.5;color:rgba(11,27,63,.55)}
+.cl button{font:800 15px B,system-ui;padding:15px 20px;border-radius:999px;border:0;background:var(--blue);color:#fff;cursor:pointer;margin-top:4px}
+.cl button:disabled{opacity:.6;cursor:default}
+.by{font:500 12.5px M,monospace;color:rgba(11,27,63,.5);margin-top:6px;overflow-wrap:anywhere}
+.side .got{font-weight:700;color:var(--ink)}
+.side a.tx,.side .chg{font:800 14px B,system-ui;color:var(--blue);display:inline-block;margin-top:10px;margin-right:18px;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
 @media (max-width:860px){.plw{grid-template-columns:1fr;padding:90px 16px 70px}}`
 
 const FIXES = {
@@ -925,7 +941,7 @@ const FIXES = {
 }
 
 /** A place: the newest postcard, every visit, and what the builder can do with it. */
-export function placePage(token, s, visits, { base = 'https://qalibre.app' } = {}) {
+export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null } = {}) {
   const nm = s ? esc(s.name || s.symbol || 'Unnamed') : 'A place Qali has not visited'
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
@@ -939,7 +955,8 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app' } = {
 <aside class="side">
  <h2>Every visit</h2>${visits.length ? `<ul class="tl">${visits.slice().reverse().map((v) => `<li><span>${v.kind === 'return' ? 'Went back' : 'First visit'} · ${new Date(v.at * 1000).toUTCString().slice(5, 16)}</span><b class="${v.go ? 'g' : 'r'}">${v.go ? 'Passed' : 'Turned back'}</b></li>`).join('')}</ul>` : '<p>None yet.</p>'}
  <p>Qali goes back a week after the first visit to see whether the builder and the crowd stayed.</p>
- ${failed.length ? `<h2>Is this your token?</h2><p>What it takes to pass the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}</ul>` : ''}
+ ${claimPart(token, s, claim, creator, chain)}
+ ${failed.length ? `<h2>What it takes to pass</h2><p>For the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}</ul>` : ''}
  <h2>Put the badge on your site</h2><p>It updates itself after every visit, so it always shows what Qali found last.</p>
  <img class="badgeprev" src="/badge/${token}.svg" alt="Checked by Qali badge" height="40">
  <div class="code"><pre id="c1">${esc(html)}</pre><button data-c="c1">Copy</button></div>
@@ -948,9 +965,41 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app' } = {
  <div class="code"><pre id="c3">GET ${base}/api/place/${token}</pre><button data-c="c3">Copy</button></div>
 </aside></main>${footer('/place')}
 <script>(()=>{document.querySelectorAll('[data-c]').forEach((b)=>b.addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)})}))
+const cf=document.getElementById('cf'),chg=document.getElementById('chg')
+if(chg)chg.addEventListener('click',()=>{cf.hidden=false;chg.hidden=true;cf.elements.souvenir.focus()})
+if(cf){const cb=document.getElementById('cb'),ce=document.getElementById('cerr'),post=async(u,o)=>{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+cf.addEventListener('submit',async(ev)=>{ev.preventDefault();ce.textContent='';cb.disabled=true;cb.textContent='Check your wallet…'
+try{if(!window.ethereum)throw new Error('Open this page in the browser of the wallet that launched the token.')
+const accts=await window.ethereum.request({method:'eth_requestAccounts'}),acct=accts[0],v=(n)=>cf.elements[n].value
+const m=await post('/api/place/claim-message',{token:'${token}',souvenir:v('souvenir'),target:v('target'),fn:v('fn')})
+if(acct.toLowerCase()!==m.creator.toLowerCase())throw new Error('Switch to the wallet that launched it, '+m.creator.slice(0,6)+'…'+m.creator.slice(-4)+'.')
+const hex='0x'+Array.from(new TextEncoder().encode(m.message)).map((x)=>x.toString(16).padStart(2,'0')).join('')
+const sig=await window.ethereum.request({method:'personal_sign',params:[hex,acct]})
+cb.textContent='Saving on the chain…';await post('/api/place/claim',{message:m.message,signature:sig});location.reload()}
+catch(x){ce.textContent=x.code===4001?'Not signed. Nothing changed.':(x.message||'That did not work.');cb.disabled=false;cb.textContent='Claim with the launch wallet'}})}
 const f=document.getElementById('vf'),b=document.getElementById('vb'),e=document.getElementById('verr')
 f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.textContent='Qali is on the way…';e.textContent=''
 try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
+}
+
+/** The builder's part of a place page: what a claimed place gives, or how to claim it. */
+function claimPart(token, s, c, creator, chain) {
+  const short = (a) => a.slice(0, 6) + '…' + a.slice(-4)
+  const nm = esc(s?.symbol ? '$' + s.symbol : s?.name || 'it')
+  const form = (open) => creator ? `<form class="cl" id="cf"${open ? '' : ' hidden'}>
+  <label>Souvenir<input name="souvenir" maxlength="32" placeholder="Harbour pass" value="${esc(c?.souvenir || '')}" required></label>
+  <details${c?.target ? ' open' : ''}><summary>Add one thing Qali does here</summary><div>
+   <label>Your contract<input name="target" placeholder="0x…" spellcheck="false" autocomplete="off" value="${esc(c?.target || '')}"></label>
+   <label>Function<input name="fn" placeholder="mint(address)" spellcheck="false" autocomplete="off" value="${esc(c?.fn || '')}"></label>
+   <small>Qali calls it with its own address, like a free mint. The call comes from Qalibre's Trips contract, so your contract can never take anything from a Qali.</small>
+  </div></details>
+  <button id="cb">Claim with the launch wallet</button><div class="err" id="cerr" role="status"></div>
+ </form>` : ''
+  if (c) return `<h2>Claimed by its builder</h2><p>Every Qali that visits brings home <span class="got">${esc(c.souvenir)}</span>${c.target ? `, and <span class="got">${esc(c.fn.replace('(address)', ''))}</span> runs for it on ${short(c.target)}` : ''}.</p>
+ ${c.live && c.tx && chain ? `<a class="tx" href="${chain.explorer}/tx/${c.tx}" target="_blank" rel="noopener">Set on the chain →</a>` : '<p>Going on the chain shortly.</p>'}${creator ? '<button class="chg" id="chg" type="button">Change it</button>' : ''}
+ ${form(false)}`
+  return `<h2>Is this your place?</h2><p>${creator ? `Claim it with the wallet that launched ${nm}. Every Qali that visits brings home your souvenir, and you can add one thing it does here.` : 'Qali has not found who launched this token yet. Claiming opens once it has.'}</p>
+ ${creator ? `<div class="by">Launched by ${short(creator)}</div>` : ''}${form(true)}`
 }
 
 /** The live badge: a small stamp that shows what Qali found on its last visit. */

@@ -18,6 +18,7 @@ import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
 import { explorer } from './explore.js'
+import { places } from './places.js'
 import { createHash } from 'node:crypto'
 import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
 
@@ -43,7 +44,8 @@ const sc = WANDER ? scouts(db) : null
 // Qali's visits run on Robinhood Chain testnet until mainnet is switched on. Off until QALI_PASSPORT is set.
 const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
-const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
+const pl = WANDER ? places(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, trips: process.env.QALI_TRIPS || null, relayerKey: rk, host: new URL(cfg.BASE_URL).host, avoid: [process.env.QALI_PASSPORT] }) : null
+const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
@@ -269,7 +271,7 @@ const server = createServer(async (req, res) => {
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
     if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
       const t = p.slice(7)
-      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL }))
+      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || null, chain: QCHAIN }))
     }
     if (WANDER && /^\/badge\/(0x[0-9a-fA-F]{40}|sample)\.svg$/.test(p)) {
       const t = p.slice(7, -4)
@@ -280,6 +282,20 @@ const server = createServer(async (req, res) => {
       const s = sc.place(p.slice(11))
       res.writeHead(s ? 200 : 404, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=120' })
       return res.end(JSON.stringify(s ? { token: s.token, symbol: s.symbol, name: s.name, checked: s.at, visit: s.kind, passed: s.go, reasons: s.reasons, notes: s.flags, facts: s.facts, url: `${cfg.BASE_URL}/place/${s.token}`, badge: `${cfg.BASE_URL}/badge/${s.token}.svg` } : { error: 'Qali has not visited this token yet.' }))
+    }
+    if (WANDER && (p === '/api/place/claim-message' || p === '/api/place/claim') && req.method === 'POST') {
+      const b = (await json(req)) || {}
+      if (!allowed('claim:' + ip, 20)) return out(429, { error: 'Too many tries. Wait a few minutes.' })
+      try {
+        if (p === '/api/place/claim-message') return out(200, pl.message(String(b.token || '').trim(), b))
+        return out(200, { place: await pl.claim(b.message, b.signature) })
+      } catch (e) { return out(400, { error: e.message }) }
+    }
+    if (WANDER && /^\/souvenir\/[0-9a-f]{64}\.json$/.test(p)) {
+      const t = '0x' + p.slice(34, 74), c = pl.get(t), s = sc.place(t)
+      if (!c) return out(404, { error: 'No souvenir here.' })
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=600' })
+      return res.end(JSON.stringify({ name: c.souvenir, description: `Brought home by Qali from ${s?.name || s?.symbol || 'a place'} on Robinhood Chain.`, image: `${cfg.BASE_URL}${s?.painted ? `/art/${s.id}.jpg` : `/wander/${s?.scene || 'market'}.webp`}`, external_url: `${cfg.BASE_URL}/place/${c.token}` }))
     }
     if (WANDER && p === '/api/place/visit' && req.method === 'POST') {
       const b = (await json(req)) || {}
@@ -409,6 +425,7 @@ if (process.env.NO_LOOPS !== '1') {
   every(20_000, 'watch', eng.watch)
   if (WANDER) every(60_000, 'scout', () => sc.tick())
   if (WANDER && ex.on) every(5 * 60_000, 'explore', () => ex.tick())
+  if (WANDER && pl.on) every(10 * 60_000, 'places', () => pl.catchUp())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
   if (bot.on) every(60_000, 'xbot', bot.tick)
 }
