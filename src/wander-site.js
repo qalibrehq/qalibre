@@ -528,7 +528,7 @@ const MY_CSS = `
 body.me-app{background:#14153A;color:#FBF8F1;overflow-x:hidden}
 body.me-app nav{background:transparent!important;box-shadow:none!important}
 .st{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;isolation:isolate;background:radial-gradient(46% 34% at 50% 76%,rgba(255,168,96,.30),transparent 72%),radial-gradient(60% 55% at 22% 8%,rgba(96,112,255,.30),transparent 70%),linear-gradient(180deg,#26286A 0%,#191A48 55%,#121335 100%)}
-.st:before{content:"";position:absolute;z-index:-1;left:50%;bottom:23%;width:min(620px,86vw);height:70px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,130,.5),rgba(255,196,130,0))}
+.st:before{content:"";position:absolute;z-index:-1;left:50%;bottom:calc(23% + 60px);width:min(620px,86vw);height:70px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,130,.5),rgba(255,196,130,0))}
 .who{position:absolute;left:clamp(22px,5vw,72px);top:clamp(96px,14vh,140px);right:22px}
 .who h1{font-weight:800;font-size:clamp(46px,7vw,112px);letter-spacing:-.06em;line-height:.9;overflow-wrap:anywhere}
 .who p{font-family:M;font-size:12px;letter-spacing:.14em;color:rgba(251,248,241,.55);margin-top:16px}
@@ -536,23 +536,33 @@ body.me-app nav{background:transparent!important;box-shadow:none!important}
 .ready{margin-top:18px;display:flex;align-items:center;gap:9px;font-weight:500;font-size:14px;color:rgba(251,248,241,.75)}
 .ready i{width:8px;height:8px;border-radius:50%;background:#FFB877;animation:pulse 2.2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,184,119,.6)}70%{box-shadow:0 0 0 10px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
-.obj{position:absolute;left:50%;bottom:25%;transform:translate(-50%,0);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);opacity:0;pointer-events:none}
+.obj{position:absolute;left:50%;bottom:calc(25% + 60px);transform:translate(-50%,0);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);opacity:0;pointer-events:none}
 .obj.on{opacity:1;pointer-events:auto}
 .obj:not(.on){transform:translate(-50%,18px) scale(.97)}
 .o-qali img{display:block;width:min(400px,34vw,46vh);height:auto;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 28px 30px rgba(0,0,0,.45))}
-.o-pass{bottom:28%}.o-pass .pp{width:min(480px,86vw);transform:rotate(-3deg)}
-.o-post{bottom:29%}.o-post .card0{width:min(340px,74vw);aspect-ratio:1.5;border-radius:14px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:16px;gap:14px;box-shadow:0 40px 60px -30px rgba(0,0,0,.7)}
+.o-pass{bottom:calc(28% + 60px)}.o-pass .pp{width:min(480px,86vw);transform:rotate(-3deg)}
+.o-post{bottom:calc(29% + 60px)}.o-post .card0{width:min(340px,74vw);aspect-ratio:1.5;border-radius:14px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:16px;gap:14px;box-shadow:0 40px 60px -30px rgba(0,0,0,.7)}
 .o-post .card0 i{border-radius:8px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
 .o-post .card0 b{border-left:1px dashed rgba(11,27,63,.15);display:flex;flex-direction:column;gap:10px;padding:8px 0 0 12px}
 .o-post .card0 b:before,.o-post .card0 b:after{content:"";height:5px;border-radius:3px;background:rgba(11,27,63,.12)}
 @media (prefers-reduced-motion:reduce){.o-qali img{animation:none}.obj{transition:none}}
-.dock{position:absolute;left:0;right:0;bottom:clamp(26px,5vh,48px);text-align:center;padding:0 20px}
+.dock{position:absolute;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 20px}
+.tabbar{position:fixed;z-index:40;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:28px;background:rgba(18,19,52,.66);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 20px 40px -14px rgba(0,0,0,.55)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:92px;padding:9px 14px 8px;border:0;border-radius:22px;background:transparent;color:rgba(251,248,241,.5);cursor:pointer;font:500 12px B,system-ui;letter-spacing:.01em;transition:background .25s,color .25s}
+.tabbar button span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar svg{width:26px;height:26px}
+.tabbar .f{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .25s}
+.tabbar .s{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .e{fill:currentColor}
+.tabbar button:hover{color:#FBF8F1}
+.tabbar button[aria-selected=true]{background:rgba(255,255,255,.1);color:#FFE3A8}
+.tabbar button[aria-selected=true] .f{fill:rgba(255,227,168,.16)}
 .modes{display:inline-flex;gap:clamp(22px,4vw,40px);margin-bottom:22px}
 .modes button{font:800 clamp(17px,1.6vw,20px) B,system-ui;letter-spacing:-.02em;color:rgba(251,248,241,.45);background:none;border:0;padding:8px 0;cursor:pointer;position:relative;transition:color .25s}
 .modes button:after{content:"";position:absolute;left:50%;right:50%;bottom:0;height:2px;border-radius:2px;background:#FFB877;transition:left .3s,right .3s}
 .modes button[aria-selected=true]{color:#FBF8F1}.modes button[aria-selected=true]:after{left:0;right:0}
 .modes button:hover{color:#FBF8F1}
-.say2{min-height:96px;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;gap:12px}
+.say2{min-height:84px;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;gap:12px}
 .say2>div[hidden]{display:none}
 .say2 p{font-weight:500;font-size:15px;line-height:1.5;color:rgba(251,248,241,.62);max-width:420px}
 .sw{display:flex;gap:12px;justify-content:center;border:0;padding:0;margin:0 0 12px}
@@ -568,9 +578,10 @@ body.me-app nav{background:transparent!important;box-shadow:none!important}
  .who{top:88px}.who h1{font-size:clamp(40px,12vw,56px)}.who p{font-family:B,system-ui;font-weight:500;font-size:13px;letter-spacing:0;margin-top:10px;text-transform:lowercase}
  .ready{font-size:13px;margin-top:14px}
  .o-qali img{width:min(58vw,40vh)}
- .obj{bottom:27%}.o-pass,.o-post{bottom:31%}
- .modes{gap:20px;margin-bottom:14px}.modes button{font-size:16px}
+ .obj{bottom:calc(27% + 70px)}
+ .st:before{bottom:calc(27% + 44px);height:56px}.o-pass,.o-post{bottom:calc(31% + 66px)}
  .say2{min-height:100px}
+ .tabbar{left:12px;right:12px;transform:none;justify-content:space-between}.tabbar button{flex:1;min-width:0;padding:9px 6px 8px}
  .sw{gap:10px}.sw label{width:32px;height:32px}
  .links .mine{display:none}
 }`
@@ -583,7 +594,7 @@ export function myPage(w) {
   const short = w.address.slice(0, 6) + '…' + w.address.slice(-4)
   const mrz = ('P<QALI<<' + w.name.toUpperCase().replace(/[^A-Z0-9]+/g, '<') + '<'.repeat(40)).slice(0, 44).replace(/</g, '&lt;')
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
-  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS)}<body class="dusk inside me-app">${nav('/qali')}
+  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS).replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')}<body class="dusk inside me-app">${nav('/qali')}
 <main class="st">
 <div class="who"><h1>${name}</h1><p><b>0</b> STAMPS · <b>0</b> POSTCARDS · <b>0</b> SOUVENIRS</p><div class="ready"><i></i>Ready to go · first trips open soon</div></div>
 <div class="obj o-qali on" id="o-qali"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"></div>
@@ -592,13 +603,18 @@ export function myPage(w) {
 <div class="pp-f"><div><small>EXPLORER</small><b class="nm">${name}</b></div><div class="two2"><div><small>SINCE</small><b>${since}</b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b>${short}</b></div></div>
 <div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div>
 <div class="obj o-post" id="o-post" aria-hidden="true"><div class="card0"><i></i><b></b></div></div>
-<div class="dock"><div class="modes" role="tablist"><button role="tab" aria-selected="true" data-m="qali">${name}</button><button role="tab" aria-selected="false" data-m="pass">Passport</button><button role="tab" aria-selected="false" data-m="post">Postcards</button></div>
+<div class="dock">
 <div class="say2"><div data-s="qali"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div>
 <div data-s="pass" hidden><p>Every place ${name} visits is stamped here and kept on Robinhood Chain, where nobody can change it.</p></div>
 <div data-s="post" hidden><p>No postcards yet. ${name} writes home from every trip, with what it read on the chain.</p></div></div></div>
 </main>
+<div class="tabbar" role="tablist" aria-label="Your Qali">
+<button role="tab" aria-selected="true" data-m="qali"><svg viewBox="0 0 28 28" aria-hidden="true"><path class="f" d="M7 16.5a7 7 0 0 1 14 0v2.5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path class="s" d="M3.5 12.6c3-1.4 6.6-2.1 10.5-2.1s7.5.7 10.5 2.1M8.6 11.2C9 7.4 11.2 5 14 5s5 2.4 5.4 6.2"/><circle class="e" cx="11.6" cy="16.8" r="1.3"/><circle class="e" cx="16.4" cy="16.8" r="1.3"/></svg><span>${name}</span></button>
+<button role="tab" aria-selected="false" data-m="pass"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="6" y="3.5" width="16" height="21" rx="3"/><circle class="s" cx="14" cy="12" r="3.6"/><path class="s" d="M10.5 19h7"/></svg><span>Passport</span></button>
+<button role="tab" aria-selected="false" data-m="post"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="3" y="6.5" width="22" height="15" rx="2.6"/><path class="s" d="M14 9.5v9M16.8 11.5h4M16.8 14.5h4"/><rect class="s" x="6" y="9.5" width="5" height="5" rx="1"/></svg><span>Postcards</span></button>
+</div>
 <script>
-(()=>{const ms=[...document.querySelectorAll('.modes button')]
+(()=>{const ms=[...document.querySelectorAll('.tabbar button')]
 const pick=(m)=>{ms.forEach((b)=>b.setAttribute('aria-selected',b.dataset.m===m));document.querySelectorAll('.obj').forEach((o)=>{const on=o.id==='o-'+m;o.classList.toggle('on',on);o.setAttribute('aria-hidden',!on)});document.querySelectorAll('.say2>div').forEach((d)=>d.hidden=d.dataset.s!==m)}
 ms.forEach((b)=>b.addEventListener('click',()=>{pick(b.dataset.m);history.replaceState(null,'','#'+b.dataset.m)}))
 const h=location.hash.slice(1);if(h==='pass'||h==='post')pick(h)
