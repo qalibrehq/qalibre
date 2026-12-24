@@ -941,15 +941,15 @@ const FIXES = {
 }
 
 /** A place: the newest postcard, every visit, and what the builder can do with it. */
-export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null } = {}) {
+export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null, me = null } = {}) {
   const nm = s ? esc(s.name || s.symbol || 'Unnamed') : 'A place Qali has not visited'
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
   const md = `[![Checked by Qali](${badge})](${page})`
   const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">` : ''
   const failed = s && !s.go ? check(s.facts).failed : []
-  return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS).replace('</head>', og + '</head>')}<body class="me-app">${nav('/place')}
-<main class="plw"><div><div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
+  return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app">${nav('/place')}
+<main class="plw"><div>${back(me)}<div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
 <div style="margin-top:30px">${s ? postcard(s, 'sunset', { share: true }) : `<p class="empty">Qali has not been here yet. Send it now, it takes a few seconds.</p>`}</div>
 <form class="bar again" id="vf"><button id="vb" style="flex:1">${s ? 'Ask Qali to look again' : 'Send Qali here'}</button></form><div class="err" id="verr" role="status"></div></div>
 <aside class="side">
@@ -982,6 +982,17 @@ f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.te
 try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
 }
 
+const BACK_CSS = `.back{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;font:800 14.5px B,system-ui;color:var(--ink);text-decoration:none;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(11,27,63,.056);transition:background .2s}.back:hover{background:rgba(11,27,63,.09)}.back svg{transition:transform .2s}.back:hover svg{transform:translateX(-3px)}.back[hidden]{display:none}`
+const BACK_ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+/** A back link. Signed in: back to your Qali (to the tab you left, when you came from it). Otherwise: back to the Qalibre page you came from, if any. */
+function back(me) {
+  const PAGES = { '/today': 'Today', '/builders': 'Builders', '/faq': 'FAQ', '/': 'Qalibre' }
+  return `<a class="back" id="back" href="${me ? '/qali' : '/today'}"${me ? '' : ' hidden'}>${BACK_ARROW}<span>${me ? `Back to ${esc(me.name)}` : 'Back'}</span></a>
+<script>(()=>{const b=document.getElementById('back');let r;try{r=new URL(document.referrer)}catch{return}if(r.origin!==location.origin)return
+const P=${JSON.stringify(PAGES)};if(r.pathname==='/qali'){b.href='/qali'+r.hash}else if(!${me ? 'true' : 'false'}&&P[r.pathname]){b.href=r.pathname;b.lastElementChild.textContent='Back to '+P[r.pathname];b.hidden=false}else return
+b.addEventListener('click',(e)=>{if(history.length>1){e.preventDefault();history.back()}})})()</script>`
+}
+
 /** The builder's part of a place page: what a claimed place gives, or how to claim it. */
 function claimPart(token, s, c, creator, chain) {
   const short = (a) => a.slice(0, 6) + '…' + a.slice(-4)
@@ -1012,11 +1023,11 @@ export function badge(s) {
 const PUB_CSS = `.cta.ghost2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}body.pub{background:var(--paper);color:var(--ink)}.pubw{max-width:760px;margin:0 auto;padding:110px clamp(16px,4vw,40px) 80px}.pubw .k{color:var(--blue)}.pubw .cta{margin-top:0}.pubw .end{margin-top:40px}.pubw .th{font-weight:800;font-size:clamp(34px,5vw,56px);letter-spacing:-.045em;line-height:1}.pubw .th em{font-style:normal;color:var(--blue)}.pubw .lead{font-weight:500;font-size:16.5px;line-height:1.55;color:rgba(11,27,63,.62);margin-top:14px;max-width:560px}.pubw .end{display:flex;gap:12px;flex-wrap:wrap}`
 
 /** A postcard on its own page, to share. */
-export function postcardPage(s) {
+export function postcardPage(s, { me = null } = {}) {
   const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : 'a new place'}: ${s.go ? 'checks passed' : 'turned back'}`
   const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">`
-  return `${head(`${t} · Qalibre`, 'Qali visits every new launch on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS).replace('</head>', og + '</head>')}<body class="me-app pub">${nav('/p')}
-<main class="pubw"><div class="k">A postcard from Qali</div>${postcard(s, 'sunset', { share: false })}
+  return `${head(`${t} · Qalibre`, 'Qali visits every new launch on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app pub">${nav('/p')}
+<main class="pubw">${back(me)}<div class="k">A postcard from Qali</div>${postcard(s, me?.scarf || 'sunset', { share: false })}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
 }
 

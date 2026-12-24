@@ -271,7 +271,7 @@ const server = createServer(async (req, res) => {
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
     if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
       const t = p.slice(7)
-      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || null, chain: QCHAIN }))
+      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) }))
     }
     if (WANDER && /^\/badge\/(0x[0-9a-fA-F]{40}|sample)\.svg$/.test(p)) {
       const t = p.slice(7, -4)
@@ -312,7 +312,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && /^\/p\/\d+$/.test(p)) {
       const s = sc.get(Number(p.slice(3)))
-      return s ? html(postcardPage(s)) : html(notFound(env), 404)
+      return s ? html(postcardPage(s, { me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) })) : html(notFound(env), 404)
     }
     if (WANDER && /^\/art\/\d+\.jpg$/.test(p)) {
       const img = sc.art(Number(p.slice(5, -4)))
