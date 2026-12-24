@@ -525,73 +525,57 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const wear = (k) => '/wander/film/wave' + (k === 'sunset' ? '' : '_' + k) + '.webp'
 
 const MY_CSS = `
-body.me-app{background:#16173C;color:#FBF8F1}
+body.me-app{background:#14153A;color:#FBF8F1;overflow-x:hidden}
 body.me-app nav{background:transparent!important;box-shadow:none!important}
-.app{min-height:100vh;min-height:100svh;padding:88px clamp(16px,3vw,40px) 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);gap:clamp(16px,2vw,28px);max-width:1440px;margin:0 auto}
-.scene{position:relative;border-radius:32px;overflow:hidden;min-height:520px;background:radial-gradient(55% 45% at 50% 78%,rgba(255,170,100,.32),transparent 70%),radial-gradient(70% 60% at 30% 0%,rgba(91,110,255,.38),transparent 70%),linear-gradient(180deg,#2A2C6E 0%,#1B1C4A 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.scene:before{content:"";position:absolute;left:50%;bottom:9%;width:62%;height:11%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,140,.5),rgba(255,200,140,0))}
-.scene img{position:absolute;left:50%;bottom:11%;width:min(54%,400px);height:auto;transform:translateX(-50%);animation:bobx 3.4s ease-in-out infinite;filter:drop-shadow(0 26px 30px rgba(0,0,0,.4))}
-@keyframes bobx{50%{transform:translate(-50%,-12px)}}
-@media (prefers-reduced-motion:reduce){.scene img{animation:none}}
-.id{position:absolute;left:clamp(20px,3vw,36px);top:clamp(20px,3vw,34px);right:20px}
-.id h1{font-weight:800;font-size:clamp(40px,5vw,76px);letter-spacing:-.055em;line-height:.92;overflow-wrap:anywhere}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chips span{font-family:M;font-size:11px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(251,248,241,.78)}
-.chips b{color:#FBF8F1;font-weight:500}
-.state{position:absolute;left:50%;bottom:clamp(16px,3vw,26px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:500;font-size:14px;padding:10px 16px;border-radius:99px;background:rgba(10,11,40,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-.state i{width:8px;height:8px;border-radius:50%;background:#FFB877;animation:pulse 2.2s infinite}
+.st{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;isolation:isolate;background:radial-gradient(46% 34% at 50% 76%,rgba(255,168,96,.30),transparent 72%),radial-gradient(60% 55% at 22% 8%,rgba(96,112,255,.30),transparent 70%),linear-gradient(180deg,#26286A 0%,#191A48 55%,#121335 100%)}
+.st:before{content:"";position:absolute;z-index:-1;left:50%;bottom:23%;width:min(620px,86vw);height:70px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,130,.5),rgba(255,196,130,0))}
+.who{position:absolute;left:clamp(22px,5vw,72px);top:clamp(96px,14vh,140px);right:22px}
+.who h1{font-weight:800;font-size:clamp(46px,7vw,112px);letter-spacing:-.06em;line-height:.9;overflow-wrap:anywhere}
+.who p{font-family:M;font-size:12px;letter-spacing:.14em;color:rgba(251,248,241,.55);margin-top:16px}
+.who p b{color:#FBF8F1;font-weight:500}
+.ready{margin-top:18px;display:flex;align-items:center;gap:9px;font-weight:500;font-size:14px;color:rgba(251,248,241,.75)}
+.ready i{width:8px;height:8px;border-radius:50%;background:#FFB877;animation:pulse 2.2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,184,119,.6)}70%{box-shadow:0 0 0 10px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
-.panel{border-radius:32px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:14px;display:flex;flex-direction:column;min-height:0}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:18px;background:rgba(0,0,0,.22)}
-.seg button{font:800 15px B,system-ui;color:rgba(251,248,241,.6);background:none;border:0;padding:12px 6px;border-radius:14px;cursor:pointer;transition:background .2s,color .2s}
-.seg button[aria-selected=true]{background:#FBF8F1;color:#16173C}
-.tab{padding:24px 12px 8px;flex:1}.tab[hidden]{display:none}
-.row+.row{margin-top:26px}
-.row h3{font-family:M;font-size:11px;letter-spacing:.18em;color:rgba(251,248,241,.5);font-weight:500;margin-bottom:12px;display:flex;justify-content:space-between}
-.row h3 em{font-style:normal;color:#FBF8F1;letter-spacing:.06em}
-.sw{display:flex;gap:10px;border:0;padding:0;margin:0}
-.sw label{position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .2s}
-.sw label:hover{transform:scale(1.08)}
+.obj{position:absolute;left:50%;bottom:25%;transform:translate(-50%,0);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);opacity:0;pointer-events:none}
+.obj.on{opacity:1;pointer-events:auto}
+.obj:not(.on){transform:translate(-50%,18px) scale(.97)}
+.o-qali img{display:block;width:min(400px,34vw,46vh);height:auto;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 28px 30px rgba(0,0,0,.45))}
+.o-pass{bottom:28%}.o-pass .pp{width:min(480px,86vw);transform:rotate(-3deg)}
+.o-post{bottom:29%}.o-post .card0{width:min(340px,74vw);aspect-ratio:1.5;border-radius:14px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:16px;gap:14px;box-shadow:0 40px 60px -30px rgba(0,0,0,.7)}
+.o-post .card0 i{border-radius:8px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
+.o-post .card0 b{border-left:1px dashed rgba(11,27,63,.15);display:flex;flex-direction:column;gap:10px;padding:8px 0 0 12px}
+.o-post .card0 b:before,.o-post .card0 b:after{content:"";height:5px;border-radius:3px;background:rgba(11,27,63,.12)}
+@media (prefers-reduced-motion:reduce){.o-qali img{animation:none}.obj{transition:none}}
+.dock{position:absolute;left:0;right:0;bottom:clamp(26px,5vh,48px);text-align:center;padding:0 20px}
+.modes{display:inline-flex;gap:clamp(22px,4vw,40px);margin-bottom:22px}
+.modes button{font:800 clamp(17px,1.6vw,20px) B,system-ui;letter-spacing:-.02em;color:rgba(251,248,241,.45);background:none;border:0;padding:8px 0;cursor:pointer;position:relative;transition:color .25s}
+.modes button:after{content:"";position:absolute;left:50%;right:50%;bottom:0;height:2px;border-radius:2px;background:#FFB877;transition:left .3s,right .3s}
+.modes button[aria-selected=true]{color:#FBF8F1}.modes button[aria-selected=true]:after{left:0;right:0}
+.modes button:hover{color:#FBF8F1}
+.say2{min-height:96px;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;gap:12px}
+.say2>div[hidden]{display:none}
+.say2 p{font-weight:500;font-size:15px;line-height:1.5;color:rgba(251,248,241,.62);max-width:420px}
+.sw{display:flex;gap:12px;justify-content:center;border:0;padding:0;margin:0 0 12px}
+.sw label{position:relative;width:30px;height:30px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);transition:transform .2s}
+.sw label:hover{transform:scale(1.12)}
 .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.sw label:has(input:checked){box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 3px #1E1F50,0 0 0 5px #FBF8F1}
+.sw label:has(input:checked){box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 0 0 3px #17184A,0 0 0 4.5px #FBF8F1}
 .sw label:has(input:focus-visible){outline:2px solid #FFB877;outline-offset:6px}
-.slots{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:10px}
-.slot{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:rgba(251,248,241,.28)}
-.slot.on{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px #FBF8F1;color:#FBF8F1}
-.slot svg{display:block}
-.note{font-weight:500;font-size:14px;line-height:1.5;color:rgba(251,248,241,.55);margin-top:14px}
-.tab .pp{width:100%;transform:rotate(-2deg);margin:4px 0 0}
-.tab .pp:hover{transform:rotate(-1deg)}
-.pc0{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 0 6px}
-.pc0 .card0{width:190px;height:126px;border-radius:12px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:12px;gap:10px;box-shadow:0 26px 40px -22px rgba(0,0,0,.6)}
-.pc0 .card0 i{border-radius:7px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
-.pc0 .card0 b{border-left:1px dashed rgba(11,27,63,.15);display:flex;flex-direction:column;gap:8px;padding:6px 0 0 10px}
-.pc0 .card0 b:before,.pc0 .card0 b:after{content:"";height:4px;border-radius:2px;background:rgba(11,27,63,.12)}
-.pc0 p{font-weight:500;font-size:15px;line-height:1.5;color:rgba(251,248,241,.62);margin-top:22px;max-width:300px}
-.pc0 p b{display:block;color:#FBF8F1;font-weight:800;font-size:18px;margin-bottom:4px}
-.saved{color:#7BE0A8!important;opacity:0;transition:opacity .3s}.saved.on{opacity:1}
-.mini{max-width:1440px;margin:0 auto;padding:6px clamp(16px,3vw,40px) 26px;display:flex;justify-content:space-between;font-family:M;font-size:11px;letter-spacing:.06em;color:rgba(251,248,241,.4)}
-.mini a{color:inherit;text-decoration:none}.mini a:hover{color:#FBF8F1}
+#scn{transition:color .3s}#scn.ok{color:#7BE0A8}
 .links .mine{color:#FFE3A8;font-weight:800}
 @media (max-width:860px){
- .app{grid-template-columns:1fr;padding:76px 12px 12px;gap:12px;min-height:0}
- .scene{min-height:0;height:min(58svh,480px);border-radius:28px}
- .scene img{width:min(52%,230px)}
- .id h1{font-size:clamp(34px,10vw,48px)}
- .chips{flex-wrap:nowrap;gap:6px}.chips span{font-size:9.5px;padding:6px 8px;letter-spacing:.08em;white-space:nowrap}
- .slots{grid-template-columns:repeat(4,1fr)}
- .state{font-size:13px;padding:9px 14px}
- .panel{border-radius:28px;padding:10px}
- .tab{padding:20px 8px 6px}
- .sw{justify-content:space-between;gap:6px}.sw label{width:36px;height:36px;flex:none}
+ .st{min-height:560px}
+ .who{top:88px}.who h1{font-size:clamp(40px,12vw,56px)}.who p{font-family:B,system-ui;font-weight:500;font-size:13px;letter-spacing:0;margin-top:10px;text-transform:lowercase}
+ .ready{font-size:13px;margin-top:14px}
+ .o-qali img{width:min(58vw,40vh)}
+ .obj{bottom:27%}.o-pass,.o-post{bottom:31%}
+ .modes{gap:20px;margin-bottom:14px}.modes button{font-size:16px}
+ .say2{min-height:100px}
+ .sw{gap:10px}.sw label{width:32px;height:32px}
  .links .mine{display:none}
- .mini{padding-bottom:20px;justify-content:center}.mini span+span{display:none}
 }`
 
-const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>'
-const HAT = '<svg width="38" height="24" viewBox="0 0 34 22" aria-hidden="true"><ellipse cx="17" cy="16" rx="16" ry="4.5" fill="#F4E7BF"/><path d="M8 15c0-8 4-12 9-12s9 4 9 12z" fill="#FFF1C9"/><path d="M8 12.5q9 3 18 0v2.6q-9 3-18 0z" fill="var(--sc,#FF7A45)"/></svg>'
-
-/** Your Qali, signed in: one screen with Qali in its scene, and its wardrobe, Passport and postcards beside it. */
+/** Your Qali, signed in: one scene. Qali stands in it; Passport and Postcards take its place when you pick them. */
 export function myPage(w) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
   const sc = SCARVES.find(([k]) => k === scarf)
@@ -600,32 +584,28 @@ export function myPage(w) {
   const mrz = ('P<QALI<<' + w.name.toUpperCase().replace(/[^A-Z0-9]+/g, '<') + '<'.repeat(40)).slice(0, 44).replace(/</g, '&lt;')
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
   return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS)}<body class="dusk inside me-app">${nav('/qali')}
-<main class="app">
-<section class="scene" aria-label="${name}"><div class="id"><h1>${name}</h1><div class="chips"><span><b>0</b> STAMPS</span><span><b>0</b> POSTCARDS</span><span><b>0</b> SOUVENIRS</span></div></div>
-<img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="state"><i></i>Ready to go · first trips open soon</div></section>
-<section class="panel"><div class="seg" role="tablist"><button role="tab" aria-selected="true" aria-controls="t-qali" id="b-qali">Wardrobe</button><button role="tab" aria-selected="false" aria-controls="t-pass" id="b-pass">Passport</button><button role="tab" aria-selected="false" aria-controls="t-post" id="b-post">Postcards</button></div>
-<div class="tab" id="t-qali" role="tabpanel" aria-labelledby="b-qali">
-<div class="row"><h3><span>SCARF</span><em id="scn">${sc[2]}</em></h3><fieldset class="sw"><legend class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset></div>
-<div class="row"><h3><span>HAT</span><em>Straw hat</em></h3><div class="slots"><div class="slot on" id="hat" style="--sc:${sc[1]}" title="Straw hat">${HAT}</div><div class="slot" title="Earned on a trip">${LOCK}</div><div class="slot" title="Earned on a trip">${LOCK}</div><div class="slot" title="Earned on a trip">${LOCK}</div></div></div>
-<div class="row"><h3><span>SOUVENIRS</span><em>0</em></h3><div class="slots"><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div></div><p class="note">Every place ${name} visits leaves a souvenir. Some can be worn.</p></div>
-</div>
-<div class="tab" id="t-pass" role="tabpanel" aria-labelledby="b-pass" hidden><div class="pp done"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
+<main class="st">
+<div class="who"><h1>${name}</h1><p><b>0</b> STAMPS · <b>0</b> POSTCARDS · <b>0</b> SOUVENIRS</p><div class="ready"><i></i>Ready to go · first trips open soon</div></div>
+<div class="obj o-qali on" id="o-qali"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"></div>
+<div class="obj o-pass" id="o-pass" aria-hidden="true"><div class="pp done"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
 <div class="pp-ph"><img class="wear" src="${wear(scarf)}" width="562" height="627" alt=""></div>
 <div class="pp-f"><div><small>EXPLORER</small><b class="nm">${name}</b></div><div class="two2"><div><small>SINCE</small><b>${since}</b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b>${short}</b></div></div>
-<div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div>
-<p class="note">Every place ${name} visits is stamped here and kept on Robinhood Chain. Nobody can edit it, Qalibre included.</p></div>
-<div class="tab" id="t-post" role="tabpanel" aria-labelledby="b-post" hidden><div class="pc0"><div class="card0"><i></i><b></b></div><p><b>No postcards yet</b>${name} writes home from every trip, with the facts it read on the chain.</p></div></div>
-</section></main>
-<div class="mini"><span>© 2026 Qalibre · <a href="/faq">FAQ</a></span><span>${short} · testnet</span></div>
+<div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div>
+<div class="obj o-post" id="o-post" aria-hidden="true"><div class="card0"><i></i><b></b></div></div>
+<div class="dock"><div class="modes" role="tablist"><button role="tab" aria-selected="true" data-m="qali">${name}</button><button role="tab" aria-selected="false" data-m="pass">Passport</button><button role="tab" aria-selected="false" data-m="post">Postcards</button></div>
+<div class="say2"><div data-s="qali"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div>
+<div data-s="pass" hidden><p>Every place ${name} visits is stamped here and kept on Robinhood Chain, where nobody can change it.</p></div>
+<div data-s="post" hidden><p>No postcards yet. ${name} writes home from every trip, with what it read on the chain.</p></div></div></div>
+</main>
 <script>
-(()=>{const tabs=[['b-qali','t-qali'],['b-pass','t-pass'],['b-post','t-post']]
-const pick=(b)=>tabs.forEach(([x,t])=>{const on=x===b;document.getElementById(x).setAttribute('aria-selected',on);document.getElementById(t).hidden=!on})
-tabs.forEach(([b])=>document.getElementById(b).addEventListener('click',()=>{pick(b);history.replaceState(null,'','#'+b.slice(2))}))
-const h=location.hash.slice(1);if(h==='pass'||h==='post')pick('b-'+h)
-const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, c, n]) => [k, [c, n]])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
+(()=>{const ms=[...document.querySelectorAll('.modes button')]
+const pick=(m)=>{ms.forEach((b)=>b.setAttribute('aria-selected',b.dataset.m===m));document.querySelectorAll('.obj').forEach((o)=>{const on=o.id==='o-'+m;o.classList.toggle('on',on);o.setAttribute('aria-hidden',!on)});document.querySelectorAll('.say2>div').forEach((d)=>d.hidden=d.dataset.s!==m)}
+ms.forEach((b)=>b.addEventListener('click',()=>{pick(b.dataset.m);history.replaceState(null,'','#'+b.dataset.m)}))
+const h=location.hash.slice(1);if(h==='pass'||h==='post')pick(h)
+const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, , n]) => [k, n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
 Object.keys(SC).forEach((k)=>{new Image().src=img(k)})
-let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value;document.getElementById('av').src=img(k);document.querySelectorAll('img.wear').forEach((i)=>i.src=img(k));document.getElementById('hat').style.setProperty('--sc',SC[k][0]);const n=document.getElementById('scn');n.textContent=SC[k][1];n.classList.remove('saved','on')
+let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.getElementById('av').src=img(k);document.querySelectorAll('img.wear').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
 const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false)
-clearTimeout(t);n.textContent=ok?'Saved':'Not saved';n.classList.add('saved','on');t=setTimeout(()=>{n.textContent=SC[k][1];n.classList.remove('saved')},1400)}))})()
+clearTimeout(t);n.textContent=ok?SC[k]+' scarf saved':'Not saved, try again';n.classList.toggle('ok',ok);t=setTimeout(()=>{n.textContent=SC[k]+' scarf';n.classList.remove('ok')},1600)}))})()
 </script></body></html>`
 }
