@@ -191,7 +191,7 @@ const server = createServer(async (req, res) => {
         if (p === '/api/passkey/register/options') return out(200, await pk.registerOptions(b))
         if (p === '/api/passkey/login/options') return out(200, await pk.loginOptions())
         const r = p === '/api/passkey/register/verify' ? await pk.registerVerify(b, acct.newUser)
-          : p === '/api/passkey/login/verify' ? await pk.loginVerify(b) : null
+          : p === '/api/passkey/login/verify' ? await pk.loginVerify(b, acct.newUser) : null
         if (!r) return out(404, { error: 'unknown' })
         const ok = r.verified || r.verification?.verified
         const { userId, ...body } = r

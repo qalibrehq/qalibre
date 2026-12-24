@@ -517,6 +517,6 @@ const busy=(b)=>{$('go').disabled=b;$('back').disabled=b}
 const nice=(e)=>/NotAllowed|cancel|abort/i.test(String(e&&(e.name||e.message)))?'Passkey cancelled. Try again when you are ready.':(e&&e.message)||'Something went wrong.'
 addEventListener('qali-ready',async()=>{const w=await Qali.me();if(w)show(w)})
 $('f').onsubmit=async(e)=>{e.preventDefault();busy(true);msg('Waiting for your passkey…');try{show(await Qali.create($('name').value.trim(),scarf()))}catch(x){msg(nice(x),1)}finally{busy(false)}}
-$('back').onclick=async()=>{busy(true);msg('Waiting for your passkey…');try{show(await Qali.unlock())}catch(x){msg(nice(x),1)}finally{busy(false)}}
+$('back').onclick=async()=>{busy(true);msg('Waiting for your passkey…');try{show(await Qali.unlock($('name').value.trim(),scarf()))}catch(x){msg(nice(x),1)}finally{busy(false)}}
 </script></body></html>`
 }

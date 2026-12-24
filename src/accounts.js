@@ -185,7 +185,17 @@ export function accounts(db, push, cfg) {
 
   // ---- passkey ----
   // A passkey person starts with no wallet or X link; their Qali's account is recorded in the wanderers table.
-  const newUser = () => { db.run('INSERT INTO users (created) VALUES (?)', now()); return db.get('SELECT last_insert_rowid() AS id').id }
+  // A new person. On the Turso replica a write runs on the primary, so last_insert_rowid() on the local copy is wrong:
+  // take the id the insert returns, and if that is missing, find the row again by a one-off tag.
+  const newUser = () => {
+    const r = db.get('INSERT INTO users (created) VALUES (?) RETURNING id', now())
+    if (r?.id && db.get('SELECT 1 FROM users WHERE id = ?', r.id)) return r.id
+    const tag = 'new:' + randomBytes(12).toString('hex')
+    db.run('INSERT INTO users (created, claim_code) VALUES (?, ?)', now(), tag)
+    const u = db.get('SELECT id FROM users WHERE claim_code = ?', tag)
+    db.run('UPDATE users SET claim_code = NULL WHERE id = ?', u.id)
+    return u.id
+  }
   const startSession = (userId) => newSession(userId)
 
   return { newUser, startSession, session, cookie, signOut, walletMessage, signInWallet, xOn, xStart, xFinish, claimCode, claim, follow, save, linkPush, pushOn, follows, saved, feed, suggestions, onboarded, claimedBy }

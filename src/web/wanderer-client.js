@@ -31,11 +31,11 @@ window.Qali = {
     return save(name, account, validator, scarf)
   },
   /** Returning person: unlock with the passkey they already have. */
-  async unlock() {
+  async unlock(name, scarf) {
     const { account, validator } = await qaliFor(WebAuthnMode.Login)
     const me = await fetch('/api/wanderer/me').then((r) => r.json())
     if (me.wanderer) return me.wanderer
-    return save('Qali', account, validator)
+    return save(name || 'Qali', account, validator, scarf)
   },
   async me() {
     const r = await fetch('/api/wanderer/me')

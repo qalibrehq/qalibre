@@ -65,7 +65,7 @@ export function passkeys(db, cfg) {
   }
 
   /** Checks a sign-in. Returns { verification: { verified }, pubkey, userId }. */
-  async function loginVerify({ cred }) {
+  async function loginVerify({ cred }, createUser) {
     const row = cred?.id ? db.get('SELECT * FROM passkeys WHERE id = ?', cred.id) : null
     if (!row) return { verification: { verified: false } }
     const v = await verifyAuthenticationResponse({
@@ -78,7 +78,13 @@ export function passkeys(db, cfg) {
     })
     if (!v.verified) return { verification: { verified: false } }
     db.run('UPDATE passkeys SET counter = ? WHERE id = ?', v.authenticationInfo.newCounter, row.id)
-    return { verification: { verified: true }, pubkey: row.spki, userId: row.user_id }
+    // A passkey made while new accounts were saved under the wrong id points at nobody: give it its person now.
+    let userId = row.user_id
+    if (createUser && !db.get('SELECT 1 FROM users WHERE id = ?', userId)) {
+      userId = createUser()
+      db.run('UPDATE passkeys SET user_id = ? WHERE id = ?', userId, row.id)
+    }
+    return { verification: { verified: true }, pubkey: row.spki, userId }
   }
 
   return { rpID, registerOptions, registerVerify, loginOptions, loginVerify }
