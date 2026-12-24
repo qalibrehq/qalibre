@@ -17,7 +17,7 @@ import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -234,7 +234,7 @@ const server = createServer(async (req, res) => {
       if (!allowed('send:' + user.id, 30)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
       try {
         const s = await sc.send(user.id, String(b.address).trim())
-        return out(200, { html: postcard(s, w.scarf), id: s.id })
+        return out(200, { html: postcard(s, w.scarf), row: row(s), stamp: passStamp(s), token: s.token, id: s.id })
       } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
@@ -276,7 +276,7 @@ const server = createServer(async (req, res) => {
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))
     if (WANDER && p === '/') return html(wanderHome())
-    if (WANDER && p === '/builders') return html(buildersPage())
+    if (WANDER && p === '/builders') return html(buildersPage(sc ? sc.latest(6) : []))
     if (WANDER && p === '/faq') return html(wanderFaq())
     const wimg = WANDER && p.match(/^\/wander\/((?:film(?:-m)?\/)?[a-z0-9_]+\.webp)$/)
     if (wimg) {
