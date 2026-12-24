@@ -270,12 +270,12 @@ ${footer('/')}
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const small=innerWidth<760,frames=[],src=(i)=>'/wander/film'+(small?'-m':'')+'/f_'+String(i).padStart(3,'0')+'.webp'
  let want=0,S=small?600:1008,W=0,H=0
- const load=(i)=>{if(frames[i])return frames[i];const im=new Image();im.decoding='async';im.src=src(i);im.onload=()=>{if(i===want)draw()};return frames[i]=im}
+ const load=(i,n=0)=>{if(frames[i])return frames[i];const im=new Image();im.decoding='async';im.src=src(i)+(n?'?r='+n:'');im.onload=()=>{if(Math.abs(i-want)<4)draw()};im.onerror=()=>{frames[i]=null;if(n<6)setTimeout(()=>load(i,n+1),800*(n+1))};return frames[i]=im}
  load(0);addEventListener('load',()=>{if(!still)for(let i=1;i<USE;i++)load(i)})
  const cl=(x)=>Math.max(0,Math.min(1,x)),io=(x)=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2
  let copyTop=0
  function size(){W=innerWidth;H=innerHeight;copyTop=copy.getBoundingClientRect().top;cv.width=S;cv.height=S;cv.style.width=S+'px';cv.style.height=S+'px';frame()}
- function draw(){let i=want;while(i>0&&!(frames[i]&&frames[i].complete&&frames[i].naturalWidth))i--;const im=frames[i];if(im&&im.complete&&im.naturalWidth){cx.clearRect(0,0,S,S);cx.drawImage(im,0,0,S,S)}}
+ function draw(){const ok=(j)=>frames[j]&&frames[j].complete&&frames[j].naturalWidth;if(!frames[want])load(want);let i=want;while(i>0&&!ok(i))i--;if(!ok(i)){i=want;while(i<USE-1&&!ok(i))i++};const im=frames[i];if(im&&im.complete&&im.naturalWidth){cx.clearRect(0,0,S,S);cx.drawImage(im,0,0,S,S)}}
  function frame(){
   const span=hero.offsetHeight-H,t=still?0:cl(-hero.getBoundingClientRect().top/span),tf=cl(t/.69),mobile=W<860
   const ct=mobile?copyTop:0,s0=mobile?Math.min(W*1.15,ct-56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?Math.max(64,ct-s0*.93):(H-s0)/2+H*.01
@@ -289,7 +289,7 @@ ${footer('/')}
   document.body.classList.toggle('inside',(tf>.9&&hb>70)||inProd);document.body.classList.toggle('frost',scrollY>8)
  }
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})},{passive:true})
- addEventListener('resize',size);size()
+ addEventListener('resize',size);addEventListener('pageshow',size);size()
 })()
 const ro=new IntersectionObserver((es)=>es.forEach((e)=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{threshold:.2})
 document.querySelectorAll('.rise').forEach((f)=>ro.observe(f))
