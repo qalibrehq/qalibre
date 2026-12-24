@@ -638,7 +638,9 @@ body.me-app .links span{color:var(--blue)}
 }`
 
 const pct = (x) => (Math.round(x * 10) / 10).toString()
-const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago' }
+const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago' }
+/** A reason short enough for one line in a list. */
+const brief = (r = '') => r.replace(/\.$/, '').replace(/^A handful of wallets own most of it/, 'A few wallets own most of it').replace(/^The builder has already sold/, 'The builder already sold').replace(/^The builder and the wallets it sent tokens to hold too much/, "The builder's wallets hold too much").replace(/^The builder has launched (\d+) tokens from this wallet/, 'The builder has launched $1 tokens').replace(/^The builder keeps launching tokens and selling them/, 'The builder launches and sells, again and again').replace(/^Nobody is there/, 'Nobody holds it yet')
 
 /** The facts on the back of a postcard, in plain words. Each line is green (good), red (a failed check) or amber (a note). */
 export function factLines(s) {
@@ -660,13 +662,22 @@ export function factLines(s) {
   return [...[...bad].map((r) => [r.replace(/\.$/, ''), 'bad why']), ...out]
 }
 
+/** What Qali writes on the card: only what the chain showed, in Qali's voice. */
+function said(s) {
+  const f = s.facts || {}, n = f.holders
+  const who = typeof n === 'number' && n > 0 ? `${n} wallet${n === 1 ? '' : 's'} here so far` : ''
+  if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim() + (s.reasons.length > 1 ? ` ${s.reasons.length - 1} more thing${s.reasons.length > 2 ? 's' : ''} worried me too.` : '')
+  if (s.kind === 'return') return `I came back a week later. ${who ? who.charAt(0).toUpperCase() + who.slice(1) + ', and' : 'And'} nothing on the chain has changed for the worse.`
+  return `${who ? who.charAt(0).toUpperCase() + who.slice(1) + '. ' : ''}${f.devSold === false ? "The builder hasn't sold, and " : ''}${f.devSold === false ? 'nothing' : 'Nothing'} on the chain worried me.`
+}
+
 /** One postcard. `scarf` puts the reader's own Qali in the picture. */
 export function postcard(s, scarf = 'sunset', { share = true } = {}) {
   const title = esc(s.name || s.symbol || 'A new place')
   const sym = s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''
   const img = s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`
-  const st = s.kind === 'return' ? (s.go ? ['rt', 'A WEEK ON', 'Still fine'] : ['no', 'A WEEK ON', 'Gone bad']) : s.go ? ['ok', 'CHECKS', 'Passed'] : ['no', 'QALI', 'Turned back']
-  const note = s.story ? esc(s.story) : s.go ? 'Lovely place, and nothing on the chain worried me.' : 'I stopped at the gate and came home. ' + esc(s.reasons[0] || '')
+  const st = s.kind === 'return' ? (s.go ? ['rt', 'A WEEK ON', 'Still fine'] : ['no', 'A WEEK ON', 'Turned back']) : s.go ? ['ok', 'CHECKS', 'Passed'] : ['no', 'QALI', 'Turned back']
+  const note = esc(said(s))
   const url = `/p/${s.id}`
   const x = `https://x.com/intent/post?text=${encodeURIComponent(`Qali visited ${s.symbol ? '$' + s.symbol : 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
   return `<article class="pc${s.go ? '' : ' back'}" style="--r:${((parseInt(s.token.slice(-2), 16) % 7) - 3) * 0.25}deg"><div class="pc-card"><div class="pc-art" style="background-image:url(${img})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${st[0]}"><span>${st[1]}<b>${st[2]}</b>ON CHAIN</span></div></div>
@@ -694,11 +705,24 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 .bar input:focus{box-shadow:inset 0 0 0 2px var(--blue)}.bar input::placeholder{color:rgba(11,27,63,.35)}
 .bar button{font:800 16px B,system-ui;padding:17px 24px;border-radius:16px;border:0;background:var(--blue);color:#fff;cursor:pointer;white-space:nowrap}
 .bar button:disabled{opacity:.5;cursor:wait}
-.nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;border-top:1px solid rgba(11,27,63,.080);border-bottom:1px solid rgba(11,27,63,.080)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:48px;border-top:1px solid rgba(11,27,63,.080);border-bottom:1px solid rgba(11,27,63,.080)}
 .nums div{padding:22px 0 22px 22px;border-left:1px solid rgba(11,27,63,.080)}.nums div:first-child{border-left:0;padding-left:0}
 .nums b{display:block;font-weight:800;font-size:clamp(30px,3.4vw,42px);letter-spacing:-.045em;line-height:1}
 .nums span{display:block;margin-top:8px;font-family:M;font-size:10.5px;letter-spacing:.14em;color:rgba(11,27,63,.5)}
 .nums .g b{color:var(--green)}.nums .r b{color:var(--red)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(30px,5vw,64px);align-items:center}
+.feat{display:block;text-decoration:none;color:inherit;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 0 rgba(11,27,63,.06),0 30px 60px -30px rgba(11,27,63,.4);transform:rotate(1.2deg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.feat:hover{transform:rotate(0) translateY(-4px)}
+.fi{position:relative;aspect-ratio:16/10;background:#2A2C6E center/cover no-repeat}
+.fi .me{position:absolute;left:5%;bottom:-2%;width:22%;height:auto;filter:drop-shadow(0 10px 10px rgba(0,0,0,.35))}
+.fi .stamp{width:clamp(76px,22%,96px)}.fi .stamp b{font-size:13px}
+.feat.back .fi{filter:saturate(.55) brightness(.82)}
+.ft{padding:16px 20px 18px}
+.ft small{display:block;font-family:M;font-size:10.5px;letter-spacing:.14em;color:rgba(11,27,63,.45)}
+.ft b{display:block;margin-top:6px;font-weight:800;font-size:19px;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ft b span{font-weight:500;font-size:14px;color:rgba(11,27,63,.45);margin-left:6px}
+.ft em{display:block;margin-top:3px;font-style:normal;font-weight:500;font-size:14px;color:var(--green)}.feat.back .ft em{color:var(--red)}
+.err:empty,#res:empty{display:none}
+.hint{margin-top:14px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5);max-width:520px}
 .why{margin-top:16px;font-weight:500;font-size:14.5px;color:rgba(11,27,63,.6)}.why b{color:var(--ink)}
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(30px,5vw,64px);margin-top:54px}
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
@@ -724,6 +748,12 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 #res{margin-top:26px;max-width:640px}
 .going2{display:none;align-items:center;gap:12px;margin-top:18px;font-weight:500;color:rgba(11,27,63,.75)}.going2.on{display:flex}.going2 img{width:46px;animation:walk .6s ease-in-out infinite alternate}
 .v2{display:none}.v2.on{display:block}
+@media (min-width:861px){
+ .dash .tabbar{position:sticky;top:86px;left:auto;bottom:auto;transform:none;width:max-content;margin:0 0 36px;padding:5px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(11,27,63,.08),0 10px 30px -18px rgba(11,27,63,.3)}
+ .dash .tabbar button{flex-direction:row;gap:8px;min-width:0;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:800}
+ .dash .tabbar svg{width:20px;height:20px}
+ .dash{padding-bottom:90px}
+}
 .v2 .wd{bottom:6%}
 @media (max-width:860px){
  .dash{padding:84px 16px calc(116px + env(safe-area-inset-bottom,0px))}
@@ -731,6 +761,7 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
  .bar{flex-direction:column}
  .nums{grid-template-columns:repeat(2,1fr)}.nums div:nth-child(3){border-left:0;padding-left:0}.nums div:nth-child(n+3){border-top:1px solid rgba(11,27,63,.080)}
  .cols{grid-template-columns:1fr;gap:40px;margin-top:40px}
+ .top{grid-template-columns:1fr;gap:28px}.row small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.feat{transform:none}.nums{margin-top:32px}
 }`
 
 const ok = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -741,7 +772,8 @@ export const passStamp = (s) => `<a class="st2 ${s.go ? 'ok' : 'no'}" href="/pla
 
 export function row(s) {
   const c = s.kind === 'return' && s.go ? 'rt' : s.go ? 'ok' : 'no'
-  const line = s.go ? (s.kind === 'return' ? 'A week on, still fine' : 'Every check passed') : s.reasons[0]?.replace(/\.$/, '') || 'Turned back'
+  const more = s.reasons.length > 1 ? ` · ${s.reasons.length - 1} more` : ''
+  const line = s.go ? (s.kind === 'return' ? 'A week on, still fine' : 'Every check passed') : s.reasons.length ? brief(s.reasons[0]) + more : 'Turned back'
   return `<li class="row ${c}" data-go="${s.go ? 1 : 0}"><a href="/place/${s.token}"><span class="dot">${s.go ? ok : no}</span><span><b>${esc(s.name || s.symbol || 'Unnamed')}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>${esc(line)}</small></span><time>${ago(s.at)}</time></a></li>`
 }
 
@@ -753,12 +785,16 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
   const stampsOf = (list) => list.map((s, i) => `<a class="st2 ${s.go ? 'ok' : 'no'}" href="/place/${s.token}" style="--r:${(i % 5) * 4 - 8}deg"><i>${esc((s.symbol || '?').slice(0, 8))}</i><small>${s.go ? 'PASSED' : 'TURNED BACK'}</small></a>`).join('')
   const tab = (id, label, on) => `<button role="tab" aria-selected="${on}" data-v="${id}">${ICON[id]}<span>${label}</span></button>`
   const st = { launches: 0, checked: 0, passed: 0, back: 0, reason: null, ...stats }
+  const feat = latest.find((s) => s.go && s.painted) || latest.find((s) => s.painted) || latest.find((s) => s.go) || latest[0]
   return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS).replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')}<body class="me-app">${nav('/qali')}
 <main class="dash">
+<div class="tabbar" role="tablist" aria-label="${name}">${tab('today', 'Home', true)}${tab('launches', 'Launches', false)}${tab('pass', 'Passport', false)}${tab('qali', name, false)}</div>
 <section class="v2 on" id="v-today">
+ <div class="top"><div class="lead">
  <div class="hi"><img src="${wear(scarf)}" alt="" width="562" height="627"><div><h1>Hi, ${name}.</h1><p>${st.checked ? `${name} checked ${st.checked} new launch${st.checked === 1 ? '' : 'es'} today.` : `${name} is out checking today's launches.`}</p></div></div>
  <form class="bar" id="sf"><input id="addr" placeholder="Paste a token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
- <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><div id="res"></div>
+ <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><p class="hint">Any token on Robinhood Chain. ${name} reads the chain, comes back in seconds and keeps an eye on it for you.</p><div id="res"></div>
+ </div>${feat ? `<a class="feat${feat.go ? '' : ' back'}" href="/place/${feat.token}"><div class="fi" style="background-image:url(${feat.painted ? `/art/${feat.id}.jpg` : `/wander/${feat.scene}.webp`})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${feat.go ? 'ok' : 'no'}"><span>${feat.go ? 'CHECKS' : 'QALI'}<b>${feat.go ? 'Passed' : 'Turned back'}</b>ON CHAIN</span></div></div><div class="ft"><small>LATEST POSTCARD · ${ago(feat.at).toUpperCase()}</small><b>${esc(feat.name || feat.symbol || 'A new place')}${feat.symbol ? `<span>$${esc(feat.symbol)}</span>` : ''}</b><em>${feat.go ? 'Every check passed' : esc(brief(feat.reasons[0]))}</em></div></a>` : ''}</div>
  <div class="nums"><div><b>${st.launches}</b><span>LAUNCHES TODAY</span></div><div><b>${st.checked}</b><span>CHECKED</span></div><div class="g"><b>${st.passed}</b><span>PASSED</span></div><div class="r"><b>${st.back}</b><span>TURNED BACK</span></div></div>
  ${st.reason ? `<p class="why">Turned back most for: <b>${esc(st.reason.replace(/\.$/, '').toLowerCase())}</b>.</p>` : ''}
  <div class="cols">
@@ -778,7 +814,6 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  ${mine.length ? `<div class="stamps">${stampsOf(mine)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Send ${name} to a token from Home and its stamp lands here.</p>`}</section>
 <section class="v2" id="v-qali"><div class="k">${name}</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Ready <em style="font-style:normal;color:var(--blue)">to go.</em></h2><div class="st"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></section>
 </main>
-<div class="tabbar" role="tablist" aria-label="${name}">${tab('today', 'Home', true)}${tab('launches', 'Launches', false)}${tab('pass', 'Passport', false)}${tab('qali', name, false)}</div>
 <script>
 (()=>{const bs=[...document.querySelectorAll('.tabbar button')]
 const pick=(v)=>{bs.forEach((b)=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.v2').forEach((s)=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);history.replaceState(null,'',v==='today'?location.pathname:'#'+v)}
