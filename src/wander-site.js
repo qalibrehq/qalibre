@@ -65,9 +65,9 @@ h2 em{font-style:normal;color:var(--blue)}
 footer{border-top:1px solid var(--line);padding:56px 0 40px}
 footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
 footer .about{font-weight:500;color:var(--mute);font-size:15px;line-height:1.55;max-width:340px;margin-top:14px}
-footer h4{font-family:M;font-size:12px;letter-spacing:.18em;color:var(--mute);font-weight:500;margin-bottom:14px}
-footer ul{list-style:none;padding:0;display:grid;gap:10px}
-footer li a,footer li span{font-weight:500;font-size:15px;text-decoration:none}
+footer h4{font-family:M;font-size:12px;letter-spacing:.18em;color:var(--mute);font-weight:500;margin-bottom:3px}
+footer ul{list-style:none;padding:0;display:grid;gap:0}
+footer li a,footer li span{font-weight:500;font-size:15px;text-decoration:none;display:inline-block;padding:11px 0}
 footer li span{color:var(--blue)}
 footer li a:hover{color:var(--blue)}
 .social{display:flex;gap:10px}
