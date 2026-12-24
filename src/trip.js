@@ -15,6 +15,7 @@ import { signerToEcdsaValidator } from '@zerodev/ecdsa-validator'
 import { toPermissionValidator, serializePermissionAccount, deserializePermissionAccount } from '@zerodev/permissions'
 import { toECDSASigner } from '@zerodev/permissions/signers'
 import { toCallPolicy, toTimestampPolicy, CallPolicyVersion } from '@zerodev/permissions/policies'
+import { check } from './gate.js'
 
 export const ENTRY_POINT = getEntryPoint('0.7')
 export const KERNEL = KERNEL_V3_1
@@ -56,6 +57,17 @@ export async function grantTrip(client, owner, { index = 0n, tripKey, stops, unt
   })
   const account = await createKernelAccount(client, { plugins: { sudo, regular: permission }, entryPoint: ENTRY_POINT, kernelVersion: KERNEL, index })
   return serializePermissionAccount(account)
+}
+
+/**
+ * Plan a trip to a place: run Qali's checks first, and only grant the trip if every one passes.
+ * A place that fails is turned back: no permission is made, so Qali has no key that could spend anything there.
+ * Returns { go: true, permission, flags } or { go: false, reasons, failed, flags }.
+ */
+export async function planTrip(client, owner, facts, trip) {
+  const c = check(facts)
+  if (!c.go) return { go: false, reasons: c.reasons, failed: c.failed, flags: c.flags }
+  return { go: true, permission: await grantTrip(client, owner, trip), flags: c.flags }
 }
 
 /** Qali's side of the trip: rebuild the bag from the permission and its trip key. */

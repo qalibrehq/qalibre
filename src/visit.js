@@ -2,6 +2,7 @@
 // The model only writes the story in Qali's voice and imagines the place Qali visited, so every visit
 // reads and looks different while every number stays exact.
 import { aiOn } from './claims.js'
+import { check } from './gate.js'
 
 const TEXT = () => process.env.CF_AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const IMAGE = () => process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell'
@@ -17,7 +18,7 @@ const run = (model, body, ms = 30000) =>
 export function format(f) {
   if (f.devLaunches >= 5 && f.devRugRate >= 0.8) return 'wanted' // serial launcher who keeps selling
   if (f.holders === 0 || (f.buyers <= 1 && f.ageHours > 6)) return 'closed' // nobody left, or nobody came
-  if (f.livePowers?.length || f.devSold || f.top10 >= 60) return 'warning'
+  if (!check(f).go) return 'turnedback' // a check failed, so Qali turned back at the edge of town
   if (f.holders >= 100 && !f.devSold && f.top10 < 35) return 'golden' // a real crowd and a dev who stayed
   if (f.ageHours >= 24 * 6) return 'journal' // the week-later return
   return 'postcard'
@@ -26,7 +27,7 @@ export function format(f) {
 const MOOD = {
   postcard: 'warm, sunny, curious, a fresh place worth a look',
   golden: 'bright, celebratory, a busy lively town, golden light',
-  warning: 'uneasy, overcast, something feels off, signs of trouble',
+  turnedback: 'seen from the road outside town, gates half shut, overcast, a path leading back home',
   wanted: 'dusty frontier town, a wanted poster on a wall, tense',
   closed: 'empty, quiet, shutters down, a closed sign, abandoned at dusk',
   journal: 'reflective, a return trip a week later, evening light',
@@ -63,7 +64,7 @@ export async function imagine(f) {
   if (!aiOn()) return null
   const fmt = format(f)
   const obs = observations(f)
-  const user = `Token: ${f.name} (${f.symbol}). Mood: ${MOOD[fmt]}. Most important observation: ${obs.find((o) => /founder|keys over|handful|opened many|bots/.test(o)) || obs[0]}. Other observations: ${obs.join('; ')}.`
+  const user = `Token: ${f.name} (${f.symbol}). Mood: ${MOOD[fmt]}. Most important observation: ${obs.find((o) => /founder|keys over|handful|opened many|bots/.test(o)) || obs[0]}. Other observations: ${obs.join('; ')}.${fmt === 'turnedback' ? ' Qali did not go in: it turned back at the edge of town and is heading home.' : ''}`
   const [s, c] = await Promise.all([
     run(TEXT(), { messages: [{ role: 'system', content: STORY }, { role: 'user', content: user }], max_tokens: 160, temperature: 0.9 }).catch(() => null),
     run(TEXT(), { messages: [{ role: 'system', content: SCENE }, { role: 'user', content: user }], max_tokens: 80, temperature: 0.9 }).catch(() => null),

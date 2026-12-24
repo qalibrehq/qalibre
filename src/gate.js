@@ -1,0 +1,32 @@
+// Qali's checks before a trip. A place that fails any check is turned back: Qali is never given a trip key for it.
+// The facts come from the chain (inspect.js, holders.js). A check Qali could not read counts as failed, so missing data
+// can never wave a place through.
+
+const num = (x) => typeof x === 'number' && Number.isFinite(x)
+
+/** The checks, in the order Qali explains them. Each returns null when it passes, or the plain reason it fails. */
+const CHECKS = [
+  ['crowd', (f) => (!num(f.top10) ? 'Qali could not see who holds it.' : f.top10 >= 60 ? 'A handful of wallets own most of it.' : null)],
+  ['sold', (f) => (typeof f.devSold !== 'boolean' ? 'Qali could not see whether the builder sold.' : f.devSold ? 'The builder has already sold.' : null)],
+  ['hidden', (f) => {
+    if (!num(f.dev) || !num(f.fromDevShare)) return 'Qali could not see the builder\'s wallets.'
+    return f.dev + f.fromDevShare >= 15 ? 'The builder and the wallets it sent tokens to hold too much.' : null
+  }],
+  ['record', (f) => (!num(f.devLaunches) || !num(f.devRugRate) ? 'Qali could not read the builder\'s record.' : f.devLaunches >= 5 && f.devRugRate >= 0.8 ? 'The builder keeps launching tokens and selling them.' : null)],
+  ['powers', (f) => (!Array.isArray(f.livePowers) ? 'Qali could not read what the code can do.' : f.livePowers.length ? 'Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null)],
+  ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
+]
+
+/** Flags Qali mentions on the postcard but that never turn it back on their own, because they prove nothing about the builder. */
+const FLAGS = [
+  ['launch', (f) => (num(f.launchBlockShare) && f.launchBlockShare >= 30 ? 'A lot was bought in the first second.' : null)],
+  ['bots', (f) => (num(f.flippers) && f.flippers >= 5 ? 'Bots were buying and selling fast.' : null)],
+]
+
+/** Decide a trip. `go` is false when any check fails; `reasons` says why in plain words, `flags` are notes only. */
+export function check(f = {}) {
+  const reasons = [], failed = [], flags = []
+  for (const [key, run] of CHECKS) { const r = run(f); if (r) { reasons.push(r); failed.push(key) } }
+  for (const [, run] of FLAGS) { const r = run(f); if (r) flags.push(r) }
+  return { go: reasons.length === 0, reasons, failed, flags }
+}
