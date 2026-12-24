@@ -133,18 +133,18 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .say h2{font-size:clamp(48px,6.4vw,96px);text-shadow:0 10px 40px rgba(10,10,40,.35)}
 .say p{font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.5;color:rgba(251,248,241,.88);margin:14px auto 0;max-width:500px}
 .things{position:relative;padding:clamp(24px,3vw,40px) 0 clamp(80px,9vw,120px);margin-top:-1px;background:#16173C;color:#FBF8F1}
-.things .wrap{max-width:1400px;position:relative}
+.things .wrap{max-width:min(2000px,88vw);position:relative}
 .things:before{content:"";position:absolute;left:50%;top:0;width:90%;height:60%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,160,80,.10),transparent);pointer-events:none}
 .row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,40px);align-items:start}
 .row figure{text-align:center}
 .row img{display:block;width:100%;height:auto}
-.row b{display:block;font-weight:800;font-size:22px;letter-spacing:-.025em;margin-top:4px}
-.row p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:320px}
+.row b{display:block;font-weight:800;font-size:clamp(22px,1.5vw,34px);letter-spacing:-.025em;margin-top:4px}
+.row p{font-weight:500;font-size:clamp(16px,1.05vw,22px);line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:min(460px,90%)}
 .more{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-weight:800;font-size:15px;color:#FFE3A8;text-decoration:none;padding:10px 4px}
 .more:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
 .more:hover:after{transform:translateX(3px) rotate(45deg)}
 .close{text-align:center;margin-top:clamp(56px,7vw,96px)}
-.close h3{font-weight:800;font-size:clamp(32px,3.6vw,52px);letter-spacing:-.045em;line-height:1}
+.close h3{font-weight:800;font-size:clamp(32px,3.6vw,72px);letter-spacing:-.045em;line-height:1}
 .close .cta{margin-top:26px}
 .close .fine{color:rgba(251,248,241,.6)}
 .close .bld{margin-top:40px;font-weight:500;font-size:16px;color:rgba(251,248,241,.7)}
