@@ -1,6 +1,7 @@
 // Qalibre Wanderer public site: home (film opening + product sections), builders, FAQ.
 // Served unless WANDERER_ON=0. Every link goes to a different page; the current page is never a link.
 import { readFileSync } from 'node:fs'
+import { check } from './gate.js'
 
 const font = (f) => readFileSync(new URL(`../assets/fonts/${f}`, import.meta.url)).toString('base64')
 let fonts = null
@@ -84,8 +85,8 @@ footer li a:hover{color:var(--blue)}
 body.home footer{background:#16173C;color:#FBF8F1;border-color:rgba(255,255,255,.08)}
 body.home footer .about,body.home footer h4,body.home footer .base{color:rgba(251,248,241,.55)}
 body.home footer li a:hover,body.home footer li span{color:#FFE3A8}
-body.home .social a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-body.home .social a:hover{background:#FBF8F1;color:#16173C}
+body.home .social a,body.dusk .social a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+body.home .social a:hover,body.dusk .social a:hover{background:#FBF8F1;color:#16173C}
 body.dusk footer li a:hover{color:#FFE3A8}
 footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;font-family:M;font-size:12px;letter-spacing:.06em;color:var(--mute)}
 @media (max-width:860px){
@@ -377,29 +378,32 @@ body.dusk .social a:hover{background:#FBF8F1;color:#16173C}
  .checks,.faq-grid{grid-template-columns:1fr}.checks img{max-width:300px;order:-1}
  .faq-side{position:static}.faq-side img{max-width:240px;display:block;margin:0 auto}.faq-side p{text-align:center;margin:14px auto 0}}`
 
-export function buildersPage() {
-  return `${head('For builders · Qalibre', 'Put your Robinhood Chain app on Qali\'s map and real people walk in.', PAGE_CSS)}<body class="dusk inside">${nav('/builders')}
-<header class="scene-top"><img src="/wander/scene.webp" alt="Qali waving from the dock of the Lantern Market at dusk"><div class="wrap"><div class="k">For builders</div><h1>Real people walk into <em>your app.</em></h1>
-<p class="lede">Every Qali belongs to a real person who signed in with a passkey. When your app is on Qali's map, those explorers visit, sign your guestbook and carry your name home on a postcard.</p>
-<div class="end"><a class="cta light" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a></div></div></header>
-<section class="dk"><div class="wrap"><div class="k">How it works</div><h2>From contract address to <em>first visitor.</em></h2>
+export function buildersPage(recent = []) {
+  return `${head('For builders · Qalibre', 'Get your Robinhood Chain token checked by Qali, put the live badge on your site, and read the report from your app.', PAGE_CSS + START_CSS + MY_CSS + DASH_CSS)}<body class="dusk inside">${nav('/builders')}
+<header class="scene-top"><img src="/wander/scene.webp" alt="Qali waving from a dock at dusk"><div class="wrap"><div class="k">For builders and projects</div><h1>Show people <em>you're clean.</em></h1>
+<p class="lede">Every Qali holder reads Qali's report before they buy. Paste your token address and Qali checks it now, from the chain, the same way it checks every launch.</p>
+<form class="bar" id="bf" style="max-width:640px"><input id="ba" placeholder="Your token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="bb">Check my token</button></form><div class="err" id="be" role="status"></div></div></header>
+<section class="dk"><div class="wrap"><div class="k">What you get</div><h2>One check, <em>three uses.</em></h2>
 <ol class="steps">
- <li><span>01</span><b>Send your contract address</b><p>Tell us which app on Robinhood Chain you want Qali to visit. One address is enough to start.</p></li>
- <li><span>02</span><b>Qali checks it</b><p>Qali reads your holders, your launch and your wallet's history the same way it reads every place. Apps that pass go on the map.</p></li>
- <li><span>03</span><b>Open your guestbook</b><p>Visitors sign a guestbook on Robinhood Chain and receive a souvenir you design, so every visit leaves a trace.</p></li>
- <li><span>04</span><b>Cover the first visit</b><p>Pay the small network fee for a visitor's first trip. Trying your app costs them nothing, and you see every visit as it happens.</p></li>
+ <li><span>01</span><b>A public report</b><p>Your token gets its own page: who holds it, whether you sold, the wallets you funded, your launch record and what the code can do. If something fails, it tells you exactly what passes next time.</p></li>
+ <li><span>02</span><b>A live badge</b><p>Put it on your site, your docs or your X header. It redraws after every visit, so nobody has to take your word for it.</p></li>
+ <li><span>03</span><b>A free API</b><p>Wallets, bots and launchpads can read the same report as JSON at /api/place/your-address and show it next to the buy button.</p></li>
+ <li><span>04</span><b>A return visit</b><p>Qali goes back a week later. Tokens that are still clean say so on the badge, which is the proof a new launch can't fake.</p></li>
 </ol></div></section>
-<section class="dk glow"><div class="wrap checks"><div><div class="k">What Qali checks</div><h2>Only places people <em>can trust.</em></h2>
-<p class="lede">Qali's checks protect the people behind every Qali, and they protect your name too. These are the things that keep a place off the map. Tokens made outside Pons are also checked for powers to print more, freeze or change the code.</p>
+<section class="dk glow"><div class="wrap checks"><div><div class="k">What Qali checks</div><h2>The same rules <em>for everyone.</em></h2>
 <ul class="need">
- <li><b>Who holds it</b><span>If a handful of wallets own most of the supply, Qali won't go.</span></li>
- <li><b>Selling early</b><span>If the wallet that launched it has already sold, Qali turns back.</span></li>
- <li><b>Hidden wallets</b><span>Wallets you sent tokens to are counted as yours, because the chain shows where they came from. Heavy buying in the first second is flagged too.</span></li>
- <li><b>Your record</b><span>Qali looks at every token the same wallet launched before. A clean record matters.</span></li>
+ <li><b>Who holds it</b><span>Qali turns back when the top 10 wallets hold 60% or more.</span></li>
+ <li><b>Selling early</b><span>Qali turns back when the wallet that launched it has sold.</span></li>
+ <li><b>Funded wallets</b><span>Tokens you sent out count as yours. Together you need to hold under 15%.</span></li>
+ <li><b>Your record</b><span>Qali reads every token the same wallet launched. Ten or more from one wallet, or a habit of selling, turns it back.</span></li>
+ <li><b>The code</b><span>Outside Pons, any live power to print, freeze or replace the code turns it back.</span></li>
 </ul>
-<div class="end"><a class="cta light" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div>
-<img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market, marked safe to visit" loading="lazy"></div></section>
-${footer('/builders')}</body></html>`
+<div class="end"><a class="cta light" href="/today">See today's reports</a><a class="cta ghost" href="https://x.com/qalibrehq" rel="noopener">Talk to us on X</a></div></div>
+<img src="/badge/sample.svg" alt="The Checked by Qali badge" loading="lazy" style="width:min(360px,80%);height:auto;align-self:center"></div></section>
+${footer('/builders')}
+<script>(()=>{const f=document.getElementById('bf'),b=document.getElementById('bb'),e=document.getElementById('be')
+f.addEventListener('submit',async(ev)=>{ev.preventDefault();const a=document.getElementById('ba').value.trim();b.disabled=true;b.textContent='Qali is on the way…';e.textContent=''
+try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:a})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.href='/place/'+j.token}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Check my token'}})})()</script></body></html>`
 }
 
 export function faqPage() {
@@ -618,7 +622,7 @@ const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); r
 export function factLines(s) {
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
-  if (typeof f.holders === 'number') out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
+  if (typeof f.holders === 'number' && f.holders > 0) out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
   if (typeof f.top10 === 'number' && f.holders > 0) out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
@@ -649,42 +653,185 @@ export function postcard(s, scarf = 'sunset', { share = true } = {}) {
 }
 
 const ICON = {
-  today: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="3" y="6.5" width="22" height="15" rx="2.6"/><path class="s" d="M14 9.5v9M16.8 11.5h4M16.8 14.5h4"/><rect class="s" x="6" y="9.5" width="5" height="5" rx="1"/></svg>',
+  launches: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="4" y="5" width="20" height="18" rx="3"/><path class="s" d="M8.5 10.5h11M8.5 14h11M8.5 17.5h7"/></svg>',
+  today: '<svg viewBox="0 0 28 28" aria-hidden="true"><path class="f" d="M4.5 13 14 5l9.5 8v9.5a1.5 1.5 0 0 1-1.5 1.5h-5v-6.5h-6V24H6a1.5 1.5 0 0 1-1.5-1.5z"/></svg>',
   send: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="f" cx="12.5" cy="12.5" r="7.5"/><path class="s" d="M18 18l6 6"/><path class="s" d="M12.5 9.5v6M9.5 12.5h6"/></svg>',
   pass: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="6" y="3.5" width="16" height="21" rx="3"/><circle class="s" cx="14" cy="12" r="3.6"/><path class="s" d="M10.5 19h7"/></svg>',
   qali: '<svg viewBox="0 0 28 28" aria-hidden="true"><path class="f" d="M7 16.5a7 7 0 0 1 14 0v2.5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path class="s" d="M3.5 12.6c3-1.4 6.6-2.1 10.5-2.1s7.5.7 10.5 2.1M8.6 11.2C9 7.4 11.2 5 14 5s5 2.4 5.4 6.2"/><circle class="e" cx="11.6" cy="16.8" r="1.3"/><circle class="e" cx="16.4" cy="16.8" r="1.3"/></svg>',
 }
 
-/** Your Qali, signed in: today's reports from new launches, sending Qali anywhere, your Passport, and Qali itself. */
-export function myPage(w, { today = [], mine = [], counts = { places: 0, safe: 0 } } = {}) {
+const DASH_CSS = `
+.dash{max-width:1120px;margin:0 auto;padding:100px clamp(16px,4vw,48px) calc(130px + env(safe-area-inset-bottom,0px))}
+.hi{display:flex;align-items:center;gap:18px}
+.hi img{width:64px;height:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+.hi h1{font-weight:800;font-size:clamp(28px,3.6vw,44px);letter-spacing:-.045em;line-height:1}
+.hi p{font-weight:500;font-size:15px;color:rgba(251,248,241,.6);margin-top:6px}
+.bar{display:flex;gap:10px;margin-top:30px}
+.bar input{flex:1;min-width:0;font:500 16px M,monospace;padding:17px 20px;border-radius:16px;border:0;background:rgba(255,255,255,.07);color:#FBF8F1;outline:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.bar input:focus{box-shadow:inset 0 0 0 2px #FFB877}.bar input::placeholder{color:rgba(251,248,241,.35)}
+.bar button{font:800 16px B,system-ui;padding:17px 24px;border-radius:16px;border:0;background:#FBF8F1;color:#16173C;cursor:pointer;white-space:nowrap}
+.bar button:disabled{opacity:.5;cursor:wait}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+.nums div{padding:22px 0 22px 22px;border-left:1px solid rgba(255,255,255,.1)}.nums div:first-child{border-left:0;padding-left:0}
+.nums b{display:block;font-weight:800;font-size:clamp(30px,3.4vw,42px);letter-spacing:-.045em;line-height:1}
+.nums span{display:block;margin-top:8px;font-family:M;font-size:10.5px;letter-spacing:.14em;color:rgba(251,248,241,.5)}
+.nums .g b{color:#7BE0A8}.nums .r b{color:#FF9C8A}
+.why{margin-top:16px;font-weight:500;font-size:14.5px;color:rgba(251,248,241,.6)}.why b{color:#FBF8F1}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(30px,5vw,64px);margin-top:54px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.hd h2{font-weight:800;font-size:20px;letter-spacing:-.03em}.hd a,.hd button{font:800 14px B,system-ui;color:#FFE3A8;text-decoration:none;background:none;border:0;cursor:pointer;padding:0}
+.rows{list-style:none;margin:0;padding:0}
+.row a{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;text-decoration:none;color:inherit}
+.row a:hover b{color:#FFE3A8}
+.row+.row{border-top:1px solid rgba(255,255,255,.07)}
+.dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid currentColor}
+.dot svg{width:18px;height:18px}
+.row.ok .dot{color:#7BE0A8}.row.no .dot{color:#FF9C8A}.row.rt .dot{color:#8FB4FF}
+.row b{display:block;font-weight:800;font-size:16px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b span{font-weight:500;color:rgba(251,248,241,.45);font-size:14px;margin-left:6px}
+.row small{display:block;font-weight:500;font-size:13.5px;color:rgba(251,248,241,.6);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.no small{color:#FFB3A6}
+.row time{font-family:M;font-size:11px;color:rgba(251,248,241,.4);white-space:nowrap}
+.empty{font-weight:500;font-size:15px;line-height:1.6;color:rgba(251,248,241,.55);padding:14px 0}
+.chips{display:flex;gap:8px;margin:22px 0 10px}
+.chips button{font:800 13.5px B,system-ui;padding:9px 16px;border-radius:999px;border:0;background:rgba(255,255,255,.06);color:rgba(251,248,241,.7);cursor:pointer}
+.chips button[aria-pressed=true]{background:#FBF8F1;color:#16173C}
+.strip{display:flex;flex-wrap:wrap;gap:18px;padding:12px 0 0}.strip::-webkit-scrollbar{display:none}
+.strip .st2 i{width:76px;height:76px;font-size:12px}
+#res{margin-top:26px}
+.going2{display:none;align-items:center;gap:12px;margin-top:18px;font-weight:500;color:rgba(251,248,241,.75)}.going2.on{display:flex}.going2 img{width:46px;animation:walk .6s ease-in-out infinite alternate}
+.v2{display:none}.v2.on{display:block}
+.v2 .wd{bottom:6%}
+@media (max-width:860px){
+ .dash{padding:84px 16px calc(116px + env(safe-area-inset-bottom,0px))}
+ .hi img{width:52px}
+ .bar{flex-direction:column}
+ .nums{grid-template-columns:repeat(2,1fr)}.nums div:nth-child(3){border-left:0;padding-left:0}.nums div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.1)}
+ .cols{grid-template-columns:1fr;gap:40px;margin-top:40px}
+}`
+
+const ok = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const no = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+
+/** One place as a single line: stamp, name, the main reason or what passed, and when. */
+export function row(s) {
+  const c = s.kind === 'return' && s.go ? 'rt' : s.go ? 'ok' : 'no'
+  const line = s.go ? (s.kind === 'return' ? 'A week on, still fine' : 'Every check passed') : s.reasons[0]?.replace(/\.$/, '') || 'Turned back'
+  return `<li class="row ${c}" data-go="${s.go ? 1 : 0}"><a href="/place/${s.token}"><span class="dot">${s.go ? ok : no}</span><span><b>${esc(s.name || s.symbol || 'Unnamed')}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>${esc(line)}</small></span><time>${ago(s.at)}</time></a></li>`
+}
+
+/** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
+export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 } } = {}) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
   const sc = SCARVES.find(([k]) => k === scarf)
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
-  const stamps = mine.length ? `<div class="stamps">${mine.map((s, i) => `<a class="st2 ${s.go ? 'ok' : 'no'}" href="/p/${s.id}" style="--r:${(i % 5) * 4 - 8}deg"><i>${esc((s.symbol || '?').slice(0, 8))}</i><small>${s.go ? 'PASSED' : 'TURNED BACK'}</small></a>`).join('')}</div>` : `<p class="none">No stamps yet. Send ${name} somewhere from the Send tab, and every place it visits is stamped here.</p>`
+  const stampsOf = (list) => list.map((s, i) => `<a class="st2 ${s.go ? 'ok' : 'no'}" href="/place/${s.token}" style="--r:${(i % 5) * 4 - 8}deg"><i>${esc((s.symbol || '?').slice(0, 8))}</i><small>${s.go ? 'PASSED' : 'TURNED BACK'}</small></a>`).join('')
   const tab = (id, label, on) => `<button role="tab" aria-selected="${on}" data-v="${id}">${ICON[id]}<span>${label}</span></button>`
-  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS).replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')}<body class="dusk inside me-app">${nav('/qali')}
-<section class="view on" id="v-today"><div class="k">Today on Robinhood Chain</div><h2>${name} went <em>first.</em></h2><p class="lead">Every new launch, ${name} visits before you do and writes home with what it found on the chain.</p>
-${today.length ? `<div class="feed">${today.map((s) => postcard(s, scarf)).join('')}</div>` : `<p class="none">${name} is out visiting the newest launches. The first postcards arrive in a few minutes.</p>`}</section>
-<section class="view" id="v-send"><div class="k">Send ${name}</div><h2>Going somewhere? <em>${name} goes first.</em></h2><p class="lead">Paste any token address on Robinhood Chain. ${name} reads who holds it, whether the builder sold, the builder's other wallets and record, and what the code can do.</p>
-<form class="send" id="sf"><input id="addr" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
-<div class="going" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><div class="feed" id="sres"></div></section>
-<section class="view" id="v-pass"><div class="k">Passport</div><h2>Everywhere ${name} <em>has been.</em></h2>
-<div class="tally"><div><b>${counts.places}</b><span>PLACES</span></div><div><b>${counts.safe}</b><span>PASSED</span></div><div><b>${counts.places - counts.safe}</b><span>TURNED BACK</span></div></div>${stamps}</section>
-<section class="view" id="v-qali"><div class="k">${name}</div><h2>Ready <em>to go.</em></h2><div class="st"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div></div></section>
-<div class="tabbar" role="tablist" aria-label="${name}">${tab('today', 'Today', true)}${tab('send', 'Send', false)}${tab('pass', 'Passport', false)}${tab('qali', name, false)}</div>
+  const st = { launches: 0, checked: 0, passed: 0, back: 0, reason: null, ...stats }
+  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS).replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')}<body class="dusk inside me-app">${nav('/qali')}
+<main class="dash">
+<section class="v2 on" id="v-today">
+ <div class="hi"><img src="${wear(scarf)}" alt="" width="562" height="627"><div><h1>Hi, ${name}.</h1><p>${st.checked ? `${name} checked ${st.checked} new launch${st.checked === 1 ? '' : 'es'} today.` : `${name} is out checking today's launches.`}</p></div></div>
+ <form class="bar" id="sf"><input id="addr" placeholder="Paste a token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
+ <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><div id="res"></div>
+ <div class="nums"><div><b>${st.launches}</b><span>LAUNCHES TODAY</span></div><div><b>${st.checked}</b><span>CHECKED</span></div><div class="g"><b>${st.passed}</b><span>PASSED</span></div><div class="r"><b>${st.back}</b><span>TURNED BACK</span></div></div>
+ ${st.reason ? `<p class="why">Turned back most for: <b>${esc(st.reason.replace(/\.$/, '').toLowerCase())}</b>.</p>` : ''}
+ <div class="cols">
+  <div><div class="hd"><h2>Newest launches</h2><button data-go-tab="launches">See all</button></div>
+   ${latest.length ? `<ul class="rows">${latest.slice(0, 6).map(row).join('')}</ul>` : `<p class="empty">The first reports arrive in a few minutes.</p>`}</div>
+  <div><div class="hd"><h2>Your watchlist</h2></div>
+   ${watch.length ? `<ul class="rows">${watch.slice(0, 6).map(row).join('')}</ul>` : `<p class="empty">Send ${name} to a token and it lands here. ${name} goes back a week later and tells you if anything changed.</p>`}
+   <div class="hd" style="margin-top:36px"><h2>Passport</h2><button data-go-tab="pass">Open</button></div>
+   ${mine.length ? `<div class="strip">${stampsOf(mine.slice(0, 8))}</div>` : `<p class="empty">No stamps yet. Every place ${name} visits for you is stamped here.</p>`}</div>
+ </div>
+</section>
+<section class="v2" id="v-launches"><div class="k">Robinhood Chain</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Every launch, <em style="font-style:normal;color:#FFE3A8">checked.</em></h2>
+ <div class="chips" role="group" aria-label="Show"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="1">Passed</button><button aria-pressed="false" data-f="0">Turned back</button></div>
+ ${latest.length ? `<ul class="rows" id="all">${latest.map(row).join('')}</ul>` : `<p class="empty">The first reports arrive in a few minutes.</p>`}</section>
+<section class="v2" id="v-pass"><div class="k">Passport</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Everywhere ${name} <em style="font-style:normal;color:#FFE3A8">has been.</em></h2>
+ <div class="tally"><div><b>${counts.places}</b><span>PLACES</span></div><div><b>${counts.safe}</b><span>PASSED</span></div><div><b>${counts.places - counts.safe}</b><span>TURNED BACK</span></div></div>
+ ${mine.length ? `<div class="stamps">${stampsOf(mine)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Send ${name} to a token from Home and its stamp lands here.</p>`}</section>
+<section class="v2" id="v-qali"><div class="k">${name}</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Ready <em style="font-style:normal;color:#FFE3A8">to go.</em></h2><div class="st"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div></div></section>
+</main>
+<div class="tabbar" role="tablist" aria-label="${name}">${tab('today', 'Home', true)}${tab('launches', 'Launches', false)}${tab('pass', 'Passport', false)}${tab('qali', name, false)}</div>
 <script>
 (()=>{const bs=[...document.querySelectorAll('.tabbar button')]
-const pick=(v)=>{bs.forEach((b)=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach((s)=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0)}
-bs.forEach((b)=>b.addEventListener('click',()=>{pick(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}))
-const h=location.hash.slice(1);if(['send','pass','qali'].includes(h))pick(h)
+const pick=(v)=>{bs.forEach((b)=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.v2').forEach((s)=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);history.replaceState(null,'',v==='today'?location.pathname:'#'+v)}
+bs.forEach((b)=>b.addEventListener('click',()=>pick(b.dataset.v)));document.querySelectorAll('[data-go-tab]').forEach((b)=>b.addEventListener('click',()=>pick(b.dataset.goTab)))
+const h=location.hash.slice(1);if(['launches','pass','qali'].includes(h))pick(h)
+document.querySelectorAll('.chips button').forEach((c)=>c.addEventListener('click',()=>{document.querySelectorAll('.chips button').forEach((x)=>x.setAttribute('aria-pressed',x===c));document.querySelectorAll('#all .row').forEach((r)=>r.hidden=c.dataset.f!=='all'&&r.dataset.go!==c.dataset.f)}))
 const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, , n]) => [k, n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
-let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.querySelectorAll('#av,.pc-art .me,.going img').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
+let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.querySelectorAll('#av,.hi img,.pc-art .me,.going2 img').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
 const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false)
 clearTimeout(t);n.textContent=ok?SC[k]+' scarf saved':'Not saved, try again';n.classList.toggle('ok',ok);t=setTimeout(()=>{n.textContent=SC[k]+' scarf';n.classList.remove('ok')},1600)}))
-const f=document.getElementById('sf'),g=document.getElementById('going'),e=document.getElementById('serr'),out=document.getElementById('sres'),b=document.getElementById('sb')
+const f=document.getElementById('sf'),g=document.getElementById('going'),e=document.getElementById('serr'),out=document.getElementById('res'),b=document.getElementById('sb')
 f.addEventListener('submit',async(ev)=>{ev.preventDefault();e.textContent='';out.innerHTML='';g.classList.add('on');b.disabled=true
 try{const r=await fetch('/api/qali/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:document.getElementById('addr').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');out.innerHTML=j.html}catch(x){e.textContent=x.message}finally{g.classList.remove('on');b.disabled=false}})})()
 </script></body></html>`
+}
+
+const PLACE_CSS = `
+.plw{max-width:1120px;margin:0 auto;padding:110px clamp(16px,4vw,48px) 90px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,5vw,70px);align-items:start}
+.plw h1{font-weight:800;font-size:clamp(34px,4.4vw,60px);letter-spacing:-.05em;line-height:1;overflow-wrap:anywhere}
+.plw h1 span{color:rgba(251,248,241,.45);font-weight:500;font-size:.5em;letter-spacing:-.02em;margin-left:10px}
+.plw .ad{font-family:M;font-size:12.5px;color:rgba(251,248,241,.5);margin-top:12px;overflow-wrap:anywhere}
+.side h2{font-weight:800;font-size:20px;letter-spacing:-.03em;margin-top:40px}
+.side h2:first-child{margin-top:0}
+.side p{font-weight:500;font-size:15px;line-height:1.6;color:rgba(251,248,241,.65);margin-top:8px}
+.tl{list-style:none;margin:12px 0 0;padding:0}
+.tl li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;box-shadow:0 1px 0 rgba(255,255,255,.07);font-weight:500;font-size:14.5px}
+.tl li b.g{color:#7BE0A8}.tl li b.r{color:#FF9C8A}
+.code{position:relative;margin-top:12px}
+.code pre{margin:0;font:500 12.5px/1.6 M,monospace;color:#FFE3A8;background:rgba(0,0,0,.25);border-radius:14px;padding:16px 86px 16px 18px;white-space:pre-wrap;word-break:break-all}
+.code button{position:absolute;right:8px;top:8px;font:800 12.5px B,system-ui;padding:7px 12px;border-radius:999px;border:0;background:#FBF8F1;color:#16173C;cursor:pointer}
+.badgeprev{margin-top:14px;display:block}
+.fix{list-style:none;margin:12px 0 0;padding:0}.fix li{font-weight:500;font-size:14.5px;line-height:1.55;color:rgba(251,248,241,.75);padding:8px 0 8px 18px;position:relative}.fix li:before{content:"";position:absolute;left:0;top:16px;width:7px;height:7px;border-radius:50%;background:#FFB877}
+.again{margin-top:18px}
+@media (max-width:860px){.plw{grid-template-columns:1fr;padding:90px 16px 70px}}`
+
+const FIXES = {
+  crowd: 'Spread the supply: when the top 10 wallets hold under 60%, this check passes.',
+  sold: 'This one stays on the record. Qali counts it on every launch from the same wallet.',
+  hidden: 'Hold less, or move tokens to a burn or a lock: the builder and the wallets it funded need to hold under 15% together.',
+  record: 'Launch from a wallet with a clean record. Qali reads every token the same wallet made before.',
+  powers: 'Give up ownership, or remove the functions that print, freeze or swap the code.',
+  empty: 'No one holds it yet. Qali will look again once people do.',
+}
+
+/** A place: the newest postcard, every visit, and what the builder can do with it. */
+export function placePage(token, s, visits, { base = 'https://qalibre.app' } = {}) {
+  const nm = s ? esc(s.name || s.symbol || 'Unnamed') : 'A place Qali has not visited'
+  const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
+  const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
+  const md = `[![Checked by Qali](${badge})](${page})`
+  const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">` : ''
+  const failed = s && !s.go ? check(s.facts).failed : []
+  return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS).replace('</head>', og + '</head>')}<body class="dusk inside me-app">${nav('/place')}
+<main class="plw"><div><div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
+<div style="margin-top:30px">${s ? postcard(s, 'sunset', { share: true }) : `<p class="empty">Qali has not been here yet. Send it now, it takes a few seconds.</p>`}</div>
+<form class="bar again" id="vf"><button id="vb" style="flex:1">${s ? 'Ask Qali to look again' : 'Send Qali here'}</button></form><div class="err" id="verr" role="status"></div></div>
+<aside class="side">
+ <h2>Every visit</h2>${visits.length ? `<ul class="tl">${visits.slice().reverse().map((v) => `<li><span>${v.kind === 'return' ? 'Went back' : 'First visit'} · ${new Date(v.at * 1000).toUTCString().slice(5, 16)}</span><b class="${v.go ? 'g' : 'r'}">${v.go ? 'Passed' : 'Turned back'}</b></li>`).join('')}</ul>` : '<p>None yet.</p>'}
+ <p>Qali goes back a week after the first visit to see whether the builder and the crowd stayed.</p>
+ ${failed.length ? `<h2>Is this your token?</h2><p>What it takes to pass the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}</ul>` : ''}
+ <h2>Put the badge on your site</h2><p>It updates itself after every visit, so it always shows what Qali found last.</p>
+ <img class="badgeprev" src="/badge/${token}.svg" alt="Checked by Qali badge" height="40">
+ <div class="code"><pre id="c1">${esc(html)}</pre><button data-c="c1">Copy</button></div>
+ <div class="code"><pre id="c2">${esc(md)}</pre><button data-c="c2">Copy</button></div>
+ <h2>Use it in your app</h2><p>Wallets, bots and sites can read the same report as JSON, free.</p>
+ <div class="code"><pre id="c3">GET ${base}/api/place/${token}</pre><button data-c="c3">Copy</button></div>
+</aside></main>${footer('/place')}
+<script>(()=>{document.querySelectorAll('[data-c]').forEach((b)=>b.addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)})}))
+const f=document.getElementById('vf'),b=document.getElementById('vb'),e=document.getElementById('verr')
+f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.textContent='Qali is on the way…';e.textContent=''
+try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
+}
+
+/** The live badge: a small stamp that shows what Qali found on its last visit. */
+export function badge(s) {
+  const st = !s ? ['Not visited yet', '#9AA0B5'] : s.go ? [s.kind === 'return' ? 'Still fine' : 'Checks passed', '#2FBF7F'] : ['Turned back', '#E5533F']
+  const w = 118 + st[0].length * 7.4
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="40" viewBox="0 0 ${w} 40" role="img" aria-label="Checked by Qali: ${st[0]}"><rect width="${w}" height="40" rx="20" fill="#14153A"/><circle cx="20" cy="20" r="11" fill="none" stroke="${st[1]}" stroke-width="2.4"/>${s ? (s.go ? `<path d="M15 20.5l3.4 3.4 6.6-7" fill="none" stroke="${st[1]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="M16 16l8 8M24 16l-8 8" fill="none" stroke="${st[1]}" stroke-width="2.4" stroke-linecap="round"/>`) : `<circle cx="20" cy="20" r="2.4" fill="${st[1]}"/>`}<text x="40" y="17" font-family="ui-monospace,Menlo,monospace" font-size="8.5" letter-spacing="1.4" fill="#FBF8F1" fill-opacity=".55">CHECKED BY QALI</text><text x="40" y="31" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" font-weight="800" fill="${st[1]}">${st[0]}</text></svg>`
 }
 
 const PUB_CSS = `body.pub{background:#14153A;color:#FBF8F1}.pubw{max-width:760px;margin:0 auto;padding:110px clamp(16px,4vw,40px) 80px}.pubw .k{color:#FFB877}.pubw .cta{margin-top:40px}.pubw .th{font-weight:800;font-size:clamp(34px,5vw,56px);letter-spacing:-.045em;line-height:1}.pubw .th em{font-style:normal;color:#FFE3A8}.pubw .lead{font-weight:500;font-size:16.5px;line-height:1.55;color:rgba(251,248,241,.62);margin-top:14px;max-width:560px}.pubw .end{display:flex;gap:12px;flex-wrap:wrap}`

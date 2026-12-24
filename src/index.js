@@ -17,7 +17,7 @@ import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -238,6 +238,27 @@ const server = createServer(async (req, res) => {
       } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
+    if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
+      const t = p.slice(7)
+      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL }))
+    }
+    if (WANDER && /^\/badge\/(0x[0-9a-fA-F]{40}|sample)\.svg$/.test(p)) {
+      const t = p.slice(7, -4)
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=600', 'access-control-allow-origin': '*' })
+      return res.end(badge(t === 'sample' ? { go: true, kind: 'first' } : sc.place(t)))
+    }
+    if (WANDER && /^\/api\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
+      const s = sc.place(p.slice(11))
+      res.writeHead(s ? 200 : 404, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=120' })
+      return res.end(JSON.stringify(s ? { token: s.token, symbol: s.symbol, name: s.name, checked: s.at, visit: s.kind, passed: s.go, reasons: s.reasons, notes: s.flags, facts: s.facts, url: `${cfg.BASE_URL}/place/${s.token}`, badge: `${cfg.BASE_URL}/badge/${s.token}.svg` } : { error: 'Qali has not visited this token yet.' }))
+    }
+    if (WANDER && p === '/api/place/visit' && req.method === 'POST') {
+      const b = (await json(req)) || {}
+      const a = String(b.address || '').trim()
+      if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return out(400, { error: 'That is not a token address. It starts with 0x and has 40 letters and numbers after it.' })
+      if (!allowed('visit:' + ip, 8)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      try { const s = await sc.look(a); return out(200, { token: s.token, id: s.id }) } catch (e) { console.log('visit failed', e.message); return out(502, { error: 'Qali could not read that token right now. Try again in a minute.' }) }
+    }
     if (WANDER && /^\/p\/\d+$/.test(p)) {
       const s = sc.get(Number(p.slice(3)))
       return s ? html(postcardPage(s)) : html(notFound(env), 404)
@@ -250,7 +271,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w, { today: sc.latest(20), mine: sc.mine(user.id), counts: sc.counts(user.id) })) : go('/wanderer')
+      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id) })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))

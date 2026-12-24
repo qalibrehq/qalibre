@@ -100,11 +100,16 @@ export function scouts(db) {
   const ofToken = (token) => db.all('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at ASC', token).map(shape)
   const mine = (userId, n = 40) => db.all('SELECT s.* FROM scouts s JOIN sent v ON v.scout_id = s.id WHERE v.user_id = ? ORDER BY v.at DESC LIMIT ?', userId, n).map(shape)
 
-  /** A person sends their Qali to a place. A place visited in the last hour is not read again; the same postcard comes back. */
-  async function send(userId, address) {
+  /** Visit a place unless Qali was there in the last hour, in which case the same postcard comes back. */
+  async function look(address) {
     const token = getAddress(address)
-    const fresh = db.get("SELECT id FROM scouts WHERE token = ? AND kind = 'first' AND at > ? ORDER BY at DESC LIMIT 1", token, now() - 3600)
-    const s = fresh ? get(fresh.id) : await visit(token, 'first')
+    const fresh = db.get('SELECT id FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
+    return fresh ? get(fresh.id) : visit(token, ofToken(token).some((x) => x.kind === 'first') ? 'return' : 'first')
+  }
+
+  /** A person sends their Qali to a place; it goes on their watchlist and in their Passport. */
+  async function send(userId, address) {
+    const s = await look(address)
     db.run('INSERT OR IGNORE INTO sent (user_id, scout_id, at) VALUES (?,?,?)', userId, s.id, now())
     return s
   }
@@ -129,10 +134,28 @@ export function scouts(db) {
     return { visited: todo.length, returned: back.length }
   }
 
+  /** The newest postcard for a place, or null. */
+  const place = (token) => shape(db.get('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at DESC LIMIT 1', token))
+
+  /** The places a person sent Qali to, newest postcard for each. */
+  const watch = (userId, n = 12) => db.all('SELECT * FROM scouts WHERE id IN (SELECT MAX(id) FROM scouts WHERE token IN (SELECT s.token FROM sent v JOIN scouts s ON s.id = v.scout_id WHERE v.user_id = ?) GROUP BY token) ORDER BY at DESC LIMIT ?', userId, n).map(shape)
+
+  /** Robinhood Chain today: new launches, how many Qali checked, how many it turned back, and the reason it gave most. */
+  function stats() {
+    const top = db.get("SELECT MAX(first_block) AS b FROM tokens WHERE creator_src = 'pons'")?.b || 0
+    const launches = db.get("SELECT COUNT(*) AS n FROM tokens WHERE creator_src = 'pons' AND first_block > ?", top - 750_000)?.n || 0
+    const day = db.all("SELECT go, reasons FROM scouts WHERE at > ? AND format != 'closed'", now() - 86400)
+    const tally = {}
+    for (const r of day) if (!r.go) for (const x of JSON.parse(r.reasons)) tally[x] = (tally[x] || 0) + 1
+    const reason = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0] || null
+    const back = day.filter((r) => !r.go).length
+    return { launches, checked: day.length, passed: day.length - back, back, reason }
+  }
+
   const counts = (userId) => {
     const s = db.get('SELECT COUNT(*) AS n, SUM(s.go) AS ok FROM sent v JOIN scouts s ON s.id = v.scout_id WHERE v.user_id = ?', userId)
     return { places: s?.n || 0, safe: s?.ok || 0 }
   }
 
-  return { read, visit, send, tick, get, latest, ofToken, mine, counts, art }
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats }
 }
