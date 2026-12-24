@@ -50,14 +50,16 @@ export function places(db, { rpc, chainId, trips, relayerKey, host, avoid = [] }
   const relayer = on ? createWalletClient({ chain: chain(rpc, chainId), transport: http(rpc), account: privateKeyToAccount(relayerKey) }) : null
   const nonces = new Map()
 
-  const creatorOf = (token) => db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', token)?.creator || null
+  // Who may claim: the wallet that launched a token, or the wallet that deployed an app or collection (discover.js).
+  const creatorOf = (token) => db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', token)?.creator
+    || (() => { try { return db.get("SELECT deployer FROM contracts WHERE address = ? COLLATE NOCASE AND type != 'token'", token)?.deployer } catch { return null } })() || null
   const get = (token) => db.get('SELECT token, creator, souvenir, target, fn, at, tx, live FROM places WHERE token = ? COLLATE NOCASE', token) || null
 
   /** The exact text the launch wallet signs. Every choice is in it. */
   function message(token, c) {
-    if (!isAddress(token)) throw new Error('That is not a token address.')
+    if (!isAddress(token)) throw new Error('That is not a Robinhood Chain address.')
     const creator = creatorOf(token)
-    if (!creator) throw new Error('Qali has not found who launched this token yet.')
+    if (!creator) throw new Error('Qali has not found who made this place yet.')
     const x = choice(c)
     for (const [n, exp] of nonces) if (exp < Date.now()) nonces.delete(n)
     const n = randomBytes(12).toString('hex')
@@ -86,11 +88,11 @@ export function places(db, { rpc, chainId, trips, relayerKey, host, avoid = [] }
     const c = read(msg)
     if (!nonces.has(c.n) || nonces.get(c.n) < Date.now()) throw new Error('This claim expired. Start again.')
     const creator = creatorOf(c.token)
-    if (!creator) throw new Error('Qali has not found who launched this token yet.')
+    if (!creator) throw new Error('Qali has not found who made this place yet.')
     let ok = false
     try { ok = await verifyMessage({ address: getAddress(creator), message: msg, signature }) } catch {}
     if (!ok && client) try { ok = await client.verifyMessage({ address: getAddress(creator), message: msg, signature }) } catch {}
-    if (!ok) throw new Error('Only the wallet that launched this token can claim it.')
+    if (!ok) throw new Error('Only the wallet that made this place can claim it.')
     nonces.delete(c.n)
     if (c.target) {
       if ([trips, ...avoid].filter(Boolean).some((a) => getAddress(a) === c.target)) throw new Error('Pick a contract of your own.')

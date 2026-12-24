@@ -6,7 +6,7 @@ import { getAddress } from 'viem'
 import { head, rpc } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
-import { check } from './gate.js'
+import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
 
 const now = () => Math.floor(Date.now() / 1000)
@@ -14,6 +14,13 @@ const num = (x) => typeof x === 'number' && Number.isFinite(x)
 const WEEK = 7 * 86400
 // Illustrations Qali can send home from. The scene is picked from the token address, so a place always looks the same.
 export const SCENES = ['market', 'harbour', 'garden']
+
+// Paintings for places that are not tokens. Picked from the address, so a place always looks the same.
+const PLACE_SCENES = {
+  app: ['a tidy little workshop of brass gears, glowing blueprints and wooden shelves, morning light through tall windows', 'a quiet engine room with polished pipes, dials and warm lamps, a small open doorway', 'a sunny courtyard with a clockwork fountain and a small open workshop door'],
+  nft: ['a bright little gallery with framed paintings on white walls under a soft skylight', 'a cosy art studio with easels, canvases and paint pots by a big window', 'a small museum hall with framed pictures and a polished wooden floor'],
+  multi: ["a cosy collector's shop with shelves of small treasures and warm lamps", 'a market stall full of trinkets, badges and small boxes under a striped awning', 'a little cabinet of curiosities with glass cases and soft light'],
+}
 
 export function scouts(db) {
   db.run(`CREATE TABLE IF NOT EXISTS scouts (
@@ -36,6 +43,10 @@ export function scouts(db) {
   db.run('CREATE TABLE IF NOT EXISTS quiet (token TEXT PRIMARY KEY, at INTEGER NOT NULL)')
   db.run('CREATE TABLE IF NOT EXISTS sent (user_id INTEGER NOT NULL, scout_id INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, scout_id))')
 
+  // Places that are not tokens are read by discover.js, which tells the scout which addresses those are.
+  let places = null
+  const usePlaces = (p) => { places = p }
+
   const info = (token) => db.get('SELECT address, first_block, symbol, name, creator, creator_src FROM tokens WHERE address = ? COLLATE NOCASE', token)
 
   /** The builder's record, from the places Qali already visited: how many tokens this wallet launched, and how often it sold. */
@@ -49,6 +60,7 @@ export function scouts(db) {
 
   /** Read one place from the chain. Facts Qali could not read stay missing, and gate.js counts a missing fact as a failed check. */
   async function read(address) {
+    if (places?.isPlace(address)) return places.read(address)
     const token = getAddress(address)
     const row = info(token)
     const top = await head()
@@ -76,6 +88,7 @@ export function scouts(db) {
   /** Visit a place and keep the postcard. `kind` is 'first' or 'return'. */
   const visit = async (address, kind = 'first') => keep(await read(address), kind)
   async function keep(f, kind) {
+    if (f.type) return keepPlace(f, kind)
     const c = check(f)
     const fmt = format(f)
     const told = await imagine(f).catch(() => null)
@@ -88,6 +101,21 @@ export function scouts(db) {
     if (told?.scene && used < Number(process.env.PAINT_PER_DAY || 120)) {
       db.meta(day, used + 1)
       const img = await paint(told.scene).catch(() => null)
+      if (img) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', r.id, img)
+    }
+    return get(r.id)
+  }
+  /** A postcard from a place that is not a token. Every line on it comes from the facts; the painting fits the kind of place. */
+  async function keepPlace(f, kind) {
+    const c = checkPlace(f)
+    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      f.token, kind, now(), c.go ? 1 : 0, c.go ? 'postcard' : 'turnedback', JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), null, null, f.name)
+    const day = 'paint_' + new Date().toISOString().slice(0, 10)
+    const used = Number(db.meta(day) || 0)
+    if (used < Number(process.env.PAINT_PER_DAY || 120)) {
+      db.meta(day, used + 1)
+      const list = PLACE_SCENES[f.type] || PLACE_SCENES.app
+      const img = await paint(list[parseInt(f.token.slice(-4), 16) % list.length]).catch(() => null)
       if (img) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', r.id, img)
     }
     return get(r.id)
@@ -157,5 +185,5 @@ export function scouts(db) {
     return { places: s?.n || 0, safe: s?.ok || 0 }
   }
 
-  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats }
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces }
 }

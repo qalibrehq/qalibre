@@ -35,3 +35,25 @@ export function check(f = {}) {
   for (const [, run] of FLAGS) { const r = run(f); if (r) flags.push(r) }
   return { go: reasons.length === 0, reasons, failed, flags }
 }
+
+// Places that are not tokens (apps, collections, games) have nothing to hold or sell, so they get their own checks:
+// is anyone actually using it, is the name honest, can one person swap the code under its users, and is the maker
+// spraying out contracts. Read by discover.js.
+const PLACE_CHECKS = [
+  // Used means ten transactions of its own, or a named place whose code others copied ten times (a factory).
+  ['used', (f) => (!num(f.uses) ? 'Qali could not count who uses it.' : f.uses >= 10 || (f.name && (f.copies || 0) >= 10) ? null : 'Hardly anyone has used it yet.')],
+  ['lookalike', (f) => (f.lookalike ? 'Its name copies a known one with lookalike letters.' : null)],
+  ['swap', (f) => (f.swap === undefined ? 'Qali could not see who can change the code.' : f.swap === 'wallet' ? 'One wallet can replace its code at any time.' : null)],
+  ['spree', (f) => (!num(f.deployerNew) ? 'Qali could not read who made it.' : f.deployerNew >= 10 ? 'Its maker deployed ' + f.deployerNew + ' new contracts this week.' : null)],
+]
+const PLACE_FLAGS = [
+  ['group', (f) => (f.swap === 'group' ? 'A group wallet can change the code.' : null)],
+]
+
+/** Decide a trip to a place that is not a token. Same shape as check(). */
+export function checkPlace(f = {}) {
+  const reasons = [], failed = [], flags = []
+  for (const [key, run] of PLACE_CHECKS) { const r = run(f); if (r) { reasons.push(r); failed.push(key) } }
+  for (const [, run] of PLACE_FLAGS) { const r = run(f); if (r) flags.push(r) }
+  return { go: reasons.length === 0, reasons, failed, flags }
+}

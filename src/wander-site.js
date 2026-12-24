@@ -1,7 +1,7 @@
 // Qalibre Wanderer public site: home (film opening + product sections), builders, FAQ.
 // Served unless WANDERER_ON=0. Every link goes to a different page; the current page is never a link.
 import { readFileSync } from 'node:fs'
-import { check } from './gate.js'
+import { check, checkPlace } from './gate.js'
 
 const font = (f) => readFileSync(new URL(`../assets/fonts/${f}`, import.meta.url)).toString('base64')
 let fonts = null
@@ -115,7 +115,7 @@ ${here === '/wanderer' ? '' : '<a class="cta" href="/wanderer">Create my Qali</a
 const footer = (here) => {
   const li = (h, t) => (h === here ? `<li><span aria-current="page">${t}</span></li>` : `<li><a href="${h}">${t}</a></li>`)
   return `<footer><div class="wrap"><div class="cols">
-<div>${here === '/' ? `<div class="brand">${mark(28)}Qalibre</div>` : `<a class="brand" href="/">${mark(28)}Qalibre</a>`}<p class="about">Your own explorer on Robinhood Chain. Qali visits every new launch before you do and writes home with what the chain shows.</p></div>
+<div>${here === '/' ? `<div class="brand">${mark(28)}Qalibre</div>` : `<a class="brand" href="/">${mark(28)}Qalibre</a>`}<p class="about">Your own explorer on Robinhood Chain. Qali visits every new token, app and collection before you do and writes home with what the chain shows.</p></div>
 <div><h4>QALIBRE</h4><ul>${here === '/qali' ? li('/qali', 'My Qali') : li('/wanderer', 'Create my Qali')}${li('/builders', 'For builders')}${li('/faq', 'FAQ')}</ul></div>
 <div><h4>FOLLOW</h4><div class="social"><a href="https://x.com/qalibrehq" rel="noopener" aria-label="Qalibre on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/qalibrehq/qalibre" rel="noopener" aria-label="Qalibre on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div></div>
 </div><div class="base"><span>© 2026 Qalibre</span><span>Built on Robinhood Chain</span></div></div></footer>`
@@ -241,13 +241,13 @@ const qa = (list) => `<div class="qa">${list.map(([q, a]) => `<details${FAQ_ID[q
 
 export function homePage() {
   const N = 73
-  return `${head('Qalibre · Your own explorer on Robinhood Chain', 'Qali visits every new launch on Robinhood Chain before you do and comes home with a postcard of what it found: checks passed, or turned back and why.', HOME_CSS)}
+  return `${head('Qalibre · Your own explorer on Robinhood Chain', 'Qali visits every new token, app and collection on Robinhood Chain before you do and comes home with a postcard of what it found: checks passed, or turned back and why.', HOME_CSS)}
 <body class="home">${nav('/')}
 <section id="hero"><div class="stage">
  <canvas id="film" role="img" aria-label="Qali peeks at you through a magnifying glass"></canvas>
  <div class="copy" id="copy">
   <h1>Your own explorer on <em>Robinhood Chain.</em></h1>
-  <p class="lede">Qali visits every new launch on the chain before you do and comes home with a postcard of what it found: checks passed, or turned back and why.</p>
+  <p class="lede">Qali visits every new token, app and collection on the chain before you do and comes home with a postcard of what it found: checks passed, or turned back and why.</p>
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
@@ -648,7 +648,26 @@ const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); r
 const brief = (r = '') => r.replace(/\.$/, '').replace(/^A handful of wallets own most of it/, 'A few wallets own most of it').replace(/^The builder has already sold/, 'The builder already sold').replace(/^The builder and the wallets it sent tokens to hold too much/, "The builder's wallets hold too much").replace(/^The builder has launched (\d+) tokens from this wallet/, 'The builder has launched $1 tokens').replace(/^The builder keeps launching tokens and selling them/, 'The builder launches and sells, again and again').replace(/^Nobody is there/, 'Nobody holds it yet')
 
 /** The facts on the back of a postcard, in plain words. Each line is green (good), red (a failed check) or amber (a note). */
+const KIND = { app: 'A new app', nft: 'A new collection', multi: 'A new collection' }
+/** What to call a place: its name, its symbol, or the kind of place it is. */
+export const placeName = (s) => s?.name || s?.symbol || KIND[s?.facts?.type] || 'A new place'
+
+/** The fact lines for a place that is not a token. */
+function placeLines(s) {
+  const f = s.facts, out = [], bad = new Set(s.reasons)
+  out.push([{ app: 'An app, not a token', nft: 'An NFT collection', multi: 'A collection of items' }[f.type] || 'A new contract', ''])
+  if (typeof f.uses === 'number') out.push([f.uses + ' transaction' + (f.uses === 1 ? '' : 's') + ' so far', f.uses >= 50 ? 'good' : f.uses < 10 && !(f.name && f.copies >= 10) ? 'bad' : ''])
+  if (f.copies) out.push(['Its code now runs in ' + f.copies + ' other contract' + (f.copies === 1 ? '' : 's'), 'note'])
+  if (f.swap === null) out.push(['Nobody can replace its code', 'good'])
+  else if (f.swap === 'group') out.push(['A group wallet can change the code', 'note'])
+  else if (f.swap === 'wallet') out.push(['One wallet can replace its code', 'bad'])
+  if (typeof f.deployerNew === 'number') out.push([f.deployerNew <= 1 ? 'The first new contract from its maker this week' : f.deployerNew + ' new contracts from its maker this week', f.deployerNew >= 10 ? 'bad' : f.deployerNew <= 2 ? 'good' : ''])
+  if (f.lookalike) out.push(['Its name uses lookalike letters', 'bad'])
+  return [...[...bad].map((r) => [r.replace(/\.$/, ''), 'bad why']), ...out.filter(([t, c]) => !(c === 'bad' && [...bad].length))]
+}
+
 export function factLines(s) {
+  if (s.facts?.type) return placeLines(s)
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
   if (typeof f.holders === 'number' && f.holders > 0) out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
@@ -670,6 +689,11 @@ export function factLines(s) {
 /** What Qali writes on the card: only what the chain showed, in Qali's voice. */
 function said(s) {
   const f = s.facts || {}, n = f.holders
+  if (f.type) {
+    if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim()
+    const u = typeof f.uses === 'number' ? `${f.uses} transaction${f.uses === 1 ? '' : 's'} here so far` : 'People are already using it'
+    return s.kind === 'return' ? `I came back a week later. ${u}, and nothing on the chain has changed for the worse.` : `${u}. ${f.swap === null ? 'Nobody can swap its code, and nothing' : 'Nothing'} on the chain worried me.`
+  }
   const who = typeof n === 'number' && n > 0 ? `${n} wallet${n === 1 ? '' : 's'} here so far` : ''
   if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim() + (s.reasons.length > 1 ? ` ${s.reasons.length - 1} more thing${s.reasons.length > 2 ? 's' : ''} worried me too.` : '')
   if (s.kind === 'return') return `I came back a week later. ${who ? who.charAt(0).toUpperCase() + who.slice(1) + ', and' : 'And'} nothing on the chain has changed for the worse.`
@@ -678,13 +702,13 @@ function said(s) {
 
 /** One postcard. `scarf` puts the reader's own Qali in the picture. */
 export function postcard(s, scarf = 'sunset', { share = true, trip = null, explorer = '' } = {}) {
-  const title = esc(s.name || s.symbol || 'A new place')
+  const title = esc(placeName(s))
   const sym = s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''
   const img = s.painted ? `/art/${s.id}.jpg), url(/wander/${s.scene}.webp` : `/wander/${s.scene}.webp`
   const st = trip ? ['in', 'VISITOR', '#' + trip.visitor] : s.kind === 'return' ? (s.go ? ['rt', 'A WEEK ON', 'Still fine'] : ['no', 'A WEEK ON', 'Turned back']) : s.go ? ['ok', 'CHECKS', 'Passed'] : ['no', 'QALI', 'Turned back']
   const note = (trip ? `Every check passed, so I went in and stamped my Passport. I was visitor number ${trip.visitor}. ` : '') + esc(trip ? said(s).replace(/ ?Nothing on the chain worried me\.$|,? and nothing on the chain worried me\.$/, '.').replace(/\.\.$/, '.') : said(s))
   const url = `/p/${s.id}`
-  const x = `https://x.com/intent/post?text=${encodeURIComponent(`Qali visited ${s.symbol ? '$' + s.symbol : 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
+  const x = `https://x.com/intent/post?text=${encodeURIComponent(`Qali visited ${s.symbol ? '$' + s.symbol : s.name || 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
   return `<article class="pc${s.go ? '' : ' back'}" style="--r:${((parseInt(s.token.slice(-2), 16) % 7) - 3) * 0.25}deg"><div class="pc-card"><div class="pc-art" style="background-image:url(${img})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${st[0]}"><span>${st[1]}<b>${st[2]}</b>ON CHAIN</span></div></div>
 <div class="pc-body"><div class="pc-note"><div class="to">${trip ? 'QALI WENT IN' : s.kind === 'return' ? 'BACK AGAIN, A WEEK LATER' : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
 <div class="pc-foot"><span>${ago(s.at)} · ${s.token.slice(0, 6)}…${s.token.slice(-4)}</span><span>${trip?.tx && explorer ? `<a href="${explorer}/tx/${trip.tx}" target="_blank" rel="noopener">Stamp on chain</a>` : ''}${share ? `<a href="${url}">Open</a><a href="${x}" target="_blank" rel="noopener">Share</a>` : ''}</span></div></article>`
@@ -802,10 +826,10 @@ export function row(s) {
   const c = s.kind === 'return' && s.go ? 'rt' : s.go ? 'ok' : 'no'
   const more = s.reasons.length > 1 ? ` · ${s.reasons.length - 1} more` : ''
   const line = s.go ? (s.kind === 'return' ? 'A week on, still fine' : 'Every check passed') : s.reasons.length ? brief(s.reasons[0]) + more : 'Turned back'
-  return `<li class="row ${c}" data-go="${s.go ? 1 : 0}"><a href="/place/${s.token}"><span class="dot">${s.go ? ok : no}</span><span><b>${esc(s.name || s.symbol || 'Unnamed')}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>${esc(line)}</small></span><time>${ago(s.at)}</time></a></li>`
+  return `<li class="row ${c}" data-go="${s.go ? 1 : 0}"><a href="/place/${s.token}"><span class="dot">${s.go ? ok : no}</span><span><b>${esc(placeName(s))}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>${esc(line)}</small></span><time>${ago(s.at)}</time></a></li>`
 }
 
-const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span class="dot">#${t.visitor}</span><span><b>${esc(t.s?.name || t.s?.symbol || 'A new place')}${t.s?.symbol ? `<span>$${esc(t.s.symbol)}</span>` : ''}</b><small>Visitor #${t.visitor} · ${t.souvenir ? `brought home ${esc(t.souvenir)}` : 'stamped on the chain'}</small></span><time>${ago(t.at)}</time></a></li>`
+const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span class="dot">#${t.visitor}</span><span><b>${esc(placeName(t.s))}${t.s?.symbol ? `<span>$${esc(t.s.symbol)}</span>` : ''}</b><small>Visitor #${t.visitor} · ${t.souvenir ? `brought home ${esc(t.souvenir)}` : 'stamped on the chain'}</small></span><time>${ago(t.at)}</time></a></li>`
 
 /** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
 export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null } = {}) {
@@ -830,8 +854,8 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  <div class="top"><div class="lead">
  <div class="hi"><img src="${wear(scarf)}" alt="" width="562" height="627"><div><h1>Hi, ${name}.</h1><p>${exploring ? `${name} is exploring. ${today ? `${today} new place${today === 1 ? '' : 's'} stamped today.` : 'The next place that passes every check is next.'}` : st.checked ? `${name} checked ${st.checked} new launch${st.checked === 1 ? '' : 'es'} today.` : `${name} is out checking today's launches.`}</p></div></div>
  <form class="bar" id="sf"><input id="addr" placeholder="Paste a token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
- <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div>${lastTrip ? `<button class="qback" id="qback" data-go-tab="qali" hidden>${name} is back from ${esc(lastTrip.s.name || lastTrip.s.symbol || "a new place")} with a <i>postcard<span aria-hidden="true">→</span></i></button>` : ""}<p class="hint">Any token on Robinhood Chain. ${name} reads the chain, comes back in seconds and keeps an eye on it for you.</p><div id="res"></div>
- </div>${feat ? `<a class="feat${feat.go ? '' : ' back'}" href="/place/${feat.token}"><div class="fi" style="background-image:url(${feat.painted ? `/art/${feat.id}.jpg), url(/wander/${feat.scene}.webp` : `/wander/${feat.scene}.webp`})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${ft ? 'in' : feat.go ? 'ok' : 'no'}"><span>${ft ? 'VISITOR' : feat.go ? 'CHECKS' : 'QALI'}<b>${ft ? '#' + ft.visitor : feat.go ? 'Passed' : 'Turned back'}</b>ON CHAIN</span></div></div><div class="ft"><small>${ft ? `${name.toUpperCase()} WENT IN · ${ago(ft.at).toUpperCase()}` : `LATEST POSTCARD · ${ago(feat.at).toUpperCase()}`}</small><b>${esc(feat.name || feat.symbol || 'A new place')}${feat.symbol ? `<span>$${esc(feat.symbol)}</span>` : ''}</b><em>${ft ? `Every check passed. Stamped as visitor #${ft.visitor}` : feat.go ? 'Every check passed' : esc(brief(feat.reasons[0]))}</em></div></a>` : ''}</div>
+ <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div>${lastTrip ? `<button class="qback" id="qback" data-go-tab="qali" hidden>${name} is back from ${esc(placeName(lastTrip.s))} with a <i>postcard<span aria-hidden="true">→</span></i></button>` : ""}<p class="hint">Any token on Robinhood Chain. ${name} reads the chain, comes back in seconds and keeps an eye on it for you.</p><div id="res"></div>
+ </div>${feat ? `<a class="feat${feat.go ? '' : ' back'}" href="/place/${feat.token}"><div class="fi" style="background-image:url(${feat.painted ? `/art/${feat.id}.jpg), url(/wander/${feat.scene}.webp` : `/wander/${feat.scene}.webp`})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${ft ? 'in' : feat.go ? 'ok' : 'no'}"><span>${ft ? 'VISITOR' : feat.go ? 'CHECKS' : 'QALI'}<b>${ft ? '#' + ft.visitor : feat.go ? 'Passed' : 'Turned back'}</b>ON CHAIN</span></div></div><div class="ft"><small>${ft ? `${name.toUpperCase()} WENT IN · ${ago(ft.at).toUpperCase()}` : `LATEST POSTCARD · ${ago(feat.at).toUpperCase()}`}</small><b>${esc(placeName(feat))}${feat.symbol ? `<span>$${esc(feat.symbol)}</span>` : ''}</b><em>${ft ? `Every check passed. Stamped as visitor #${ft.visitor}` : feat.go ? 'Every check passed' : esc(brief(feat.reasons[0]))}</em></div></a>` : ''}</div>
  <div class="nums"><div><b>${st.launches}</b><span>LAUNCHES TODAY</span></div><div><b>${st.checked}</b><span>CHECKED</span></div><div class="g"><b>${st.passed}</b><span>PASSED</span></div><div class="r"><b>${st.back}</b><span>TURNED BACK</span></div></div>
  ${st.reason ? `<p class="why">Turned back most for: <b>${esc(st.reason.replace(/\.$/, '').toLowerCase())}</b>.</p>` : ''}
  <div class="cols">
@@ -857,7 +881,7 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
    : `<p class="ql">${name} finds what is new on Robinhood Chain, checks it, and goes into the places that pass. Each one is stamped in its Passport, from its own account, with the visitor number it got.</p><div class="qb"><button class="go" id="xb"${exploreOn ? '' : ' disabled'}>${exploreOn ? `Let ${name} explore this week` : 'Exploring opens soon'}</button></div><p class="qf" id="xm">One fingerprint. ${name} can only stamp its Passport, nothing else, and it stops by itself after seven days.</p>`}
  <div class="hd" style="margin-top:40px"><h2>Where ${name} went</h2></div>
  ${trips.length ? `<ul class="rows">${trips.slice(0, 8).map((t) => tripRow(t)).join('')}</ul>` : `<p class="empty">${exploring ? 'Nowhere yet. The next place that passes every check is first.' : 'Nowhere yet.'}</p>`}
- </div><div class="st" id="stg"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name}"><canvas id="qc" width="480" height="480" aria-hidden="true"></canvas><p class="away" id="away"><b>${name} is out exploring.</b>${lastTrip ? `<span>Last stamp: ${esc(lastTrip.s.name || lastTrip.s.symbol || "a new place")}, ${ago(lastTrip.at)}.</span>` : "<span>The first place that passes every check is next.</span>"}</p><p class="cap" id="qcap" aria-live="polite"></p><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></div></section>
+ </div><div class="st" id="stg"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name}"><canvas id="qc" width="480" height="480" aria-hidden="true"></canvas><p class="away" id="away"><b>${name} is out exploring.</b>${lastTrip ? `<span>Last stamp: ${esc(placeName(lastTrip.s))}, ${ago(lastTrip.at)}.</span>` : "<span>The first place that passes every check is next.</span>"}</p><p class="cap" id="qcap" aria-live="polite"></p><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></div></section>
 </main>
 <script>
 (()=>{const bs=[...document.querySelectorAll('.tabbar button')]
@@ -874,7 +898,7 @@ f.addEventListener('submit',async(ev)=>{ev.preventDefault();e.textContent='';out
 try{const r=await fetch('/api/qali/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:document.getElementById('addr').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');out.innerHTML=j.html;const wl=document.getElementById('wl');if(wl&&j.row){[...wl.children].forEach((li)=>{if(li.querySelector('a').getAttribute('href')==='/place/'+j.token)li.remove()});wl.insertAdjacentHTML('afterbegin',j.row);document.getElementById('wl0')?.remove()};const ps=document.getElementById('ps');if(ps&&j.visited&&j.stamp&&!ps.querySelector('[href="/place/'+j.token+'"]')){ps.insertAdjacentHTML('afterbegin',j.stamp);document.getElementById('ps0')?.remove()}}catch(x){e.textContent=x.message}finally{g.classList.remove('on');b.disabled=false}})
 const xb=document.getElementById('xb'),xm=document.getElementById('xm');if(xb)xb.addEventListener('click',async()=>{xb.disabled=true;const was=xm.textContent;xm.textContent='Approve with your fingerprint or face…';try{const Q=window.Qali||await new Promise((r)=>addEventListener('qali-ready',()=>r(window.Qali),{once:true}));await Q.explore();sessionStorage.setItem('qleave','1');location.hash='qali';location.reload()}catch(x){xm.textContent=x&&x.name==='NotAllowedError'?'Not approved. Nothing changed.':(x&&x.message||'Something went wrong.').split(String.fromCharCode(10))[0].slice(0,160);xb.disabled=false;setTimeout(()=>{xm.textContent=was},5000)}})
 const rb=document.getElementById('rb');if(rb)rb.addEventListener('click',async()=>{rb.disabled=true;await fetch('/api/qali/rest',{method:'POST'});sessionStorage.setItem('qhome','1');location.hash='qali';location.reload()})
-const stg=document.getElementById('stg'),cv=document.getElementById('qc'),cap=document.getElementById('qcap'),QD=${JSON.stringify({ exploring: !!exploring, scarf, name: w.name, trip: lastTrip ? { id: lastTrip.id, visitor: lastTrip.visitor, place: lastTrip.s.name || lastTrip.s.symbol || 'a new place' } : null }).replace(/</g, '\\u003c')}
+const stg=document.getElementById('stg'),cv=document.getElementById('qc'),cap=document.getElementById('qcap'),QD=${JSON.stringify({ exploring: !!exploring, scarf, name: w.name, trip: lastTrip ? { id: lastTrip.id, visitor: lastTrip.visitor, place: placeName(lastTrip.s) } : null }).replace(/</g, '\\u003c')}
 const N={idle:24,turn:8,walk:12,show:14};let clips=null,job=0,started=false
 const ctx=cv.getContext('2d'),wait=(ms)=>new Promise((r)=>setTimeout(r,ms))
 const load=(k)=>Promise.all(Object.keys(N).map((c)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok([c,i]);i.onerror=no;i.src='/wander/live/'+k+'/'+c+'.webp'}))).then((a)=>{clips=Object.fromEntries(a)})
@@ -938,16 +962,20 @@ const FIXES = {
   record: 'Launch from a wallet with a clean record. Qali reads every token the same wallet made before.',
   powers: 'Give up ownership, or remove the functions that print, freeze or swap the code.',
   empty: 'No one holds it yet. Qali will look again once people do.',
+  used: 'Get people using it. Qali goes in once it has ten transactions.',
+  lookalike: 'Use a name in plain letters. Names that imitate known ones with lookalike letters are always turned back.',
+  swap: 'Put the upgrade rights behind a group wallet or a timelock, or give them up, so one wallet cannot swap the code.',
+  spree: 'Deploy from a wallet that is not spraying out contracts. Ten or more new ones in a week turns it back.',
 }
 
 /** A place: the newest postcard, every visit, and what the builder can do with it. */
 export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null, me = null } = {}) {
-  const nm = s ? esc(s.name || s.symbol || 'Unnamed') : 'A place Qali has not visited'
+  const nm = s ? esc(placeName(s)) : 'A place Qali has not visited'
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
   const md = `[![Checked by Qali](${badge})](${page})`
   const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">` : ''
-  const failed = s && !s.go ? check(s.facts).failed : []
+  const failed = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts).failed : []
   return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app">${nav('/place')}
 <main class="plw"><div>${back(me)}<div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
 <div style="margin-top:30px">${s ? postcard(s, 'sunset', { share: true }) : `<p class="empty">Qali has not been here yet. Send it now, it takes a few seconds.</p>`}</div>
@@ -976,7 +1004,7 @@ if(acct.toLowerCase()!==m.creator.toLowerCase())throw new Error('Switch to the w
 const hex='0x'+Array.from(new TextEncoder().encode(m.message)).map((x)=>x.toString(16).padStart(2,'0')).join('')
 const sig=await window.ethereum.request({method:'personal_sign',params:[hex,acct]})
 cb.textContent='Saving on the chain…';await post('/api/place/claim',{message:m.message,signature:sig});location.reload()}
-catch(x){ce.textContent=x.code===4001?'Not signed. Nothing changed.':(x.message||'That did not work.');cb.disabled=false;cb.textContent='Claim with the launch wallet'}})}
+catch(x){ce.textContent=x.code===4001?'Not signed. Nothing changed.':(x.message||'That did not work.');cb.disabled=false;cb.textContent='Claim with the builder wallet'}})}
 const f=document.getElementById('vf'),b=document.getElementById('vb'),e=document.getElementById('verr')
 f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.textContent='Qali is on the way…';e.textContent=''
 try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
@@ -1004,13 +1032,13 @@ function claimPart(token, s, c, creator, chain) {
    <label>Function<input name="fn" placeholder="mint(address)" spellcheck="false" autocomplete="off" value="${esc(c?.fn || '')}"></label>
    <small>Qali calls it with its own address, like a free mint. The call comes from Qalibre's Trips contract, so your contract can never take anything from a Qali.</small>
   </div></details>
-  <button id="cb">Claim with the launch wallet</button><div class="err" id="cerr" role="status"></div>
+  <button id="cb">Claim with the builder wallet</button><div class="err" id="cerr" role="status"></div>
  </form>` : ''
   if (c) return `<h2>Claimed by its builder</h2><p>Every Qali that visits brings home <span class="got">${esc(c.souvenir)}</span>${c.target ? `, and <span class="got">${esc(c.fn.replace('(address)', ''))}</span> runs for it on ${short(c.target)}` : ''}.</p>
  ${c.live && c.tx && chain ? `<a class="tx" href="${chain.explorer}/tx/${c.tx}" target="_blank" rel="noopener">Set on the chain →</a>` : '<p>Going on the chain shortly.</p>'}${creator ? '<button class="chg" id="chg" type="button">Change it</button>' : ''}
  ${form(false)}`
-  return `<h2>Is this your place?</h2><p>${creator ? `Claim it with the wallet that launched ${nm}. Every Qali that visits brings home your souvenir, and you can add one thing it does here.` : 'Qali has not found who launched this token yet. Claiming opens once it has.'}</p>
- ${creator ? `<div class="by">Launched by ${short(creator)}</div>` : ''}${form(true)}`
+  return `<h2>Is this your place?</h2><p>${creator ? `Claim it with the wallet that ${s?.facts?.type ? 'deployed' : 'launched'} ${nm}. Every Qali that visits brings home your souvenir, and you can add one thing it does here.` : 'Qali has not found who made this place yet. Claiming opens once it has.'}</p>
+ ${creator ? `<div class="by">${s?.facts?.type ? 'Deployed' : 'Launched'} by ${short(creator)}</div>` : ''}${form(true)}`
 }
 
 /** The live badge: a small stamp that shows what Qali found on its last visit. */
@@ -1024,17 +1052,17 @@ const PUB_CSS = `.cta.ghost2{background:transparent;color:var(--ink);box-shadow:
 
 /** A postcard on its own page, to share. */
 export function postcardPage(s, { me = null } = {}) {
-  const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : 'a new place'}: ${s.go ? 'checks passed' : 'turned back'}`
+  const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : esc(s.name || 'a new place')}: ${s.go ? 'checks passed' : 'turned back'}`
   const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">`
-  return `${head(`${t} · Qalibre`, 'Qali visits every new launch on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app pub">${nav('/p')}
+  return `${head(`${t} · Qalibre`, 'Qali visits every new token, app and collection on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app pub">${nav('/p')}
 <main class="pubw">${back(me)}<div class="k">A postcard from Qali</div>${postcard(s, me?.scarf || 'sunset', { share: false })}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
 }
 
 /** Today on Robinhood Chain, for everyone: the newest reports, no account needed. */
 export function todayPage(list) {
-  return `${head('Today on Robinhood Chain · Qalibre', 'Qali visits every new launch on Robinhood Chain first and writes home with what it found.', START_CSS + MY_CSS + PUB_CSS)}<body class="me-app pub">${nav('/today')}
-<main class="pubw"><div class="k">Today on Robinhood Chain</div><h2 class="th">Qali went <em>first.</em></h2><p class="lead">Every new launch, Qali visits before you do: who holds it, whether the builder sold, the wallets the builder fed, the builder's record and what the code can do. All read from the chain.</p>
+  return `${head('Today on Robinhood Chain · Qalibre', 'Qali visits every new token, app and collection on Robinhood Chain first and writes home with what it found.', START_CSS + MY_CSS + PUB_CSS)}<body class="me-app pub">${nav('/today')}
+<main class="pubw"><div class="k">Today on Robinhood Chain</div><h2 class="th">Qali went <em>first.</em></h2><p class="lead">Every new token, app and collection, Qali visits before you do. It reads who holds it, who made it and what their record is, what the code can do and whether anyone uses it. All from the chain.</p>
 ${list.length ? `<div class="feed">${list.map((s) => postcard(s)).join('')}</div>` : '<p class="none">Qali is out visiting the newest launches. The first postcards arrive in a few minutes.</p>'}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq">How it works</a></div></main>${footer('/today')}</body></html>`
 }

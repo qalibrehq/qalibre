@@ -19,6 +19,7 @@ import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
 import { explorer } from './explore.js'
 import { places } from './places.js'
+import { discovery } from './discover.js'
 import { createHash } from 'node:crypto'
 import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
 
@@ -41,6 +42,9 @@ db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name 
 try { db.run("ALTER TABLE wanderers ADD COLUMN scarf TEXT NOT NULL DEFAULT 'sunset'") } catch {} // older databases
 const SCARVES = ['sunset', 'cherry', 'meadow', 'lagoon', 'plum', 'gold']
 const sc = WANDER ? scouts(db) : null
+// Qali also discovers places that are not tokens: new apps and collections, read from the chain (discover.js).
+const dc = WANDER ? discovery(db) : null
+if (WANDER) sc.usePlaces(dc)
 // Qali's visits run on Robinhood Chain testnet until mainnet is switched on. Off until QALI_PASSPORT is set.
 const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
@@ -271,7 +275,7 @@ const server = createServer(async (req, res) => {
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
     if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
       const t = p.slice(7)
-      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) }))
+      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || db.get("SELECT deployer FROM contracts WHERE address = ? COLLATE NOCASE AND type != 'token'", t)?.deployer || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) }))
     }
     if (WANDER && /^\/badge\/(0x[0-9a-fA-F]{40}|sample)\.svg$/.test(p)) {
       const t = p.slice(7, -4)
@@ -430,8 +434,10 @@ if (process.env.NO_LOOPS !== '1') {
   every(60_000, 'index', eng.index)
   every(20_000, 'watch', eng.watch)
   if (WANDER) every(60_000, 'scout', () => sc.tick())
+  if (WANDER) every(60_000, 'discover', () => dc.index())
+  if (WANDER) every(5 * 60_000, 'settle', () => dc.settle((a) => sc.visit(a, 'first')))
   if (WANDER && ex.on) every(5 * 60_000, 'explore', () => ex.tick())
-  if (WANDER && pl.on) every(10 * 60_000, 'places', () => pl.catchUp())
+  if (WANDER && pl.on) every(10 * 60_000, 'claims', () => pl.catchUp())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
   if (bot.on) every(60_000, 'xbot', bot.tick)
 }
