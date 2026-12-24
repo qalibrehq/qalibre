@@ -232,7 +232,8 @@ const FAQ = [
   ['What is the Passport?', 'Every place your Qali goes into is stamped in its Passport, from its own account on Robinhood Chain, with the visitor number it got. Visitor #1 means your Qali was there first, and anyone can check it on the chain. Places Qali turned back from are listed too, but never stamped.'],
   ['I built a token. How do I use this?', 'Paste your address on the Builders page. Your token gets a public report, a live badge for your site that redraws after every visit, and a free JSON API that wallets and bots can read.'],
   ['Do I need a wallet?', 'No. You sign in with a passkey, which means Face ID, your fingerprint or your phone lock. That passkey owns your Qali\'s own account on Robinhood Chain, and there is nothing to write down.'],
-['Can Qali spend my money?', 'No. When you let Qali explore, your passkey approves two things only: stamping its Passport and taking home the souvenir from a place its builder claimed. Your Qali\'s account itself refuses anything else, such as sending or approving tokens, and the approval ends by itself after seven days.'],
+['Is this on mainnet?', 'Qali reads Robinhood Chain mainnet to find new places. Its Passport runs on testnet for now, as a practice round: stamps there are for testing, cost you nothing and start fresh on mainnet.'],
+  ['Can Qali spend my money?', 'No. When you let Qali explore, your passkey approves two things only: stamping its Passport and taking home the souvenir from a place its builder claimed. Your Qali\'s account itself refuses anything else, such as sending or approving tokens, and the approval ends by itself after seven days.'],
   ['I launched a token. Can I claim its place?', 'Yes. Open your token\'s page on Qalibre and claim it with the wallet that launched it. Name a souvenir and every Qali that visits brings one home. You can also add one function on your own contract that Qali\'s visit runs, like a free mint. It is called by Qalibre\'s Trips contract, never by anyone\'s Qali, so it can never take anything from a visitor.'],
   ['What does it cost?', 'Nothing. Reading reports, sending Qali and the builder badge are all free.'],
 ]
@@ -563,6 +564,7 @@ body.me-app nav{background:rgba(251,248,241,.86)!important;backdrop-filter:blur(
 .view h2{font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;line-height:1}
 .view h2 em{font-style:normal;color:var(--blue)}
 .view .lead{font-weight:500;font-size:16px;line-height:1.55;color:rgba(11,27,63,.6);margin-top:12px;max-width:520px}
+.pubw .tb{font-weight:800;font-size:clamp(24px,3vw,32px);letter-spacing:-.035em;margin-top:clamp(56px,8vw,90px)}.pubw .tbl{font-weight:500;font-size:15px;color:rgba(11,27,63,.6);margin-top:6px}.pubw .rows{margin-top:14px}
 .feed{display:flex;flex-direction:column;gap:clamp(34px,5vw,56px);margin-top:34px}
 .pc{position:relative}
 .pc-card{position:relative;border-radius:18px;overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 1px 0 rgba(11,27,63,.06),0 30px 60px -30px rgba(11,27,63,.35);transform:rotate(var(--r,-.6deg))}
@@ -798,6 +800,7 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 .qf{margin-top:12px;font-weight:500;font-size:13.5px;line-height:1.5;color:rgba(11,27,63,.5);max-width:460px}
 .sub{font-weight:800;font-size:18px;letter-spacing:-.03em;margin-top:44px}
 .stamps.small{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin-top:18px}.stamps.small .st2 i{width:72px;height:72px;font-size:11px;opacity:.8}
+.tn{margin-top:18px;font-weight:500;font-size:13.5px;line-height:1.55;color:rgba(11,27,63,.55);max-width:520px}.tn a{color:var(--blue);font-weight:700;text-decoration:none}
 .onchain{margin-top:40px}.onchain a{font:800 14px B,system-ui;color:var(--blue);text-decoration:none}
 @media (min-width:861px){
  .dash .tabbar{position:sticky;top:86px;left:auto;bottom:auto;transform:none;width:max-content;margin:0 0 36px;padding:5px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(11,27,63,.08),0 10px 30px -18px rgba(11,27,63,.3)}
@@ -834,6 +837,8 @@ const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span cla
 /** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
 export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null } = {}) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
+  // On testnet the Passport is a practice round: say so where stamps are made and shown, and where to tell us what broke.
+  const practice = chain?.id === 46630 ? `<p class="tn">This is the practice round, on Robinhood Chain testnet. Stamps here are for testing and start fresh on mainnet. Something wrong? <a href="https://x.com/qalibrehq" target="_blank" rel="noopener">Tell us on X</a>.</p>` : ''
   const sc = SCARVES.find(([k]) => k === scarf)
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
   const stampsOf = (list) => list.map((s, i) => passStamp(s, null, i)).join('')
@@ -871,6 +876,7 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  <div class="chips" role="group" aria-label="Show"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="1">Passed</button><button aria-pressed="false" data-f="0">Turned back</button></div>
  ${latest.length ? `<ul class="rows" id="all">${latest.map(row).join('')}</ul>` : `<p class="empty">The first reports arrive in a few minutes.</p>`}</section>
 <section class="v2" id="v-pass"><div class="k">Passport</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Everywhere ${name} <em style="font-style:normal;color:var(--blue)">has been.</em></h2>
+ ${practice}
  <div class="tally"><div><b>${trips.length}</b><span>PLACES</span></div><div><b>${firsts}</b><span>FIRST VISITOR</span></div><div><b>${back.length}</b><span>TURNED BACK</span></div></div>
  ${trips.length ? `<div class="stamps">${tripStamps(trips)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Every place ${name} goes into is stamped here with its visitor number, from ${name}'s own account on the chain, so an early find can be proven later.</p>`}
  ${back.length ? `<h3 class="sub">Turned back from</h3><div class="stamps small">${stampsOf(back)}</div>` : ''}
@@ -878,7 +884,8 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
 <section class="v2" id="v-qali"><div class="qx"><div class="qs">
  <div class="k">${name}</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">${exploring ? `Out <em style="font-style:normal;color:var(--blue)">exploring.</em>` : `Ready <em style="font-style:normal;color:var(--blue)">to go.</em>`}</h2>
  ${exploring ? `<p class="ql">${name} is exploring until ${until}. It goes into up to three new places a day, only ones that pass every check, and stamps each one in its Passport.</p><div class="qb"><button class="ghost" id="rb">Bring ${name} home</button></div>`
-   : `<p class="ql">${name} finds what is new on Robinhood Chain, checks it, and goes into the places that pass. Each one is stamped in its Passport, from its own account, with the visitor number it got.</p><div class="qb"><button class="go" id="xb"${exploreOn ? '' : ' disabled'}>${exploreOn ? `Let ${name} explore this week` : 'Exploring opens soon'}</button></div><p class="qf" id="xm">One fingerprint. ${name} can only stamp its Passport, nothing else, and it stops by itself after seven days.</p>`}
+   : `<p class="ql">${name} finds what is new on Robinhood Chain, checks it, and goes into the places that pass. Each one is stamped in its Passport, from its own account, with the visitor number it got.</p><div class="qb"><button class="go" id="xb"${exploreOn ? '' : ' disabled'}>${exploreOn ? `Let ${name} explore this week` : 'Exploring opens soon'}</button></div><p class="qf" id="xm">One fingerprint. ${name} can only stamp its Passport and bring home souvenirs, nothing else, and it stops by itself after seven days.</p>`}
+ ${practice}
  <div class="hd" style="margin-top:40px"><h2>Where ${name} went</h2></div>
  ${trips.length ? `<ul class="rows">${trips.slice(0, 8).map((t) => tripRow(t)).join('')}</ul>` : `<p class="empty">${exploring ? 'Nowhere yet. The next place that passes every check is first.' : 'Nowhere yet.'}</p>`}
  </div><div class="st" id="stg"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name}"><canvas id="qc" width="480" height="480" aria-hidden="true"></canvas><p class="away" id="away"><b>${name} is out exploring.</b>${lastTrip ? `<span>Last stamp: ${esc(placeName(lastTrip.s))}, ${ago(lastTrip.at)}.</span>` : "<span>The first place that passes every check is next.</span>"}</p><p class="cap" id="qcap" aria-live="polite"></p><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></div></section>
@@ -1061,8 +1068,9 @@ export function postcardPage(s, { me = null } = {}) {
 
 /** Today on Robinhood Chain, for everyone: the newest reports, no account needed. */
 export function todayPage(list) {
-  return `${head('Today on Robinhood Chain · Qalibre', 'Qali visits every new token, app and collection on Robinhood Chain first and writes home with what it found.', START_CSS + MY_CSS + PUB_CSS)}<body class="me-app pub">${nav('/today')}
+  return `${head('Today on Robinhood Chain · Qalibre', 'Qali visits every new token, app and collection on Robinhood Chain first and writes home with what it found.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS)}<body class="me-app pub">${nav('/today')}
 <main class="pubw"><div class="k">Today on Robinhood Chain</div><h2 class="th">Qali went <em>first.</em></h2><p class="lead">Every new token, app and collection, Qali visits before you do. It reads who holds it, who made it and what their record is, what the code can do and whether anyone uses it. All from the chain.</p>
-${list.length ? `<div class="feed">${list.map((s) => postcard(s)).join('')}</div>` : '<p class="none">Qali is out visiting the newest launches. The first postcards arrive in a few minutes.</p>'}
+${list.some((s) => s.go) ? `<div class="feed">${list.filter((s) => s.go).map((s) => postcard(s)).join('')}</div>` : `<p class="none">${list.length ? 'Nothing new has passed every check yet today.' : 'Qali is out visiting the newest places. The first postcards arrive in a few minutes.'}</p>`}
+${list.some((s) => !s.go) ? `<h3 class="tb">Turned back</h3><p class="tbl">Places Qali stopped at the gate, and why.</p><ul class="rows">${list.filter((s) => !s.go).map(row).join('')}</ul>` : ''}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq">How it works</a></div></main>${footer('/today')}</body></html>`
 }

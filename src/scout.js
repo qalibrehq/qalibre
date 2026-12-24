@@ -115,7 +115,7 @@ export function scouts(db) {
     if (used < Number(process.env.PAINT_PER_DAY || 120)) {
       db.meta(day, used + 1)
       const list = PLACE_SCENES[f.type] || PLACE_SCENES.app
-      const img = await paint(list[parseInt(f.token.slice(-4), 16) % list.length]).catch(() => null)
+      const img = await paint(list[parseInt(f.token.slice(-4), 16) % list.length] + ', an empty room with nobody inside, no people, no figures, no statues').catch(() => null)
       if (img) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', r.id, img)
     }
     return get(r.id)
