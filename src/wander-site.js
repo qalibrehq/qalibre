@@ -525,115 +525,107 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const wear = (k) => '/wander/film/wave' + (k === 'sunset' ? '' : '_' + k) + '.webp'
 
 const MY_CSS = `
-.me-hero{position:relative;overflow:hidden;color:#FBF8F1;background:radial-gradient(60% 90% at 78% 70%,rgba(255,170,100,.28),transparent 60%),radial-gradient(50% 60% at 20% 0%,rgba(91,110,255,.35),transparent 70%),linear-gradient(180deg,#24265E 0%,#16173C 100%);padding:120px 0 0}
-.me-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.18))}
-.me-hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:end;z-index:1}
-.me-hero .k{color:#FFB877}
-.me-hero h1{font-weight:800;font-size:clamp(54px,7.4vw,112px);letter-spacing:-.06em;line-height:.9;overflow-wrap:anywhere}
-.me-hero .addr{font-family:M;font-size:13px;color:rgba(251,248,241,.6);margin-top:16px;letter-spacing:.04em}
-.stats{display:flex;gap:clamp(20px,4vw,48px);margin:34px 0 0;list-style:none;padding:0}
-.stats b{display:block;font-weight:800;font-size:34px;letter-spacing:-.04em;line-height:1}
-.stats span{font-family:M;font-size:11px;letter-spacing:.18em;color:rgba(251,248,241,.55)}
-.next{display:flex;align-items:center;gap:14px;margin:34px 0 56px;padding:16px 20px;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);max-width:520px;font-weight:500;font-size:15px;line-height:1.45;color:rgba(251,248,241,.82)}
-.next i{flex:none;width:10px;height:10px;border-radius:50%;background:#FFB877;box-shadow:0 0 0 0 rgba(255,184,119,.6);animation:pulse 2.2s infinite}
-.next b{color:#FBF8F1;display:block;font-weight:800}
-@keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
-.stand{position:relative;display:flex;justify-content:center;align-self:end}
-.stand:before{content:"";position:absolute;bottom:4%;left:50%;width:78%;height:16%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,120,.55),rgba(255,190,120,0));filter:blur(6px)}
-.stand img{position:relative;width:min(380px,100%);height:auto;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 24px 30px rgba(0,0,0,.35))}
-.tabs{display:flex;gap:6px;margin:0 0 34px;border-bottom:1px solid var(--line);position:sticky;top:72px;background:rgba(251,248,241,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5;padding-top:8px}
-.tabs button{font:800 17px B,system-ui;letter-spacing:-.01em;color:var(--mute);background:none;border:0;padding:14px 18px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;transition:color .2s}
-.tabs button:hover{color:var(--ink)}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
-.tab[hidden]{display:none}
-.me-body{padding:26px 0 90px}
-.room{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(30px,5vw,80px);align-items:center}
-.plat{position:relative;display:flex;justify-content:center;padding:20px 0 30px}
-.plat:before{content:"";position:absolute;bottom:18px;left:50%;width:70%;height:54px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#FFFFFF,rgba(255,255,255,0));box-shadow:0 30px 50px -30px rgba(11,27,63,.25)}
-.plat:after{content:"";position:absolute;inset:0 6%;z-index:-1;border-radius:40px;background:radial-gradient(60% 60% at 50% 55%,rgba(29,91,234,.08),transparent 70%)}
-.plat img{position:relative;width:min(360px,100%);height:auto;animation:bob 3.4s ease-in-out infinite}
-.closet{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
-.closet .shelf{background:#fff;border-radius:24px;padding:24px;box-shadow:0 0 0 1px var(--line),0 24px 40px -34px rgba(11,27,63,.4)}
-.closet .shelf+.shelf{margin-top:0}
-.closet .scarf{margin-top:4px;flex-wrap:wrap;gap:10px}
-.closet .slot{width:76px;height:76px;border-radius:18px}
-.closet .shelf p{font-size:14px}
-.shelf h3{font-family:M;font-size:12px;letter-spacing:.18em;color:var(--mute);font-weight:500;margin:0 0 14px;display:flex;align-items:center}
-.shelf+.shelf{margin-top:36px}
-.slots{display:flex;gap:12px;flex-wrap:wrap}
-.slot{width:92px;height:92px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-weight:500;font-size:12px;line-height:1.25;color:var(--mute);background:#fff;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 0 0 1px var(--line),0 10px 20px -16px rgba(11,27,63,.4)}
-.slot.on{color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 10px 20px -16px rgba(11,27,63,.4)}
-.slot.lock{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(11,27,63,.12);color:rgba(11,27,63,.38)}
-.shelf p{font-weight:500;font-size:15px;line-height:1.55;color:var(--mute);margin-top:14px;max-width:460px}
-.stamps{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:30px}
-.stamps div{aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(11,27,63,.16);display:grid;place-items:center;font-family:M;font-size:10px;letter-spacing:.14em;color:rgba(11,27,63,.32)}
-.empty{text-align:center;padding:40px 20px 20px;max-width:540px;margin:0 auto}
-.empty .card0{width:240px;height:160px;margin:0 auto 30px;border-radius:14px;background:#fff;box-shadow:0 30px 50px -28px rgba(11,27,63,.4),inset 0 0 0 1px var(--line);transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:14px;gap:12px}
-.empty .card0 i{border-radius:8px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
-.empty .card0 b{border-left:1px dashed var(--line);display:flex;flex-direction:column;gap:9px;padding:8px 0 0 12px}
-.empty .card0 b:before,.empty .card0 b:after{content:"";height:5px;border-radius:3px;background:var(--line)}
-.empty h2{font-size:clamp(30px,3.4vw,44px)}
-.empty p{font-weight:500;font-size:17px;line-height:1.55;color:var(--mute);margin-top:14px}
-.saved{font-family:M;font-size:12px;letter-spacing:.06em;color:var(--green);margin-left:12px;opacity:0;transition:opacity .3s}.saved.on{opacity:1}
-.links .mine{color:var(--blue);font-weight:800}
-body.inside .links .mine{color:#FFE3A8}
-body.home .scarf label:has(input:checked){box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+body.me-app{background:#16173C;color:#FBF8F1}
+body.me-app nav{background:transparent!important;box-shadow:none!important}
+.app{min-height:100vh;min-height:100svh;padding:88px clamp(16px,3vw,40px) 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);gap:clamp(16px,2vw,28px);max-width:1440px;margin:0 auto}
+.scene{position:relative;border-radius:32px;overflow:hidden;min-height:520px;background:radial-gradient(55% 45% at 50% 78%,rgba(255,170,100,.32),transparent 70%),radial-gradient(70% 60% at 30% 0%,rgba(91,110,255,.38),transparent 70%),linear-gradient(180deg,#2A2C6E 0%,#1B1C4A 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.scene:before{content:"";position:absolute;left:50%;bottom:9%;width:62%;height:11%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,140,.5),rgba(255,200,140,0))}
+.scene img{position:absolute;left:50%;bottom:11%;width:min(54%,400px);height:auto;transform:translateX(-50%);animation:bobx 3.4s ease-in-out infinite;filter:drop-shadow(0 26px 30px rgba(0,0,0,.4))}
+@keyframes bobx{50%{transform:translate(-50%,-12px)}}
+@media (prefers-reduced-motion:reduce){.scene img{animation:none}}
+.id{position:absolute;left:clamp(20px,3vw,36px);top:clamp(20px,3vw,34px);right:20px}
+.id h1{font-weight:800;font-size:clamp(40px,5vw,76px);letter-spacing:-.055em;line-height:.92;overflow-wrap:anywhere}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chips span{font-family:M;font-size:11px;letter-spacing:.12em;padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(251,248,241,.78)}
+.chips b{color:#FBF8F1;font-weight:500}
+.state{position:absolute;left:50%;bottom:clamp(16px,3vw,26px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:500;font-size:14px;padding:10px 16px;border-radius:99px;background:rgba(10,11,40,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.state i{width:8px;height:8px;border-radius:50%;background:#FFB877;animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,184,119,.6)}70%{box-shadow:0 0 0 10px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
+.panel{border-radius:32px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:14px;display:flex;flex-direction:column;min-height:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:18px;background:rgba(0,0,0,.22)}
+.seg button{font:800 15px B,system-ui;color:rgba(251,248,241,.6);background:none;border:0;padding:12px 6px;border-radius:14px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-selected=true]{background:#FBF8F1;color:#16173C}
+.tab{padding:24px 12px 8px;flex:1}.tab[hidden]{display:none}
+.row+.row{margin-top:26px}
+.row h3{font-family:M;font-size:11px;letter-spacing:.18em;color:rgba(251,248,241,.5);font-weight:500;margin-bottom:12px;display:flex;justify-content:space-between}
+.row h3 em{font-style:normal;color:#FBF8F1;letter-spacing:.06em}
+.sw{display:flex;gap:10px;border:0;padding:0;margin:0}
+.sw label{position:relative;width:40px;height:40px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .2s}
+.sw label:hover{transform:scale(1.08)}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw label:has(input:checked){box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 3px #1E1F50,0 0 0 5px #FBF8F1}
+.sw label:has(input:focus-visible){outline:2px solid #FFB877;outline-offset:6px}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:10px}
+.slot{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:rgba(251,248,241,.28)}
+.slot.on{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px #FBF8F1;color:#FBF8F1}
+.slot svg{display:block}
+.note{font-weight:500;font-size:14px;line-height:1.5;color:rgba(251,248,241,.55);margin-top:14px}
+.tab .pp{width:100%;transform:rotate(-2deg);margin:4px 0 0}
+.tab .pp:hover{transform:rotate(-1deg)}
+.pc0{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 0 6px}
+.pc0 .card0{width:190px;height:126px;border-radius:12px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:12px;gap:10px;box-shadow:0 26px 40px -22px rgba(0,0,0,.6)}
+.pc0 .card0 i{border-radius:7px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
+.pc0 .card0 b{border-left:1px dashed rgba(11,27,63,.15);display:flex;flex-direction:column;gap:8px;padding:6px 0 0 10px}
+.pc0 .card0 b:before,.pc0 .card0 b:after{content:"";height:4px;border-radius:2px;background:rgba(11,27,63,.12)}
+.pc0 p{font-weight:500;font-size:15px;line-height:1.5;color:rgba(251,248,241,.62);margin-top:22px;max-width:300px}
+.pc0 p b{display:block;color:#FBF8F1;font-weight:800;font-size:18px;margin-bottom:4px}
+.saved{color:#7BE0A8!important;opacity:0;transition:opacity .3s}.saved.on{opacity:1}
+.mini{max-width:1440px;margin:0 auto;padding:6px clamp(16px,3vw,40px) 26px;display:flex;justify-content:space-between;font-family:M;font-size:11px;letter-spacing:.06em;color:rgba(251,248,241,.4)}
+.mini a{color:inherit;text-decoration:none}.mini a:hover{color:#FBF8F1}
+.links .mine{color:#FFE3A8;font-weight:800}
 @media (max-width:860px){
- .me-hero{padding:96px 0 0}
- .me-hero .wrap{grid-template-columns:1fr;gap:0}
- .stand{order:-1;margin-bottom:4px}.stand img{width:min(210px,56vw)}
- .stats{margin-top:22px;gap:26px}.stats b{font-size:28px}
- .next{margin:24px 0 36px}
+ .app{grid-template-columns:1fr;padding:76px 12px 12px;gap:12px;min-height:0}
+ .scene{min-height:0;height:min(58svh,480px);border-radius:28px}
+ .scene img{width:min(52%,230px)}
+ .id h1{font-size:clamp(34px,10vw,48px)}
+ .chips{flex-wrap:nowrap;gap:6px}.chips span{font-size:9.5px;padding:6px 8px;letter-spacing:.08em;white-space:nowrap}
+ .slots{grid-template-columns:repeat(4,1fr)}
+ .state{font-size:13px;padding:9px 14px}
+ .panel{border-radius:28px;padding:10px}
+ .tab{padding:20px 8px 6px}
+ .sw{justify-content:space-between;gap:6px}.sw label{width:36px;height:36px;flex:none}
  .links .mine{display:none}
- .tabs{top:72px;margin-bottom:24px}.tabs button{flex:1;padding:14px 6px;font-size:16px}
- .room{grid-template-columns:1fr;gap:6px}
- .closet{grid-template-columns:1fr;gap:14px}.closet .shelf{padding:20px}
- .closet .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.closet .slot{width:auto;height:auto;aspect-ratio:1}
- .closet .scarf{flex-wrap:nowrap;gap:8px;justify-content:space-between}.closet .scarf label{width:32px;height:32px;flex:none}.closet .scarf .nm2{display:none}
- .stamps{grid-template-columns:repeat(6,1fr);gap:8px;margin-top:22px}.stamps div{font-size:7.5px;letter-spacing:.1em}
- .t-pass .room{gap:30px}.empty{padding-top:20px}
+ .mini{padding-bottom:20px;justify-content:center}.mini span+span{display:none}
 }`
 
-const HAT = '<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><ellipse cx="17" cy="16" rx="16" ry="4.5" fill="#F4E7BF"/><path d="M8 15c0-8 4-12 9-12s9 4 9 12z" fill="#FFF1C9"/><path d="M8 12.5q9 3 18 0v2.6q-9 3-18 0z" fill="var(--sc,#FF7A45)"/></svg>'
-const LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>'
+const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>'
+const HAT = '<svg width="38" height="24" viewBox="0 0 34 22" aria-hidden="true"><ellipse cx="17" cy="16" rx="16" ry="4.5" fill="#F4E7BF"/><path d="M8 15c0-8 4-12 9-12s9 4 9 12z" fill="#FFF1C9"/><path d="M8 12.5q9 3 18 0v2.6q-9 3-18 0z" fill="var(--sc,#FF7A45)"/></svg>'
 
-/** Your Qali, signed in: the Qali you dress, its Passport and its postcards. Empty until real trips fill them. */
+/** Your Qali, signed in: one screen with Qali in its scene, and its wardrobe, Passport and postcards beside it. */
 export function myPage(w) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
+  const sc = SCARVES.find(([k]) => k === scarf)
   const since = new Date(w.created * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).toUpperCase()
   const short = w.address.slice(0, 6) + '…' + w.address.slice(-4)
   const mrz = ('P<QALI<<' + w.name.toUpperCase().replace(/[^A-Z0-9]+/g, '<') + '<'.repeat(40)).slice(0, 44).replace(/</g, '&lt;')
-  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS)}<body class="home inside">${nav('/qali')}
-<header class="me-hero"><div class="wrap"><div><div class="k">Your Qali</div><h1>${name}</h1><div class="addr" title="${w.address}">${short} · Robinhood Chain testnet</div>
-<ul class="stats"><li><b>0</b><span>STAMPS</span></li><li><b>0</b><span>POSTCARDS</span></li><li><b>0</b><span>SOUVENIRS</span></li></ul>
-<div class="next"><i></i><div><b>${name} is packed and ready.</b>First trips open soon. Before every trip, ${name} checks the place and turns back if anything is wrong.</div></div></div>
-<div class="stand"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"></div></div></header>
-<main class="me-body"><div class="wrap">
-<div class="tabs" role="tablist"><button role="tab" aria-selected="true" aria-controls="t-qali" id="b-qali">Qali</button><button role="tab" aria-selected="false" aria-controls="t-pass" id="b-pass">Passport</button><button role="tab" aria-selected="false" aria-controls="t-post" id="b-post">Postcards</button></div>
-
-<section class="tab" id="t-qali" role="tabpanel" aria-labelledby="b-qali"><div class="closet"><div class="shelf"><h3>SCARF <span class="saved" id="saved">Saved</span></h3>${SCARF_PICKER.replace(/ checked/, '').replace(`value="${scarf}"`, `value="${scarf}" checked`).replace('<legend>SCARF</legend>', '<legend style="display:none">Scarf</legend>').replace('>Sunset<', '>' + SCARVES.find(([k]) => k === scarf)[2] + '<')}</div>
-<div class="shelf"><h3>HAT</h3><div class="slots"><div class="slot on" id="hat" style="--sc:${SCARVES.find(([k]) => k === scarf)[1]}">${HAT}Straw hat</div><div class="slot lock">${LOCK}On a trip</div><div class="slot lock">${LOCK}On a trip</div></div></div>
-<div class="shelf"><h3>SOUVENIRS</h3><div class="slots"><div class="slot lock">${LOCK}</div><div class="slot lock">${LOCK}</div><div class="slot lock">${LOCK}</div></div><p>Every place ${name} visits leaves a souvenir. Some of them ${name} can wear.</p></div></div></section>
-
-<section class="tab" id="t-pass" role="tabpanel" aria-labelledby="b-pass" hidden><div class="room"><div class="hero-q"><div class="pp done"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
+  const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
+  return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS)}<body class="dusk inside me-app">${nav('/qali')}
+<main class="app">
+<section class="scene" aria-label="${name}"><div class="id"><h1>${name}</h1><div class="chips"><span><b>0</b> STAMPS</span><span><b>0</b> POSTCARDS</span><span><b>0</b> SOUVENIRS</span></div></div>
+<img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="state"><i></i>Ready to go · first trips open soon</div></section>
+<section class="panel"><div class="seg" role="tablist"><button role="tab" aria-selected="true" aria-controls="t-qali" id="b-qali">Wardrobe</button><button role="tab" aria-selected="false" aria-controls="t-pass" id="b-pass">Passport</button><button role="tab" aria-selected="false" aria-controls="t-post" id="b-post">Postcards</button></div>
+<div class="tab" id="t-qali" role="tabpanel" aria-labelledby="b-qali">
+<div class="row"><h3><span>SCARF</span><em id="scn">${sc[2]}</em></h3><fieldset class="sw"><legend class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset></div>
+<div class="row"><h3><span>HAT</span><em>Straw hat</em></h3><div class="slots"><div class="slot on" id="hat" style="--sc:${sc[1]}" title="Straw hat">${HAT}</div><div class="slot" title="Earned on a trip">${LOCK}</div><div class="slot" title="Earned on a trip">${LOCK}</div><div class="slot" title="Earned on a trip">${LOCK}</div></div></div>
+<div class="row"><h3><span>SOUVENIRS</span><em>0</em></h3><div class="slots"><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div><div class="slot">${LOCK}</div></div><p class="note">Every place ${name} visits leaves a souvenir. Some can be worn.</p></div>
+</div>
+<div class="tab" id="t-pass" role="tabpanel" aria-labelledby="b-pass" hidden><div class="pp done"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
 <div class="pp-ph"><img class="wear" src="${wear(scarf)}" width="562" height="627" alt=""></div>
 <div class="pp-f"><div><small>EXPLORER</small><b class="nm">${name}</b></div><div class="two2"><div><small>SINCE</small><b>${since}</b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b>${short}</b></div></div>
-<div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div>
-<div><h2>No stamps <em>yet.</em></h2><p class="lede">Every place ${name} visits is stamped here and kept on Robinhood Chain, so nobody can edit it or take it away, Qalibre included.</p>
-<div class="stamps">${'<div>NEXT</div>'.repeat(6)}</div></div></div></section>
-
-<section class="tab" id="t-post" role="tabpanel" aria-labelledby="b-post" hidden><div class="empty"><div class="card0"><i></i><b></b></div><h2>No postcards <em>yet.</em></h2><p>${name} writes home from every trip: a painting of the place, a note, and the facts Qali read from the chain.</p></div></section>
-</div></main>
-${footer('/qali')}
+<div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div>
+<p class="note">Every place ${name} visits is stamped here and kept on Robinhood Chain. Nobody can edit it, Qalibre included.</p></div>
+<div class="tab" id="t-post" role="tabpanel" aria-labelledby="b-post" hidden><div class="pc0"><div class="card0"><i></i><b></b></div><p><b>No postcards yet</b>${name} writes home from every trip, with the facts it read on the chain.</p></div></div>
+</section></main>
+<div class="mini"><span>© 2026 Qalibre · <a href="/faq">FAQ</a></span><span>${short} · testnet</span></div>
 <script>
-(()=>{const hero=document.querySelector('.me-hero'),nb=()=>{const over=hero.getBoundingClientRect().bottom>72;document.body.classList.toggle('inside',over);document.body.classList.toggle('solid',!over)};addEventListener('scroll',nb,{passive:true});nb()})();
 (()=>{const tabs=[['b-qali','t-qali'],['b-pass','t-pass'],['b-post','t-post']]
 const pick=(b)=>tabs.forEach(([x,t])=>{const on=x===b;document.getElementById(x).setAttribute('aria-selected',on);document.getElementById(t).hidden=!on})
 tabs.forEach(([b])=>document.getElementById(b).addEventListener('click',()=>{pick(b);history.replaceState(null,'','#'+b.slice(2))}))
 const h=location.hash.slice(1);if(h==='pass'||h==='post')pick('b-'+h)
-const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, , n]) => [k, n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
+const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, c, n]) => [k, [c, n]])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
 Object.keys(SC).forEach((k)=>{new Image().src=img(k)})
-const HEX=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, c]) => [k, c])))};let t=0;document.querySelectorAll('.scarf input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value;document.getElementById('av').src=img(k);document.getElementById('hat').style.setProperty('--sc',HEX[k]);document.querySelectorAll('img.wear').forEach((i)=>i.src=img(k));document.getElementById('scn').textContent=SC[k]
-const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false);const s=document.getElementById('saved');s.textContent=ok?'Saved':'Not saved, try again';s.style.color=ok?'':'var(--red)';s.classList.add('on');clearTimeout(t);t=setTimeout(()=>s.classList.remove('on'),1800)}))})()
+let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value;document.getElementById('av').src=img(k);document.querySelectorAll('img.wear').forEach((i)=>i.src=img(k));document.getElementById('hat').style.setProperty('--sc',SC[k][0]);const n=document.getElementById('scn');n.textContent=SC[k][1];n.classList.remove('saved','on')
+const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false)
+clearTimeout(t);n.textContent=ok?'Saved':'Not saved';n.classList.add('saved','on');t=setTimeout(()=>{n.textContent=SC[k][1];n.classList.remove('saved')},1400)}))})()
 </script></body></html>`
 }
