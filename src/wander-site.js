@@ -28,6 +28,22 @@ nav .in{display:flex;justify-content:space-between;align-items:center;gap:20px;p
 .cta:hover{transform:translateY(-2px)}
 .links .cta{font-size:15px;padding:12px 20px;border-radius:999px;margin-left:8px}
 .links .cta:hover{background:var(--ink)}
+.menu{display:none;width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;margin-left:4px;position:relative}
+.menu i{position:absolute;left:12px;right:12px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s,top .25s}
+.menu i:first-child{top:17px}.menu i:last-child{top:25px}
+body.open .menu i:first-child{top:21px;transform:rotate(45deg)}body.open .menu i:last-child{top:21px;transform:rotate(-45deg)}
+body.inside nav .menu{color:#FBF8F1}
+.sheet{position:fixed;z-index:29;inset:0;background:var(--paper);padding:96px 24px 32px;overflow:auto}
+.sheet-in{display:flex;flex-direction:column;gap:4px;max-width:520px;margin:0 auto}
+.sheet-in>a:not(.cta),.sheet-in>span{font-weight:800;font-size:34px;letter-spacing:-.04em;text-decoration:none;padding:12px 0;border-bottom:1px solid var(--line)}
+.sheet-in>span{color:var(--blue)}
+.sheet-in .cta{margin-top:24px;text-align:center}
+.sheet-social{display:flex;gap:12px;margin-top:22px;justify-content:center}
+.sheet-social a{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+body.open{overflow:hidden}
+body.open nav{background:var(--paper)!important;box-shadow:0 1px 0 var(--line)!important}
+body.open.inside nav .brand,body.open.inside nav .menu{color:var(--ink)}
+body.open.inside nav .links .cta{background:var(--ink);color:#FBF8F1}
 .cta.light{background:#FBF8F1;color:var(--ink)}
 .cta.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(11,27,63,.2)}
 body.inside nav .brand,body.inside nav .links a:not(.cta){color:#FBF8F1}
@@ -60,6 +76,8 @@ footer li a:hover{color:var(--blue)}
 footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;font-family:M;font-size:12px;letter-spacing:.06em;color:var(--mute)}
 @media (max-width:860px){
  .links a:not(.cta),.links span{display:none}
+ .menu{display:block}
+ .links .cta{padding:10px 16px;font-size:14px}
  .two{grid-template-columns:1fr}
  footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}
 }`
@@ -69,7 +87,10 @@ const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head>
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <style>${fontCss()}${CSS}${extra}</style></head>`
 const nav = (here) => `<nav><div class="in">${here === '/' ? `<div class="brand">${mark()}Qalibre</div>` : `<a class="brand" href="/">${mark()}Qalibre</a>`}
-<div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}<a class="cta" href="/wanderer">Create my Qali</a></div></div></nav>`
+<div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}<a class="cta" href="/wanderer">Create my Qali</a><button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div></div></nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-in">${[['/', 'Home'], ...NAV].map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}
+<a class="cta" href="/wanderer">Create my Qali</a><div class="sheet-social"><a href="https://x.com/qalibrehq" rel="noopener" aria-label="Qalibre on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a href="https://github.com/qalibrehq/qalibre" rel="noopener" aria-label="Qalibre on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div></div></div>
+<script>(()=>{const b=document.getElementById('menu'),sh=document.getElementById('sheet');const set=(o)=>{document.body.classList.toggle('open',o);sh.hidden=!o;b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Close menu':'Open menu')};b.addEventListener('click',()=>set(sh.hidden));sh.addEventListener('click',(e)=>{if(e.target.closest('a'))set(false)});addEventListener('keydown',(e)=>{if(e.key==='Escape')set(false)})})()</script>`
 const footer = (here) => {
   const li = (h, t) => (h === here ? `<li><span aria-current="page">${t}</span></li>` : `<li><a href="${h}">${t}</a></li>`)
   return `<footer><div class="wrap"><div class="cols">
@@ -108,7 +129,7 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .land{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;color:#FBF8F1;transform-origin:50% 60%;will-change:opacity,transform}
 .land img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .land:after{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(rgba(22,23,60,0),#16173C 95%)}
-.say{position:absolute;z-index:1;left:0;right:0;top:calc(12vh + 3vw);text-align:center;padding:0 22px;opacity:0}
+.say{position:absolute;z-index:4;color:#FBF8F1;pointer-events:none;left:0;right:0;top:calc(12vh + 3vw);text-align:center;padding:0 22px;opacity:0}
 .say h2{font-size:clamp(48px,6.4vw,96px);text-shadow:0 10px 40px rgba(10,10,40,.35)}
 .say p{font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.5;color:rgba(251,248,241,.88);margin:14px auto 0;max-width:500px}
 .things{position:relative;padding:clamp(24px,3vw,40px) 0 clamp(80px,9vw,120px);margin-top:-1px;background:#16173C;color:#FBF8F1}
@@ -119,6 +140,9 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .row img{display:block;width:100%;height:auto}
 .row b{display:block;font-weight:800;font-size:22px;letter-spacing:-.025em;margin-top:4px}
 .row p{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:320px}
+.more{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-weight:800;font-size:15px;color:#FFE3A8;text-decoration:none;padding:10px 4px}
+.more:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+.more:hover:after{transform:translateX(3px) rotate(45deg)}
 .close{text-align:center;margin-top:clamp(56px,7vw,96px)}
 .close h3{font-weight:800;font-size:clamp(32px,3.6vw,52px);letter-spacing:-.045em;line-height:1}
 .close .cta{margin-top:26px}
@@ -149,11 +173,13 @@ const FAQ = [
   ['What does it cost?', 'Starting is free. The first trips are paid for by the apps Qali visits. Later you can give Qali a little pocket money in USDG for trips that need it, and you decide how much.'],
   ['Can Qalibre move what is in Qali\'s wallet?', 'No. Only your passkey controls it. When Qali goes on a trip it carries a permission that only works at the places on that trip, only until the trip ends, and it can never move your money to anyone else.'],
   ['How does Qali decide where it is safe to go?', 'Before every trip Qali reads the place\'s contracts on Robinhood Chain. It checks whether anyone can print more of its token, freeze or take what visitors hold, or change the rules later, and whether the builder has a clean record. If something is wrong, it turns back and tells you why.'],
+  ['What is on a postcard?', 'After every trip Qali paints a postcard of the place and writes you a short note about what it saw. Underneath, the facts of the visit are read straight from Robinhood Chain: where it went, when, and what it brought back.'],
   ['What are souvenirs?', 'A souvenir is a small collectible that the place gives every visitor. It lives on Robinhood Chain and belongs to you, so you can keep it, show it or send it to a friend.'],
   ['What is the Passport?', 'Your Passport is the record of everywhere your Qali has been, kept on Robinhood Chain. It shows the places you reached first, before everyone else heard about them.'],
   ['Is this on mainnet?', 'Qali is starting on the Robinhood Chain testnet, so you can explore freely while everything is tested in the open. Mainnet follows once the testnet trips run smoothly.'],
 ]
-const qa = (list) => `<div class="qa">${list.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`
+const FAQ_ID = { 'How does Qali decide where it is safe to go?': 'safety', 'What is on a postcard?': 'postcards', 'What is the Passport?': 'passport' }
+const qa = (list) => `<div class="qa">${list.map(([q, a]) => `<details${FAQ_ID[q] ? ` id="${FAQ_ID[q]}"` : ''}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div><script>(()=>{const d=location.hash&&document.querySelector(location.hash);if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'center'})}})()</script>`
 
 export function homePage() {
   const N = 73
@@ -167,14 +193,15 @@ export function homePage() {
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  </div>
- <div class="land" id="land"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk"><div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div></div>
+ <div class="land" id="land"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk"></div>
+ <div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Every trip, it comes home with three things.</p></div>
  <div class="hint" id="hint">SCROLL</div>
 </div></section>
 
 <section class="things" id="prod"><div class="wrap"><div class="row">
-  <figure><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"><b>A postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p></figure>
-  <figure><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"><b>A safety check</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p></figure>
-  <figure><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><b>A Passport stamp</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p></figure>
+  <figure><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"><b>A postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p><a class="more" href="/faq#postcards">About postcards</a></figure>
+  <figure><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"><b>A safety check</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p><a class="more" href="/faq#safety">How the check works</a></figure>
+  <figure><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"><b>A Passport stamp</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><a class="more" href="/faq#passport">About the Passport</a></figure>
  </div>
  <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  <p class="bld">Building on Robinhood Chain? <a href="/builders">Put your app on Qali's map</a></p></div>
@@ -195,10 +222,10 @@ ${footer('/')}
  function frame(){
   const span=hero.offsetHeight-H,t=still?0:cl(-hero.getBoundingClientRect().top/span),tf=cl(t/.69),mobile=W<860
   const ct=mobile?copyTop:0,s0=mobile?Math.min(W*1.15,ct-56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?Math.max(64,ct-s0*.93):(H-s0)/2+H*.01
-  const s1=Math.max(W,H)*1.08,x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((tf-.3)/.4))
+  const s1=Math.max(W,H)*(mobile?1.3:1.08),x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((tf-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
   want=Math.round(tf*(USE-1));draw()
-  const lo=cl((tf-.86)/.14);land.style.opacity=lo;land.style.transform='scale('+(1+.35*(1-io(cl((t-.56)/.26))))+')';cv.style.visibility=lo>=1?'hidden':'visible'
+  const lo=cl((tf-.93)/.07);land.style.opacity=lo;land.style.transform='scale('+(1+.35*(1-io(cl((t-.56)/.26))))+')';cv.style.visibility=lo>=1?'hidden':'visible'
   const so=cl((t-.66)/.12);say.style.opacity=so;say.style.transform='translateY('+(24*(1-so))+'px)'
   copy.style.opacity=1-cl(tf*3.4);copy.style.pointerEvents=tf>.2?'none':'auto';hint.style.opacity=1-cl(tf*8)
   const hb=hero.getBoundingClientRect().bottom,inProd=hb<=70&&prod.getBoundingClientRect().bottom>70
