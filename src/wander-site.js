@@ -143,8 +143,9 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .rise.in{opacity:1;transform:none}
 .rise:nth-child(2){transition-delay:.12s}.rise:nth-child(3){transition-delay:.24s}
 .trust{list-style:none;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 28px;margin:30px auto 0;max-width:none}
-.trust li{display:flex;align-items:center;gap:9px;font-weight:500;font-size:15px;color:rgba(251,248,241,.82)}
-.trust svg{color:#8FD9B6;flex:none}
+.trust li{font-weight:500;font-size:15px;color:rgba(251,248,241,.78);display:flex;align-items:center}
+.trust li+li:before{content:"";width:1px;height:14px;background:rgba(251,248,241,.22);margin-right:28px}
+@media (max-width:760px){.trust{flex-direction:column;align-items:center;gap:8px}.trust li+li:before{display:none}}
 @media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
 .row img{display:block;width:100%;height:auto}
 .row b{display:block;font-weight:800;font-size:clamp(22px,1.5vw,34px);letter-spacing:-.025em;margin-top:4px}
@@ -238,7 +239,7 @@ export function homePage() {
   <figure class="rise"><div class="tilt"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"></div><span class="step">03 · When it is home</span><b>It stamps your Passport</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><button class="more" type="button" data-p="p-passport">How the Passport works</button></figure>
  </div>
  <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
- <ul class="trust"><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7.5 18.5c-1.4-1.8-2.2-4-2.2-6.5a6.7 6.7 0 0 1 11.5-4.7M18.6 10.4c.2.5.2 1 .2 1.6 0 3-1 5.7-2.6 7.8M12 12v1.5c0 2.5-.8 4.8-2.2 6.6M12 8.6a3.4 3.4 0 0 1 3.4 3.4v1.2c0 1.7-.4 3.3-1 4.7M8.6 12a3.4 3.4 0 0 1 1.4-2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Your passkey stays on your phone</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l7.5 3v5.6c0 4.6-3.1 8.6-7.5 9.9-4.4-1.3-7.5-5.3-7.5-9.9V5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Qali can only spend what a trip allows</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Every record lives on Robinhood Chain</li></ul>
+ <ul class="trust"><li>Your passkey stays on your phone</li><li>Qali can only spend what a trip allows</li><li>Every record lives on Robinhood Chain</li></ul>
  <p class="bld">Building on Robinhood Chain? <a href="/builders">Put your app on Qali's map</a></p></div>
 </div></section>
 <dialog class="pn" id="p-safety" aria-labelledby="p-safety-t"><div class="pn-in"><button class="pn-x" type="button" aria-label="Close">&times;</button>
