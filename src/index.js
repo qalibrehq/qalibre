@@ -17,6 +17,8 @@ import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
+import { explorer } from './explore.js'
+import { createHash } from 'node:crypto'
 import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
 
 const cfg = {
@@ -38,6 +40,10 @@ db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name 
 try { db.run("ALTER TABLE wanderers ADD COLUMN scarf TEXT NOT NULL DEFAULT 'sunset'") } catch {} // older databases
 const SCARVES = ['sunset', 'cherry', 'meadow', 'lagoon', 'plum', 'gold']
 const sc = WANDER ? scouts(db) : null
+// Qali's visits run on Robinhood Chain testnet until mainnet is switched on. Off until QALI_PASSPORT is set.
+const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
+const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
+const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
@@ -225,6 +231,26 @@ const server = createServer(async (req, res) => {
       db.run('UPDATE wanderers SET scarf = ? WHERE user_id = ?', b.scarf, user.id)
       return out(200, { scarf: b.scarf })
     }
+    if (WANDER && p === '/api/qali/plan') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      const w = db.get('SELECT validator FROM wanderers WHERE user_id = ?', user.id)
+      if (!w) return out(404, { error: 'Make your Qali first.' })
+      if (!ex.on) return out(503, { error: 'Exploring opens soon.' })
+      return out(200, { ...ex.plan(user.id), rpc: QCHAIN.rpc, validator: w.validator })
+    }
+    if (WANDER && p === '/api/qali/explore' && req.method === 'POST') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      const w = db.get('SELECT address FROM wanderers WHERE user_id = ?', user.id)
+      if (!w) return out(404, { error: 'Make your Qali first.' })
+      const b = (await json(req)) || {}
+      if (typeof b.permission !== 'string' || b.permission.length > 20000) return out(400, { error: 'Bad request.' })
+      try { return out(200, await ex.permit(user.id, w.address, b.permission)) } catch (e) { return out(400, { error: e.message }) }
+    }
+    if (WANDER && p === '/api/qali/rest' && req.method === 'POST') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      ex.stop(user.id)
+      return out(200, { ok: true })
+    }
     if (WANDER && p === '/api/qali/send' && req.method === 'POST') {
       if (!user) return out(401, { error: 'Sign in first.' })
       const w = db.get('SELECT scarf FROM wanderers WHERE user_id = ?', user.id)
@@ -234,7 +260,10 @@ const server = createServer(async (req, res) => {
       if (!allowed('send:' + user.id, 30)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
       try {
         const s = await sc.send(user.id, String(b.address).trim())
-        return out(200, { html: postcard(s, w.scarf), row: row(s), stamp: passStamp(s), token: s.token, id: s.id })
+        // Exploring and it passed: Qali goes in now and stamps it, as well as reporting back.
+        const t = s.go && ex.active(user.id) ? await ex.visit(user.id, s).catch(() => null) : null
+        const trip = t?.ok ? t : null
+        return out(200, { html: postcard(s, w.scarf, { trip, explorer: QCHAIN.explorer }), row: row(s), stamp: passStamp(s, trip), token: s.token, id: s.id, visited: !!trip })
       } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
@@ -271,10 +300,10 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id) })) : go('/wanderer')
+      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, exploreOn: ex.on, chain: QCHAIN })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
-    if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))
+    if (WANDER && p === '/wanderer') return html(startPage({ id: QCHAIN.id, rpc: QCHAIN.rpc }))
     if (WANDER && p === '/') return html(wanderHome())
     if (WANDER && p === '/builders') return html(buildersPage(sc ? sc.latest(6) : []))
     if (WANDER && p === '/faq') return html(wanderFaq())
@@ -379,6 +408,7 @@ if (process.env.NO_LOOPS !== '1') {
   every(60_000, 'index', eng.index)
   every(20_000, 'watch', eng.watch)
   if (WANDER) every(60_000, 'scout', () => sc.tick())
+  if (WANDER && ex.on) every(5 * 60_000, 'explore', () => ex.tick())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
   if (bot.on) every(60_000, 'xbot', bot.tick)
 }

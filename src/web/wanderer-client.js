@@ -1,9 +1,13 @@
 // Browser side of Qalibre Wanderer: make or unlock a passkey, and derive the Qali smart account it owns.
 // Bundled by tools/build-web.mjs into assets/wanderer.js.
-import { createPublicClient, http } from 'viem'
-import { createKernelAccount } from '@zerodev/sdk'
+import { createPublicClient, http, parseAbi } from 'viem'
+import { createKernelAccount, addressToEmptyAccount } from '@zerodev/sdk'
+import { toPermissionValidator, serializePermissionAccount } from '@zerodev/permissions'
+import { toECDSASigner } from '@zerodev/permissions/signers'
+import { toCallPolicy, toTimestampPolicy, CallPolicyVersion } from '@zerodev/permissions/policies'
 import { KERNEL_V3_1, getEntryPoint } from '@zerodev/sdk/constants'
-import { toPasskeyValidator, toWebAuthnKey, WebAuthnMode, PasskeyValidatorContractVersion } from '@zerodev/passkey-validator'
+import { toPasskeyValidator, toWebAuthnKey, deserializePasskeyValidator, WebAuthnMode, PasskeyValidatorContractVersion } from '@zerodev/passkey-validator'
+const STAMP = parseAbi(['function stamp(address place) returns (uint256)'])
 
 const CHAIN = window.QALI_CHAIN // { id, rpc } from the page
 const chain = { id: CHAIN.id, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [CHAIN.rpc] } } }
@@ -36,6 +40,31 @@ window.Qali = {
     const me = await fetch('/api/wanderer/me').then((r) => r.json())
     if (me.wanderer) return me.wanderer
     return save(name || 'Qali', account, validator, scarf)
+  },
+  /**
+   * Let Qali explore for a week. One passkey prompt approves a permission for Qali's trip key that can only
+   * call Passport.stamp, and only until the date shown. The server keeps it and cannot widen it.
+   */
+  async explore() {
+    const r = await fetch('/api/qali/plan')
+    const p = await r.json()
+    if (!r.ok) throw new Error(p.error || 'Qali cannot explore right now.')
+    const pc = createPublicClient({ chain: { ...chain, id: p.chainId, rpcUrls: { default: { http: [p.rpc] } } }, transport: http(p.rpc) })
+    const sudo = await deserializePasskeyValidator(pc, { serializedData: p.validator, entryPoint, kernelVersion: KERNEL_V3_1 })
+    const signer = await toECDSASigner({ signer: addressToEmptyAccount(p.tripKey) })
+    const regular = await toPermissionValidator(pc, {
+      entryPoint, kernelVersion: KERNEL_V3_1, signer,
+      policies: [
+        toCallPolicy({ policyVersion: CallPolicyVersion.V0_0_4, permissions: [{ target: p.passport, abi: STAMP, functionName: 'stamp', valueLimit: 0n }] }),
+        toTimestampPolicy({ validAfter: 0, validUntil: p.until }),
+      ],
+    })
+    const account = await createKernelAccount(pc, { plugins: { sudo, regular }, entryPoint, kernelVersion: KERNEL_V3_1 })
+    const permission = await serializePermissionAccount(account)
+    const k = await fetch('/api/qali/explore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ permission }) })
+    const j = await k.json()
+    if (!k.ok) throw new Error(j.error || 'Qali could not save that.')
+    return j
   },
   async me() {
     const r = await fetch('/api/wanderer/me')
