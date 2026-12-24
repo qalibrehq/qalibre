@@ -307,7 +307,7 @@ const server = createServer(async (req, res) => {
     if (WANDER && p === '/') return html(wanderHome())
     if (WANDER && p === '/builders') return html(buildersPage(sc ? sc.latest(6) : []))
     if (WANDER && p === '/faq') return html(wanderFaq())
-    const wimg = WANDER && p.match(/^\/wander\/((?:film(?:-m)?\/)?[a-z0-9_]+\.webp)$/)
+    const wimg = WANDER && p.match(/^\/wander\/((?:film(?:-m)?\/|live\/[a-z]+\/)?[a-z0-9_]+\.webp)$/)
     if (wimg) {
       const f = new URL(`../assets/wander/${wimg[1]}`, import.meta.url)
       try { const b = readFileSync(f); res.writeHead(200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800' }); return res.end(b) } catch { res.writeHead(404); return res.end() }

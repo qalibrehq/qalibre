@@ -723,6 +723,7 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 .ft b{display:block;margin-top:6px;font-weight:800;font-size:19px;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ft b span{font-weight:500;font-size:14px;color:rgba(11,27,63,.45);margin-left:6px}
 .ft em{display:block;margin-top:3px;font-style:normal;font-weight:500;font-size:14px;color:var(--green)}.feat.back .ft em{color:var(--red)}.fi .stamp.in b{font-size:20px}
 .err:empty,#res:empty{display:none}
+.qback{display:block;margin-top:16px;padding:0;border:0;background:none;cursor:pointer;text-align:left;font:800 15.5px/1.45 B,system-ui;color:var(--blue)}.qback[hidden]{display:none}.qback i{font-style:normal;white-space:nowrap}.qback span{display:inline-block;margin-left:8px;transition:transform .2s}.qback:hover span{transform:translateX(4px)}
 .hint{margin-top:14px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5);max-width:520px}
 .why{margin-top:16px;font-weight:500;font-size:14.5px;color:rgba(11,27,63,.6)}.why b{color:var(--ink)}
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(30px,5vw,64px);margin-top:54px}
@@ -752,6 +753,15 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 .row.in .dot{color:var(--blue);font:800 13px B,system-ui;letter-spacing:-.02em}
 .qx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,64px);align-items:start}
 .qx .st{height:560px;margin-top:0}
+.qx .st{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.out #av{visibility:hidden}
+#qc{-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);position:absolute;left:50%;bottom:10%;width:min(440px,72vw,52vh);height:auto;aspect-ratio:1;transform:translateX(-50%);display:none;pointer-events:none}
+.live #qc{display:block}.live #av{visibility:hidden;animation:none}
+.away{position:absolute;left:0;right:0;bottom:30%;text-align:center;display:none;font-weight:500;font-size:15px;line-height:1.55;color:rgba(11,27,63,.55)}
+.away b{display:block;font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--ink)}
+.out .away{display:block}.out #qc{visibility:hidden}
+.cap{position:absolute;left:50%;top:6%;transform:translate(-50%,6px);max-width:min(340px,86%);padding:11px 16px;border-radius:16px;background:#fff;box-shadow:0 12px 30px -16px rgba(11,27,63,.45);font-weight:700;font-size:14.5px;line-height:1.4;text-align:center;color:var(--ink);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none}
+.cap.on{opacity:1;transform:translate(-50%,0)}
 .ql{margin-top:16px;font-weight:500;font-size:16.5px;line-height:1.6;color:rgba(11,27,63,.7);max-width:500px}
 .qb{margin-top:24px;display:flex;gap:10px}
 .qb button{font:800 16px B,system-ui;padding:17px 26px;border-radius:16px;border:0;cursor:pointer}
@@ -774,7 +784,7 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
  .bar{flex-direction:column}
  .nums{grid-template-columns:repeat(2,1fr)}.nums div:nth-child(3){border-left:0;padding-left:0}.nums div:nth-child(n+3){border-top:1px solid rgba(11,27,63,.080)}
  .cols{grid-template-columns:1fr;gap:40px;margin-top:40px}
- .qx{grid-template-columns:1fr;gap:0}.qx .st{order:-1;height:330px;min-height:0;margin:-6px 0 6px}.qx .st img{bottom:30%;width:min(220px,52vw)}.qx .st:before{bottom:27%}.qb button{flex:1}
+ .qx{grid-template-columns:1fr;gap:0}.qx .st{order:-1;height:360px;min-height:0;margin:-6px 0 6px}#qc{bottom:18%;width:min(300px,70vw)}.away{bottom:38%}.qx .st img{bottom:30%;width:min(220px,52vw)}.qx .st:before{bottom:27%}.qb button{flex:1}
  .top{grid-template-columns:1fr;gap:28px}.row small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.feat{transform:none}.nums{margin-top:32px}
 }`
 
@@ -816,7 +826,7 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  <div class="top"><div class="lead">
  <div class="hi"><img src="${wear(scarf)}" alt="" width="562" height="627"><div><h1>Hi, ${name}.</h1><p>${exploring ? `${name} is exploring. ${today ? `${today} new place${today === 1 ? '' : 's'} stamped today.` : 'The next place that passes every check is next.'}` : st.checked ? `${name} checked ${st.checked} new launch${st.checked === 1 ? '' : 'es'} today.` : `${name} is out checking today's launches.`}</p></div></div>
  <form class="bar" id="sf"><input id="addr" placeholder="Paste a token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
- <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><p class="hint">Any token on Robinhood Chain. ${name} reads the chain, comes back in seconds and keeps an eye on it for you.</p><div id="res"></div>
+ <div class="going2" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div>${lastTrip ? `<button class="qback" id="qback" data-go-tab="qali" hidden>${name} is back from ${esc(lastTrip.s.name || lastTrip.s.symbol || "a new place")} with a <i>postcard<span aria-hidden="true">→</span></i></button>` : ""}<p class="hint">Any token on Robinhood Chain. ${name} reads the chain, comes back in seconds and keeps an eye on it for you.</p><div id="res"></div>
  </div>${feat ? `<a class="feat${feat.go ? '' : ' back'}" href="/place/${feat.token}"><div class="fi" style="background-image:url(${feat.painted ? `/art/${feat.id}.jpg` : `/wander/${feat.scene}.webp`})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${ft ? 'in' : feat.go ? 'ok' : 'no'}"><span>${ft ? 'VISITOR' : feat.go ? 'CHECKS' : 'QALI'}<b>${ft ? '#' + ft.visitor : feat.go ? 'Passed' : 'Turned back'}</b>ON CHAIN</span></div></div><div class="ft"><small>${ft ? `${name.toUpperCase()} WENT IN · ${ago(ft.at).toUpperCase()}` : `LATEST POSTCARD · ${ago(feat.at).toUpperCase()}`}</small><b>${esc(feat.name || feat.symbol || 'A new place')}${feat.symbol ? `<span>$${esc(feat.symbol)}</span>` : ''}</b><em>${ft ? `Every check passed. Stamped as visitor #${ft.visitor}` : feat.go ? 'Every check passed' : esc(brief(feat.reasons[0]))}</em></div></a>` : ''}</div>
  <div class="nums"><div><b>${st.launches}</b><span>LAUNCHES TODAY</span></div><div><b>${st.checked}</b><span>CHECKED</span></div><div class="g"><b>${st.passed}</b><span>PASSED</span></div><div class="r"><b>${st.back}</b><span>TURNED BACK</span></div></div>
  ${st.reason ? `<p class="why">Turned back most for: <b>${esc(st.reason.replace(/\.$/, '').toLowerCase())}</b>.</p>` : ''}
@@ -843,7 +853,7 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
    : `<p class="ql">${name} finds what is new on Robinhood Chain, checks it, and goes into the places that pass. Each one is stamped in its Passport, from its own account, with the visitor number it got.</p><div class="qb"><button class="go" id="xb"${exploreOn ? '' : ' disabled'}>${exploreOn ? `Let ${name} explore this week` : 'Exploring opens soon'}</button></div><p class="qf" id="xm">One fingerprint. ${name} can only stamp its Passport, nothing else, and it stops by itself after seven days.</p>`}
  <div class="hd" style="margin-top:40px"><h2>Where ${name} went</h2></div>
  ${trips.length ? `<ul class="rows">${trips.slice(0, 8).map((t) => tripRow(t)).join('')}</ul>` : `<p class="empty">${exploring ? 'Nowhere yet. The next place that passes every check is first.' : 'Nowhere yet.'}</p>`}
- </div><div class="st"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></div></section>
+ </div><div class="st" id="stg"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name}"><canvas id="qc" width="480" height="480" aria-hidden="true"></canvas><p class="away" id="away"><b>${name} is out exploring.</b>${lastTrip ? `<span>Last stamp: ${esc(lastTrip.s.name || lastTrip.s.symbol || "a new place")}, ${ago(lastTrip.at)}.</span>` : "<span>The first place that passes every check is next.</span>"}</p><p class="cap" id="qcap" aria-live="polite"></p><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. It wears it on every postcard.</p></div></div></div></section>
 </main>
 <script>
 (()=>{const bs=[...document.querySelectorAll('.tabbar button')]
@@ -852,14 +862,37 @@ bs.forEach((b)=>b.addEventListener('click',()=>pick(b.dataset.v)));document.quer
 const h=location.hash.slice(1);if(['launches','pass','qali'].includes(h))pick(h)
 document.querySelectorAll('.chips button').forEach((c)=>c.addEventListener('click',()=>{document.querySelectorAll('.chips button').forEach((x)=>x.setAttribute('aria-pressed',x===c));document.querySelectorAll('#all .row').forEach((r)=>r.hidden=c.dataset.f!=='all'&&r.dataset.go!==c.dataset.f)}))
 const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, , n]) => [k, n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
-let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.querySelectorAll('#av,.hi img,.pc-art .me,.going2 img').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
+let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.querySelectorAll('#av,.hi img,.pc-art .me,.going2 img').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok');if(clips)load(k)
 const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false)
 clearTimeout(t);n.textContent=ok?SC[k]+' scarf saved':'Not saved, try again';n.classList.toggle('ok',ok);t=setTimeout(()=>{n.textContent=SC[k]+' scarf';n.classList.remove('ok')},1600)}))
 const f=document.getElementById('sf'),g=document.getElementById('going'),e=document.getElementById('serr'),out=document.getElementById('res'),b=document.getElementById('sb')
 f.addEventListener('submit',async(ev)=>{ev.preventDefault();e.textContent='';out.innerHTML='';g.classList.add('on');b.disabled=true
 try{const r=await fetch('/api/qali/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:document.getElementById('addr').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');out.innerHTML=j.html;const wl=document.getElementById('wl');if(wl&&j.row){[...wl.children].forEach((li)=>{if(li.querySelector('a').getAttribute('href')==='/place/'+j.token)li.remove()});wl.insertAdjacentHTML('afterbegin',j.row);document.getElementById('wl0')?.remove()};const ps=document.getElementById('ps');if(ps&&j.visited&&j.stamp&&!ps.querySelector('[href="/place/'+j.token+'"]')){ps.insertAdjacentHTML('afterbegin',j.stamp);document.getElementById('ps0')?.remove()}}catch(x){e.textContent=x.message}finally{g.classList.remove('on');b.disabled=false}})
-const xb=document.getElementById('xb'),xm=document.getElementById('xm');if(xb)xb.addEventListener('click',async()=>{xb.disabled=true;const was=xm.textContent;xm.textContent='Approve with your fingerprint or face…';try{const Q=window.Qali||await new Promise((r)=>addEventListener('qali-ready',()=>r(window.Qali),{once:true}));await Q.explore();location.hash='qali';location.reload()}catch(x){xm.textContent=x&&x.name==='NotAllowedError'?'Not approved. Nothing changed.':(x&&x.message||'Something went wrong.').split(String.fromCharCode(10))[0].slice(0,160);xb.disabled=false;setTimeout(()=>{xm.textContent=was},5000)}})
-const rb=document.getElementById('rb');if(rb)rb.addEventListener('click',async()=>{rb.disabled=true;await fetch('/api/qali/rest',{method:'POST'});location.hash='qali';location.reload()})})()
+const xb=document.getElementById('xb'),xm=document.getElementById('xm');if(xb)xb.addEventListener('click',async()=>{xb.disabled=true;const was=xm.textContent;xm.textContent='Approve with your fingerprint or face…';try{const Q=window.Qali||await new Promise((r)=>addEventListener('qali-ready',()=>r(window.Qali),{once:true}));await Q.explore();sessionStorage.setItem('qleave','1');location.hash='qali';location.reload()}catch(x){xm.textContent=x&&x.name==='NotAllowedError'?'Not approved. Nothing changed.':(x&&x.message||'Something went wrong.').split(String.fromCharCode(10))[0].slice(0,160);xb.disabled=false;setTimeout(()=>{xm.textContent=was},5000)}})
+const rb=document.getElementById('rb');if(rb)rb.addEventListener('click',async()=>{rb.disabled=true;await fetch('/api/qali/rest',{method:'POST'});sessionStorage.setItem('qhome','1');location.hash='qali';location.reload()})
+const stg=document.getElementById('stg'),cv=document.getElementById('qc'),cap=document.getElementById('qcap'),QD=${JSON.stringify({ exploring: !!exploring, scarf, name: w.name, trip: lastTrip ? { id: lastTrip.id, visitor: lastTrip.visitor, place: lastTrip.s.name || lastTrip.s.symbol || 'a new place' } : null }).replace(/</g, '\\u003c')}
+const N={idle:24,turn:8,walk:12,show:14};let clips=null,job=0,started=false
+const ctx=cv.getContext('2d'),wait=(ms)=>new Promise((r)=>setTimeout(r,ms))
+const load=(k)=>Promise.all(Object.keys(N).map((c)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok([c,i]);i.onerror=no;i.src='/wander/live/'+k+'/'+c+'.webp'}))).then((a)=>{clips=Object.fromEntries(a)})
+const draw=(c,f)=>{ctx.clearRect(0,0,480,480);ctx.drawImage(clips[c],f*480,0,480,480,0,0,480,480)}
+const at=(x)=>{cv.style.transform='translateX(calc(-50% + '+x+'px))'}
+async function play(id,c,from,to,fps){const s=from<=to?1:-1;for(let f=from;;f+=s){if(id!==job)throw 0;draw(c,f);await wait(1000/(fps||24));if(f===to)break}}
+async function walk(id,x0,x1,ms){const t0=performance.now();for(let f=0;;f++){if(id!==job)throw 0;const t=Math.min(1,(performance.now()-t0)/ms);at(x0+(x1-x0)*t);draw('walk',f%12);if(t>=1)break;await wait(1000/24)}}
+async function idle(id,ms){at(0);const t0=performance.now();for(let f=0;;f=(f+1)%24){if(id!==job)throw 0;draw('idle',f);await wait(1000/12);if(ms&&performance.now()-t0>ms)break}}
+const say=(t,ms)=>{cap.textContent=t;cap.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>cap.classList.remove('on'),ms||3400)}
+const far=()=>stg.clientWidth/2+240
+async function leave(id){await play(id,'turn',0,7);await walk(id,0,far(),2300);stg.classList.add('out')}
+async function back(id,card){stg.classList.remove('out');await walk(id,-far(),0,2300);await play(id,'turn',7,0);if(card){await play(id,'show',0,13,20);say(QD.name+' is back from '+QD.trip.place+'. Stamped as visitor #'+QD.trip.visitor+'.',4200);await wait(4200)}}
+async function run(){const id=++job;try{
+ if(QD.exploring){const fresh=QD.trip&&localStorage.getItem('qseen')!==String(QD.trip.id)
+  if(fresh){localStorage.setItem('qseen',QD.trip.id);document.getElementById('qback')?.remove();await back(id,true);await idle(id,1400);say('Off again.',2000);await leave(id)}
+  else if(sessionStorage.getItem('qleave')){sessionStorage.removeItem('qleave');await idle(id,1500);say('Back soon, with a postcard.',2400);await leave(id)}
+  else stg.classList.add('out')}
+ else{if(sessionStorage.getItem('qhome')){sessionStorage.removeItem('qhome');await back(id,false);say('Home again.',2400)}await idle(id)}}catch(e){}}
+const start=()=>{if(started)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){if(QD.exploring)stg.classList.add('out');return};started=true;load(QD.scarf).then(()=>{stg.classList.add('live');run()},()=>{})}
+bs.forEach((b)=>b.addEventListener('click',()=>{if(b.dataset.v==='qali')start()}));document.querySelectorAll('[data-go-tab=qali]').forEach((b)=>b.addEventListener('click',start))
+if(location.hash==='#qali')start()
+if(QD.exploring&&QD.trip&&localStorage.getItem('qseen')!==String(QD.trip.id)){const q=document.getElementById('qback');if(q)q.hidden=false}})()
 </script>${exploreOn && !exploring && chain ? `<script>window.QALI_CHAIN=${JSON.stringify({ id: chain.id, rpc: chain.rpc })}</script><script src="/wanderer.js" defer></script>` : ''}</body></html>`
 }
 
