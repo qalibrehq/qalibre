@@ -17,8 +17,8 @@ async function qaliFor(mode, name) {
   return { account, validator }
 }
 
-async function save(name, account, validator) {
-  const r = await fetch('/api/wanderer/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, address: account.address, validator: validator.getSerializedData() }) })
+async function save(name, account, validator, scarf) {
+  const r = await fetch('/api/wanderer/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, scarf, address: account.address, validator: validator.getSerializedData() }) })
   const j = await r.json()
   if (!r.ok) throw new Error(j.error || 'Could not save your Qali.')
   return j.wanderer
@@ -26,9 +26,9 @@ async function save(name, account, validator) {
 
 window.Qali = {
   /** New person: create a passkey, then their Qali. */
-  async create(name) {
+  async create(name, scarf) {
     const { account, validator } = await qaliFor(WebAuthnMode.Register, name)
-    return save(name, account, validator)
+    return save(name, account, validator, scarf)
   },
   /** Returning person: unlock with the passkey they already have. */
   async unlock() {

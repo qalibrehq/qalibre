@@ -426,6 +426,14 @@ input{flex:1;min-width:0;font:500 18px B,system-ui;padding:18px 20px;border-radi
 input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(29,91,234,.12)}
 form .cta{border:0;cursor:pointer;flex:none}
 form .cta:disabled{opacity:.55;cursor:wait;transform:none}
+.scarf{display:flex;align-items:center;gap:14px;margin-top:26px;border:0;padding:0}
+.scarf legend{float:left;font-family:M;font-size:12px;letter-spacing:.18em;color:var(--mute);margin-right:4px;padding:0}
+.scarf label{position:relative;width:34px;height:34px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 0 0 1px rgba(11,27,63,.08);transition:transform .2s}
+.scarf label:hover{transform:translateY(-2px)}
+.scarf input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.scarf label:has(input:checked){box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+.scarf label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:6px}
+.scarf .nm2{font-weight:500;font-size:15px;color:var(--ink);min-width:64px}
 .alt{margin-top:18px;font-weight:500;font-size:15px;color:var(--mute)}
 .alt button{font:800 15px B,system-ui;color:var(--ink);background:none;border:0;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .msg{margin-top:8px;font-weight:500;font-size:15px;min-height:22px}
@@ -461,17 +469,22 @@ form .cta:disabled{opacity:.55;cursor:wait;transform:none}
  .start .lede{margin-left:auto;margin-right:auto}
  .how{justify-content:center;gap:12px;font-size:14px;flex-wrap:nowrap}.how li{gap:6px;white-space:nowrap}.how li i{width:22px;height:22px;font-size:11px}
  .card .addr{font-size:11.5px;padding:12px}
- form{flex-direction:column;margin:26px auto 0}
+ form{flex-direction:column;margin:22px auto 0}
+ .scarf{justify-content:center;gap:10px;margin-top:22px}.scarf legend{display:none}.scarf .nm2{display:none}
  .card{margin:0 auto}.card .end{justify-content:center}
 }
 @media (max-width:370px){.how{flex-wrap:wrap}}`
 
+const SCARVES = [['sunset', '#FF7A45', 'Sunset'], ['cherry', '#E0384F', 'Cherry'], ['meadow', '#1F9A5B', 'Meadow'], ['lagoon', '#1597A8', 'Lagoon'], ['plum', '#7E3FC8', 'Plum'], ['gold', '#F5B52E', 'Gold']]
+const SCARF_PICKER = `<fieldset class="scarf"><legend>SCARF</legend>${SCARVES.map(([k, c, n], i) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${i ? '' : ' checked'}></label>`).join('')}<span class="nm2" id="scn">Sunset</span></fieldset>`
+
 export function startPage(chain) {
   return `${head('Create my Qali · Qalibre', 'Name your Qali and make a passkey. Your own explorer on Robinhood Chain.', START_CSS)}<body class="home solid">${nav('/wanderer')}
 <main class="start"><div class="wrap"><div>
-<div id="first"><div class="k">Create my Qali</div><h1>Give your Qali<br><em>a name.</em></h1>
-<p class="lede">Then make a passkey with Face ID or your fingerprint. It is the only key to Qali's wallet, so nobody else can move what is in it, Qalibre included.</p>
-<ol class="how"><li><i>1</i>Name it</li><li><i>2</i>Make a passkey</li><li><i>3</i>Meet Qali</li></ol>
+<div id="first"><div class="k">Create my Qali</div><h1>Make Qali<br><em>yours.</em></h1>
+<p class="lede">Pick a scarf and a name, then make a passkey with Face ID or your fingerprint. The passkey is the only key to Qali's wallet, so nobody else can move what is in it, Qalibre included.</p>
+<ol class="how"><li><i>1</i>Pick a scarf</li><li><i>2</i>Name it</li><li><i>3</i>Make a passkey</li></ol>
+${SCARF_PICKER}
 <form id="f"><input id="name" maxlength="24" placeholder="Name your Qali" aria-label="Name your Qali" autocomplete="off" required><button class="cta" id="go" type="submit">Create my Qali</button></form>
 <div class="alt">Already have one? <button type="button" id="back">Unlock with your passkey</button></div>
 <div class="msg" id="msg" role="status"></div>
@@ -481,7 +494,7 @@ export function startPage(chain) {
 <div class="addr" id="caddr"></div>
 <div class="end"><a class="cta" href="/">Back to home</a><a class="cta ghost" href="/faq">Read the FAQ</a></div></div>
 </div><div class="hero-q"><div class="pp" id="pp" aria-hidden="true"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
-<div class="pp-ph"><img src="/wander/film/wave.webp" width="562" height="627" alt=""></div>
+<div class="pp-ph"><img id="ppi" src="/wander/film/wave.webp" width="562" height="627" alt=""></div>
 <div class="pp-f"><div><small>EXPLORER</small><b class="nm ph" id="ppn">Your Qali</b></div><div class="two2"><div><small>SINCE</small><b id="ppd"></b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b id="ppw">Made with your passkey</b></div></div>
 <div class="pp-mrz" id="ppm">P&lt;QALI&lt;&lt;YOUR&lt;QALI&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
 <div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div></div></main>
@@ -494,11 +507,16 @@ const mrz=(n)=>('P<QALI<<'+(n||'YOUR QALI').toUpperCase().replace(/[^A-Z0-9]+/g,
 const name=(n)=>{const t=n.trim();$('ppn').textContent=t||'Your Qali';$('ppn').classList.toggle('ph',!t);$('ppm').textContent=mrz(t)}
 $('ppd').textContent=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase()
 $('name').addEventListener('input',(e)=>name(e.target.value))
-const show=(w)=>{$('first').style.display='none';$('card').style.display='block';$('cname').textContent=w.name;$('caddr').textContent=w.address;name(w.name);$('ppw').textContent=w.address.slice(0,6)+'…'+w.address.slice(-4);$('pp').classList.add('done')}
+const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k,,n])=>[k,n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
+Object.keys(SC).forEach((k)=>{new Image().src=img(k)})
+const scarf=()=>(document.querySelector('.scarf input:checked')||{}).value||'sunset'
+const wear=(k)=>{$('ppi').src=img(k);const n=document.getElementById('scn');if(n)n.textContent=SC[k]}
+document.querySelectorAll('.scarf input').forEach((r)=>r.addEventListener('change',()=>wear(r.value)))
+const show=(w)=>{$('first').style.display='none';$('card').style.display='block';$('cname').textContent=w.name;$('caddr').textContent=w.address;name(w.name);if(w.scarf)wear(w.scarf);$('ppw').textContent=w.address.slice(0,6)+'…'+w.address.slice(-4);$('pp').classList.add('done')}
 const busy=(b)=>{$('go').disabled=b;$('back').disabled=b}
 const nice=(e)=>/NotAllowed|cancel|abort/i.test(String(e&&(e.name||e.message)))?'Passkey cancelled. Try again when you are ready.':(e&&e.message)||'Something went wrong.'
 addEventListener('qali-ready',async()=>{const w=await Qali.me();if(w)show(w)})
-$('f').onsubmit=async(e)=>{e.preventDefault();busy(true);msg('Waiting for your passkey…');try{show(await Qali.create($('name').value.trim()))}catch(x){msg(nice(x),1)}finally{busy(false)}}
+$('f').onsubmit=async(e)=>{e.preventDefault();busy(true);msg('Waiting for your passkey…');try{show(await Qali.create($('name').value.trim(),scarf()))}catch(x){msg(nice(x),1)}finally{busy(false)}}
 $('back').onclick=async()=>{busy(true);msg('Waiting for your passkey…');try{show(await Qali.unlock())}catch(x){msg(nice(x),1)}finally{busy(false)}}
 </script></body></html>`
 }

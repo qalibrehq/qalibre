@@ -34,6 +34,8 @@ const acct = accounts(db, push, cfg)
 const WANDER = process.env.WANDERER_ON !== '0'
 const pk = passkeys(db, cfg)
 db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL UNIQUE, validator TEXT NOT NULL, created INTEGER NOT NULL)')
+try { db.run("ALTER TABLE wanderers ADD COLUMN scarf TEXT NOT NULL DEFAULT 'sunset'") } catch {} // older databases
+const SCARVES = ['sunset', 'cherry', 'meadow', 'lagoon', 'plum', 'gold']
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
@@ -202,13 +204,14 @@ const server = createServer(async (req, res) => {
       if (req.method === 'POST') {
         const b = (await json(req)) || {}
         const name = String(b.name || '').trim().slice(0, 24) || 'Qali'
+        const scarf = SCARVES.includes(b.scarf) ? b.scarf : null
         if (!/^0x[0-9a-fA-F]{40}$/.test(b.address || '') || typeof b.validator !== 'string' || b.validator.length > 4000) return out(400, { error: 'Bad request.' })
         const had = db.get('SELECT * FROM wanderers WHERE user_id = ?', user.id)
         if (had && had.address.toLowerCase() !== b.address.toLowerCase()) return out(409, { error: 'You already have a Qali.' })
-        if (!had) db.run('INSERT INTO wanderers (user_id, name, address, validator, created) VALUES (?,?,?,?,?)', user.id, name, b.address, b.validator, Math.floor(Date.now() / 1000))
-        else db.run('UPDATE wanderers SET name = ? WHERE user_id = ?', name, user.id)
+        if (!had) db.run('INSERT INTO wanderers (user_id, name, address, validator, created, scarf) VALUES (?,?,?,?,?,?)', user.id, name, b.address, b.validator, Math.floor(Date.now() / 1000), scarf || 'sunset')
+        else db.run('UPDATE wanderers SET name = ?, scarf = COALESCE(?, scarf) WHERE user_id = ?', name, scarf, user.id)
       }
-      const w = db.get('SELECT name, address, created FROM wanderers WHERE user_id = ?', user.id)
+      const w = db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
       return out(200, { wanderer: w || null })
     }
     if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
