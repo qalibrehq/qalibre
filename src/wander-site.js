@@ -1,5 +1,5 @@
 // Qalibre Wanderer public site: home (film opening + product sections), builders, FAQ.
-// Served only when WANDERER_ON=1. Every link goes to a different page; the current page is never a link.
+// Served unless WANDERER_ON=0. Every link goes to a different page; the current page is never a link.
 import { readFileSync } from 'node:fs'
 
 const font = (f) => readFileSync(new URL(`../assets/fonts/${f}`, import.meta.url)).toString('base64')

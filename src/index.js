@@ -31,9 +31,8 @@ const pub = api(db, cfg.BASE_URL)
 const bot = xbot(db, eng, cfg)
 cfg.XBOT_ON = bot.on
 const acct = accounts(db, push, cfg)
-// Qalibre Wanderer (passkey sign-in and your own Qali). Off unless WANDERER_ON=1, so the live site is
-// unchanged until launch.
-const WANDER = process.env.WANDERER_ON === '1'
+// Qalibre Wanderer (passkey sign-in and your own Qali). On by default; set WANDERER_ON=0 to turn it off.
+const WANDER = process.env.WANDERER_ON !== '0'
 const pk = passkeys(db, cfg)
 db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL UNIQUE, validator TEXT NOT NULL, created INTEGER NOT NULL)')
 let wanderJs = null
