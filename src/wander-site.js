@@ -24,7 +24,7 @@ nav .in{display:flex;justify-content:space-between;align-items:center;gap:20px;p
 .links a,.links span{font-weight:500;font-size:15px;text-decoration:none;padding:10px 14px;border-radius:999px;transition:background .2s,color .3s}
 .links a:hover{background:rgba(11,27,63,.06)}
 .links span{color:var(--blue)}
-.cta{display:inline-block;font:800 17px B,system-ui;letter-spacing:-.01em;padding:18px 28px;border-radius:16px;background:var(--ink);color:#FBF8F1;text-decoration:none;transition:transform .2s,background .3s,color .3s}
+.cta{display:inline-block;white-space:nowrap;font:800 17px B,system-ui;letter-spacing:-.01em;padding:18px 28px;border-radius:16px;background:var(--ink);color:#FBF8F1;text-decoration:none;transition:transform .2s,background .3s,color .3s}
 .cta:hover{transform:translateY(-2px)}
 .links .cta{font-size:15px;padding:12px 20px;border-radius:999px;margin-left:8px}
 .links .cta:hover{background:var(--ink)}
@@ -94,6 +94,12 @@ footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
  .links .cta{padding:10px 16px;font-size:14px}
  .two{grid-template-columns:1fr}
  footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}
+}
+@media (max-width:400px){
+ nav .in{padding:14px 16px;gap:10px}
+ .brand{font-size:19px;gap:8px}.brand svg{width:28px;height:28px}
+ .links .cta{padding:9px 14px;font-size:13.5px;margin-left:0}
+ .menu{margin-left:0}
 }`
 
 const NAV = [['/builders', 'Builders'], ['/faq', 'FAQ']]
@@ -200,7 +206,7 @@ html:has(.pn[open]){overflow:hidden}
 .close .bld a{color:#FFE3A8;text-decoration:none;font-weight:800}
 .close .bld a:hover{text-decoration:underline}
 body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
-body.frost.inside nav{background:rgba(26,28,74,.72)}
+body.frost.inside nav{background:linear-gradient(180deg,rgba(22,23,60,.62),rgba(22,23,60,.28) 70%,rgba(22,23,60,0));backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 @media (max-width:860px){
  .copy{left:22px;right:22px;width:auto;top:auto;bottom:max(34px,4vh);transform:none;text-align:center}
  h1{font-size:clamp(36px,10.4vw,54px)}
@@ -274,11 +280,11 @@ ${footer('/')}
  load(0);addEventListener('load',()=>{if(!still)for(let i=1;i<USE;i++)load(i)})
  const cl=(x)=>Math.max(0,Math.min(1,x)),io=(x)=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2
  let copyTop=0
- function size(){W=innerWidth;H=innerHeight;copyTop=copy.getBoundingClientRect().top;cv.width=S;cv.height=S;cv.style.width=S+'px';cv.style.height=S+'px';frame()}
+ function size(){W=innerWidth;H=innerHeight;const op=copy.offsetParent;copyTop=copy.getBoundingClientRect().top-(op?op.getBoundingClientRect().top:0);cv.width=S;cv.height=S;cv.style.width=S+'px';cv.style.height=S+'px';frame()}
  function draw(){const ok=(j)=>frames[j]&&frames[j].complete&&frames[j].naturalWidth;if(!frames[want])load(want);let i=want;while(i>0&&!ok(i))i--;if(!ok(i)){i=want;while(i<USE-1&&!ok(i))i++};const im=frames[i];if(im&&im.complete&&im.naturalWidth){cx.clearRect(0,0,S,S);cx.drawImage(im,0,0,S,S)}}
  function frame(){
   const span=hero.offsetHeight-H,t=still?0:cl(-hero.getBoundingClientRect().top/span),tf=cl(t/.69),mobile=W<860
-  const ct=mobile?copyTop:0,s0=mobile?Math.min(W*1.15,ct-56):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?Math.max(64,ct-s0*.93):(H-s0)/2+H*.01
+  const ct=mobile?copyTop:0,s0=mobile?Math.max(W*.45,Math.min(W*1.15,ct-56)):Math.min(H*1.02,W*.62),x0=mobile?(W-s0)/2:W-s0*.98,y0=mobile?Math.max(64,ct-s0*.93):(H-s0)/2+H*.01
   const s1=Math.max(W,H)*(mobile?1.3:1.08),x1=(W-s1)/2,y1=(H-s1)/2,g=io(cl((tf-.3)/.4))
   cv.style.transform='translate('+(x0+(x1-x0)*g)+'px,'+(y0+(y1-y0)*g)+'px) scale('+((s0+(s1-s0)*g)/S)+')'
   want=Math.round(tf*(USE-1));draw()
