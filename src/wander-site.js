@@ -149,9 +149,34 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .row img{display:block;width:100%;height:auto}
 .row b{display:block;font-weight:800;font-size:clamp(22px,1.5vw,34px);letter-spacing:-.025em;margin-top:4px}
 .row p{font-weight:500;font-size:clamp(16px,1.05vw,22px);line-height:1.55;color:rgba(251,248,241,.72);margin:8px auto 0;max-width:min(460px,90%)}
-.more{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-weight:800;font-size:15px;color:#FFE3A8;text-decoration:none;padding:10px 4px}
+.more{background:none;border:0;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-weight:800;font-size:15px;color:#FFE3A8;text-decoration:none;padding:10px 4px}
 .more:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
 .more:hover:after{transform:translateX(3px) rotate(45deg)}
+.pn{border:0;padding:0;margin:auto;max-width:min(1040px,94vw);width:100%;border-radius:28px;background:#1E2050;color:#FBF8F1;box-shadow:0 40px 120px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden}
+.pn::backdrop{background:rgba(8,9,30,.62);backdrop-filter:blur(6px)}
+.pn[open]{animation:pnIn .45s cubic-bezier(.2,.7,.2,1)}
+.pn[open]::backdrop{animation:pnFade .35s ease}
+@keyframes pnIn{from{opacity:0;transform:translateY(28px) scale(.97)}}
+@keyframes pnFade{from{opacity:0}}
+html:has(.pn[open]){overflow:hidden}
+.pn-in{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;position:relative}
+.pn-img{background:radial-gradient(70% 70% at 50% 50%,rgba(255,184,119,.16),transparent 70%);padding:28px;display:grid;place-items:center;align-self:stretch}
+.pn-img img{width:100%;max-width:440px;height:auto}
+.pn-txt{padding:48px 48px 44px 12px;text-align:left}
+.pn-txt h3{font-weight:800;font-size:clamp(28px,2.6vw,40px);letter-spacing:-.035em;margin:6px 0 10px}
+.pn-lede{font-size:17px;line-height:1.55;color:rgba(251,248,241,.78);margin:0 0 22px}
+.pn ul{list-style:none;padding:0;margin:0;display:grid;gap:16px}
+.pn li{display:flex;gap:12px;align-items:flex-start}
+.pn li svg{flex:none;margin-top:2px}
+.pn li b{display:block;font-weight:800;font-size:16px;margin-bottom:3px}
+.pn li span{font-size:15px;line-height:1.5;color:rgba(251,248,241,.72)}
+.pn-foot{margin:24px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.1);font-size:15px;line-height:1.5;color:#FFE3A8}
+.pn-x{position:absolute;top:14px;right:14px;z-index:2;width:44px;height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.08);color:#FBF8F1;font-size:26px;line-height:1;cursor:pointer;transition:background .2s}
+.pn-x:hover{background:rgba(255,255,255,.18)}
+@media (max-width:760px){.pn{margin:auto 0 0;max-width:100vw;max-height:92vh;border-radius:26px 26px 0 0}.pn[open]{animation-name:pnUp}
+@keyframes pnUp{from{transform:translateY(100%)}}
+.pn-in{grid-template-columns:1fr;max-height:92vh;overflow:auto}.pn-img{padding:30px 40px 0}.pn-img img{max-width:260px}.pn-txt{padding:14px 24px 34px}}
+@media (prefers-reduced-motion:reduce){.pn[open],.pn[open]::backdrop{animation:none}}
 .close{text-align:center;margin-top:clamp(56px,7vw,96px)}
 .close h3{font-weight:800;font-size:clamp(32px,3.6vw,72px);letter-spacing:-.045em;line-height:1}
 .close .cta{margin-top:26px}
@@ -208,14 +233,21 @@ export function homePage() {
 </div></section>
 
 <section class="things" id="prod"><div class="wrap"><div class="row">
-  <figure class="rise"><div class="tilt"><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"></div><span class="step">01 · Before it goes</span><b>It checks the place</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p><a class="more" href="/faq#safety">How the check works</a></figure>
-  <figure class="rise"><div class="tilt"><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"></div><span class="step">02 · While it is there</span><b>It sends a postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p><a class="more" href="/faq#postcards">About postcards</a></figure>
-  <figure class="rise"><div class="tilt"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"></div><span class="step">03 · When it is home</span><b>It stamps your Passport</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><a class="more" href="/faq#passport">About the Passport</a></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"></div><span class="step">01 · Before it goes</span><b>It checks the place</b><p>Qali reads a place's contracts before it goes, and turns back if anything is wrong.</p><button class="more" type="button" data-p="p-safety">How the check works</button></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"></div><span class="step">02 · While it is there</span><b>It sends a postcard</b><p>A painted story of the trip, with the facts underneath read straight from Robinhood Chain.</p><button class="more" type="button" data-p="p-postcard">What is on a postcard</button></figure>
+  <figure class="rise"><div class="tilt"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"></div><span class="step">03 · When it is home</span><b>It stamps your Passport</b><p>Every stamp is kept on Robinhood Chain, so it shows where you got to first.</p><button class="more" type="button" data-p="p-passport">How the Passport works</button></figure>
  </div>
  <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  <ul class="trust"><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7.5 18.5c-1.4-1.8-2.2-4-2.2-6.5a6.7 6.7 0 0 1 11.5-4.7M18.6 10.4c.2.5.2 1 .2 1.6 0 3-1 5.7-2.6 7.8M12 12v1.5c0 2.5-.8 4.8-2.2 6.6M12 8.6a3.4 3.4 0 0 1 3.4 3.4v1.2c0 1.7-.4 3.3-1 4.7M8.6 12a3.4 3.4 0 0 1 1.4-2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Your passkey stays on your phone</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l7.5 3v5.6c0 4.6-3.1 8.6-7.5 9.9-4.4-1.3-7.5-5.3-7.5-9.9V5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Qali can only spend what a trip allows</li><li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Every record lives on Robinhood Chain</li></ul>
  <p class="bld">Building on Robinhood Chain? <a href="/builders">Put your app on Qali's map</a></p></div>
 </div></section>
+<dialog class="pn" id="p-safety" aria-labelledby="p-safety-t"><div class="pn-in"><button class="pn-x" type="button" aria-label="Close">&times;</button>
+<div class="pn-img"><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"></div>
+<div class="pn-txt"><span class="step">01 · Before it goes</span><h3 id="p-safety-t">It checks the place</h3><p class="pn-lede">Before every trip, Qali reads the place's contracts on Robinhood Chain and asks four questions.</p><ul><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Can anyone print more of its token?</b>If someone can create new tokens at will, what you hold can lose its value overnight.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Can anyone freeze what visitors hold?</b>Qali will not go anywhere your things could be locked.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Can the rules change later?</b>A place that can quietly rewrite its contracts is a place to be careful with.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Does the builder have a clean record?</b>Qali looks at what the people behind it have done before.</span></li></ul><p class="pn-foot">If any answer is wrong, Qali turns back and tells you why. You never pay for a trip it refused.</p></div></div></dialog><dialog class="pn" id="p-postcard" aria-labelledby="p-postcard-t"><div class="pn-in"><button class="pn-x" type="button" aria-label="Close">&times;</button>
+<div class="pn-img"><img src="/wander/thing_postcard.webp" alt="A postcard from the Lantern Market" loading="lazy"></div>
+<div class="pn-txt"><span class="step">02 · While it is there</span><h3 id="p-postcard-t">It sends a postcard</h3><p class="pn-lede">Every trip ends with a postcard painted for that place, so no two are the same.</p><ul><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>A painting of the place</b>Made for that trip, in the style of Qali's world.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>A note from Qali</b>A few lines about what it saw and what it thought.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>The facts underneath</b>Where it went, when, and what it brought back, read straight from Robinhood Chain. Qali can tell a story, but it can never change the facts.</span></li></ul><p class="pn-foot">You can keep every postcard, or share one with a link.</p></div></div></dialog><dialog class="pn" id="p-passport" aria-labelledby="p-passport-t"><div class="pn-in"><button class="pn-x" type="button" aria-label="Close">&times;</button>
+<div class="pn-img"><img src="/wander/thing_passport.webp" alt="Qali's Passport with five stamps" loading="lazy"></div>
+<div class="pn-txt"><span class="step">03 · When it is home</span><h3 id="p-passport-t">It stamps your Passport</h3><p class="pn-lede">Your Passport is the record of everywhere your Qali has been.</p><ul><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>One stamp per place</b>Each visit adds a stamp, with the date it happened.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Kept on Robinhood Chain</b>Nobody can edit it or take it away, Qalibre included.</span></li><li><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2E9E6B"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Proof you got there first</b>When Qali reaches a new app early, your Passport shows it for good.</span></li></ul><p class="pn-foot">Some places also give a souvenir, a small collectible that belongs to you.</p></div></div></dialog>
 ${footer('/')}
 <script>
 (()=>{
@@ -249,6 +281,8 @@ document.querySelectorAll('.rise').forEach((f)=>ro.observe(f))
 if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('.rise').forEach((f)=>{const t=f.querySelector('.tilt')
  f.addEventListener('pointermove',(e)=>{const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform='perspective(900px) rotateX('+(-y*7)+'deg) rotateY('+(x*9)+'deg) translateY(-6px)'})
  f.addEventListener('pointerleave',()=>{t.style.transform=''})})
+document.querySelectorAll('.more[data-p]').forEach((b)=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.p);d.showModal();d._from=b}))
+document.querySelectorAll('.pn').forEach((d)=>{d.querySelector('.pn-x').addEventListener('click',()=>d.close());d.addEventListener('click',(e)=>{if(e.target===d)d.close()});d.addEventListener('close',()=>d._from&&d._from.focus({preventScroll:true}))})
 </script></body></html>`
 }
 
