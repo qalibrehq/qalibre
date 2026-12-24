@@ -16,7 +16,8 @@ import { receiptCard } from './card.js'
 import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage } from './wander-site.js'
+import { scouts } from './scout.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -36,6 +37,7 @@ const pk = passkeys(db, cfg)
 db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL UNIQUE, validator TEXT NOT NULL, created INTEGER NOT NULL)')
 try { db.run("ALTER TABLE wanderers ADD COLUMN scarf TEXT NOT NULL DEFAULT 'sunset'") } catch {} // older databases
 const SCARVES = ['sunset', 'cherry', 'meadow', 'lagoon', 'plum', 'gold']
+const sc = WANDER ? scouts(db) : null
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
@@ -223,9 +225,32 @@ const server = createServer(async (req, res) => {
       db.run('UPDATE wanderers SET scarf = ? WHERE user_id = ?', b.scarf, user.id)
       return out(200, { scarf: b.scarf })
     }
+    if (WANDER && p === '/api/qali/send' && req.method === 'POST') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      const w = db.get('SELECT scarf FROM wanderers WHERE user_id = ?', user.id)
+      if (!w) return out(404, { error: 'Make your Qali first.' })
+      const b = (await json(req)) || {}
+      if (!/^0x[0-9a-fA-F]{40}$/.test(String(b.address || '').trim())) return out(400, { error: 'That is not a token address. It starts with 0x and has 40 letters and numbers after it.' })
+      if (!allowed('send:' + user.id, 30)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      try {
+        const s = await sc.send(user.id, String(b.address).trim())
+        return out(200, { html: postcard(s, w.scarf), id: s.id })
+      } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
+    }
+    if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
+    if (WANDER && /^\/p\/\d+$/.test(p)) {
+      const s = sc.get(Number(p.slice(3)))
+      return s ? html(postcardPage(s)) : html(notFound(env), 404)
+    }
+    if (WANDER && /^\/art\/\d+\.jpg$/.test(p)) {
+      const img = sc.art(Number(p.slice(5, -4)))
+      if (!img) return go('/wander/market.webp')
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' })
+      return res.end(Buffer.from(img, 'base64'))
+    }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w)) : go('/wanderer')
+      return w ? html(myPage(w, { today: sc.latest(20), mine: sc.mine(user.id), counts: sc.counts(user.id) })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage(process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com' } : { id: 46630, rpc: 'https://rpc.testnet.chain.robinhood.com' }))
@@ -332,6 +357,7 @@ function every(ms, name, fn) {
 if (process.env.NO_LOOPS !== '1') {
   every(60_000, 'index', eng.index)
   every(20_000, 'watch', eng.watch)
+  if (WANDER) every(60_000, 'scout', () => sc.tick())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
   if (bot.on) every(60_000, 'xbot', bot.tick)
 }

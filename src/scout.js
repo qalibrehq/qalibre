@@ -1,0 +1,138 @@
+// Qali goes first. Every new launch on Robinhood Chain gets a visit: Qali reads who holds it, whether the builder
+// sold, the wallets the builder sent tokens to, the builder's past launches and what the code can do, then decides
+// (gate.js) and writes a postcard. A week later it goes back to see who stayed.
+// Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
+import { getAddress } from 'viem'
+import { head, rpc } from './chain.js'
+import { inspect } from './inspect.js'
+import { holders } from './holders.js'
+import { check } from './gate.js'
+import { format, imagine, paint } from './visit.js'
+
+const now = () => Math.floor(Date.now() / 1000)
+const num = (x) => typeof x === 'number' && Number.isFinite(x)
+const WEEK = 7 * 86400
+// Illustrations Qali can send home from. The scene is picked from the token address, so a place always looks the same.
+export const SCENES = ['market', 'harbour', 'garden']
+
+export function scouts(db) {
+  db.run(`CREATE TABLE IF NOT EXISTS scouts (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    token   TEXT NOT NULL,
+    kind    TEXT NOT NULL,
+    at      INTEGER NOT NULL,
+    go      INTEGER NOT NULL,
+    format  TEXT NOT NULL,
+    reasons TEXT NOT NULL,
+    flags   TEXT NOT NULL,
+    facts   TEXT NOT NULL,
+    story   TEXT,
+    symbol  TEXT,
+    name    TEXT
+  )`)
+  db.run('CREATE INDEX IF NOT EXISTS scouts_token ON scouts (token, kind)')
+  db.run('CREATE INDEX IF NOT EXISTS scouts_at ON scouts (at)')
+  db.run('CREATE TABLE IF NOT EXISTS art (scout_id INTEGER PRIMARY KEY, img TEXT NOT NULL)')
+  db.run('CREATE TABLE IF NOT EXISTS quiet (token TEXT PRIMARY KEY, at INTEGER NOT NULL)')
+  db.run('CREATE TABLE IF NOT EXISTS sent (user_id INTEGER NOT NULL, scout_id INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, scout_id))')
+
+  const info = (token) => db.get('SELECT address, first_block, symbol, name, creator, creator_src FROM tokens WHERE address = ? COLLATE NOCASE', token)
+
+  /** The builder's record, from the places Qali already visited: how many tokens this wallet launched, and how often it sold. */
+  function record(creator, token) {
+    const launched = db.get('SELECT COUNT(*) AS n FROM tokens WHERE creator = ? COLLATE NOCASE', creator)?.n || 0
+    const seen = db.all("SELECT token, facts FROM scouts WHERE kind = 'first' AND token != ? COLLATE NOCASE", token)
+      .map((r) => JSON.parse(r.facts)).filter((f) => f.creator && f.creator.toLowerCase() === creator.toLowerCase())
+    const sold = seen.filter((f) => f.devSold).length
+    return { devLaunches: launched, devRugRate: seen.length ? sold / seen.length : 0, devSeen: seen.length }
+  }
+
+  /** Read one place from the chain. Facts Qali could not read stay missing, and gate.js counts a missing fact as a failed check. */
+  async function read(address) {
+    const token = getAddress(address)
+    const row = info(token)
+    const top = await head()
+    const from = row?.first_block ?? Math.max(0, top - 5_250_000)
+    const creator = row?.creator || null
+    const [code, h, blk] = await Promise.all([
+      inspect(token).catch(() => null),
+      holders(token, from, top, creator).catch(() => null),
+      rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
+    ])
+    const f = {
+      token, symbol: row?.symbol || null, name: row?.name || null, creator, pons: row?.creator_src === 'pons',
+      contract: code?.contract ?? null,
+      livePowers: code?.contract ? code.live : undefined,
+      ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
+    }
+    if (h) {
+      Object.assign(f, { holders: h.holders, top10: h.top10, inPool: h.inPool, launchBlockShare: h.launchBlockShare, flippers: h.trades.flippers, buyers: h.trades.buyers, sellers: h.trades.sellers })
+      // Builder facts only mean something when Qali knows who the builder is.
+      if (creator) Object.assign(f, { dev: h.dev, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
+    }
+    return f
+  }
+
+  /** Visit a place and keep the postcard. `kind` is 'first' or 'return'. */
+  const visit = async (address, kind = 'first') => keep(await read(address), kind)
+  async function keep(f, kind) {
+    const c = check(f)
+    const fmt = format(f)
+    const told = await imagine(f).catch(() => null)
+    const story = told?.story || null
+    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      f.token, kind, now(), c.go ? 1 : 0, fmt, JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), story, f.symbol, f.name)
+    // Each place gets its own painting, up to a daily limit so the free image quota is never used up.
+    const day = 'paint_' + new Date().toISOString().slice(0, 10)
+    const used = Number(db.meta(day) || 0)
+    if (told?.scene && used < Number(process.env.PAINT_PER_DAY || 120)) {
+      db.meta(day, used + 1)
+      const img = await paint(told.scene).catch(() => null)
+      if (img) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', r.id, img)
+    }
+    return get(r.id)
+  }
+  const art = (id) => db.get('SELECT img FROM art WHERE scout_id = ?', id)?.img || null
+
+  const shape = (r) => r && ({ ...r, painted: !!db.get('SELECT 1 FROM art WHERE scout_id = ?', r.id), go: !!r.go, reasons: JSON.parse(r.reasons), flags: JSON.parse(r.flags), facts: JSON.parse(r.facts), scene: SCENES[parseInt(r.token.slice(-4), 16) % SCENES.length] })
+  const get = (id) => shape(db.get('SELECT * FROM scouts WHERE id = ?', id))
+  const latest = (n = 30) => db.all("SELECT * FROM scouts WHERE format != 'closed' ORDER BY at DESC LIMIT ?", n).map(shape)
+  const ofToken = (token) => db.all('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at ASC', token).map(shape)
+  const mine = (userId, n = 40) => db.all('SELECT s.* FROM scouts s JOIN sent v ON v.scout_id = s.id WHERE v.user_id = ? ORDER BY v.at DESC LIMIT ?', userId, n).map(shape)
+
+  /** A person sends their Qali to a place. A place visited in the last hour is not read again; the same postcard comes back. */
+  async function send(userId, address) {
+    const token = getAddress(address)
+    const fresh = db.get("SELECT id FROM scouts WHERE token = ? AND kind = 'first' AND at > ? ORDER BY at DESC LIMIT 1", token, now() - 3600)
+    const s = fresh ? get(fresh.id) : await visit(token, 'first')
+    db.run('INSERT OR IGNORE INTO sent (user_id, scout_id, at) VALUES (?,?,?)', userId, s.id, now())
+    return s
+  }
+
+  /** One run of the loop: visit the newest launches Qali has not seen, then go back to places first seen a week ago. */
+  async function tick({ fresh = 3, returns = 2, maxAgeBlocks = 750_000 } = {}) {
+    const top = await head()
+    const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first'").map((r) => r.token.toLowerCase()))
+    const hush = new Set(db.all('SELECT token FROM quiet WHERE at > ?', now() - 3 * 3600).map((r) => r.token.toLowerCase()))
+    const todo = db.all("SELECT address FROM tokens WHERE creator_src = 'pons' AND first_block > ? ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks)
+      .map((r) => r.address).filter((a) => !seen.has(a.toLowerCase()) && !hush.has(a.toLowerCase())).slice(0, fresh)
+    // A launch with fewer than ten holders has nothing to report yet: look again in three hours, for its first day.
+    for (const a of todo) {
+      try {
+        const f = await read(a)
+        if (num(f.holders) && f.holders < 10 && (f.ageHours ?? 0) < 24) { db.run('INSERT INTO quiet (token, at) VALUES (?, ?) ON CONFLICT(token) DO UPDATE SET at = excluded.at', a, now()); continue }
+        await keep(f, 'first')
+      } catch (e) { console.log('scout failed', a, e.message) }
+    }
+    const back = db.all("SELECT token FROM scouts WHERE kind = 'first' AND at < ? AND at > ? AND token NOT IN (SELECT token FROM scouts WHERE kind = 'return') ORDER BY at ASC LIMIT ?", now() - WEEK, now() - 2 * WEEK, returns)
+    for (const { token } of back) await visit(token, 'return').catch((e) => console.log('return failed', token, e.message))
+    return { visited: todo.length, returned: back.length }
+  }
+
+  const counts = (userId) => {
+    const s = db.get('SELECT COUNT(*) AS n, SUM(s.go) AS ok FROM sent v JOIN scouts s ON s.id = v.scout_id WHERE v.user_id = ?', userId)
+    return { places: s?.n || 0, safe: s?.ok || 0 }
+  }
+
+  return { read, visit, send, tick, get, latest, ofToken, mine, counts, art }
+}

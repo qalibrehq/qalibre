@@ -19,6 +19,7 @@ test('each failed check turns Qali back with its own plain reason', () => {
     [{ dev: 6, fromDevShare: 11 }, 'hidden', 'The builder and the wallets it sent tokens to hold too much.'],
     [{ devLaunches: 7, devRugRate: 0.9 }, 'record', 'The builder keeps launching tokens and selling them.'],
     [{ livePowers: [{ key: 'mint', label: 'Can create new tokens' }] }, 'powers', 'Someone can still create new tokens.'],
+    [{ devLaunches: 238, devRugRate: 0 }, 'record', 'The builder has launched 238 tokens from this wallet.'],
   ]
   for (const [patch, key, reason] of cases) {
     const c = check({ ...good, ...patch })

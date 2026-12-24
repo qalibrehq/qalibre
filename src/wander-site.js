@@ -102,7 +102,7 @@ footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
  .menu{margin-left:0}
 }`
 
-const NAV = [['/builders', 'Builders'], ['/faq', 'FAQ']]
+const NAV = [['/today', 'Today'], ['/builders', 'Builders'], ['/faq', 'FAQ']]
 const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(mark(64).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}">
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <style>${fontCss()}${CSS}${extra}</style></head>`
@@ -526,102 +526,182 @@ const wear = (k) => '/wander/film/wave' + (k === 'sunset' ? '' : '_' + k) + '.we
 
 const MY_CSS = `
 body.me-app{background:#14153A;color:#FBF8F1;overflow-x:hidden}
-body.me-app nav{background:transparent!important;box-shadow:none!important}
-.st{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;isolation:isolate;background:radial-gradient(46% 34% at 50% 76%,rgba(255,168,96,.30),transparent 72%),radial-gradient(60% 55% at 22% 8%,rgba(96,112,255,.30),transparent 70%),linear-gradient(180deg,#26286A 0%,#191A48 55%,#121335 100%)}
-.st:before{content:"";position:absolute;z-index:-1;left:50%;bottom:calc(23% + 60px);width:min(620px,86vw);height:70px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,130,.5),rgba(255,196,130,0))}
-.who{position:absolute;left:clamp(22px,5vw,72px);top:clamp(96px,14vh,140px);right:22px}
-.who h1{font-weight:800;font-size:clamp(46px,7vw,112px);letter-spacing:-.06em;line-height:.9;overflow-wrap:anywhere}
-.who p{font-family:M;font-size:12px;letter-spacing:.14em;color:rgba(251,248,241,.55);margin-top:16px}
-.who p b{color:#FBF8F1;font-weight:500}
-.ready{margin-top:18px;display:flex;align-items:center;gap:9px;font-weight:500;font-size:14px;color:rgba(251,248,241,.75)}
-.ready i{width:8px;height:8px;border-radius:50%;background:#FFB877;animation:pulse 2.2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,184,119,.6)}70%{box-shadow:0 0 0 10px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
-.obj{position:absolute;left:50%;bottom:calc(25% + 60px);transform:translate(-50%,0);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);opacity:0;pointer-events:none}
-.obj.on{opacity:1;pointer-events:auto}
-.obj:not(.on){transform:translate(-50%,18px) scale(.97)}
-.o-qali img{display:block;width:min(400px,34vw,46vh);height:auto;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 28px 30px rgba(0,0,0,.45))}
-.o-pass{bottom:calc(28% + 60px)}.o-pass .pp{width:min(480px,86vw);transform:rotate(-3deg)}
-.o-post{bottom:calc(29% + 60px)}.o-post .card0{width:min(340px,74vw);aspect-ratio:1.5;border-radius:14px;background:#FBF8F1;transform:rotate(-4deg);display:grid;grid-template-columns:1.2fr 1fr;padding:16px;gap:14px;box-shadow:0 40px 60px -30px rgba(0,0,0,.7)}
-.o-post .card0 i{border-radius:8px;background:linear-gradient(160deg,#C9D7FF,#FFD7B5)}
-.o-post .card0 b{border-left:1px dashed rgba(11,27,63,.15);display:flex;flex-direction:column;gap:10px;padding:8px 0 0 12px}
-.o-post .card0 b:before,.o-post .card0 b:after{content:"";height:5px;border-radius:3px;background:rgba(11,27,63,.12)}
-@media (prefers-reduced-motion:reduce){.o-qali img{animation:none}.obj{transition:none}}
-.dock{position:absolute;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 20px}
-.tabbar{position:fixed;z-index:40;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:28px;background:rgba(18,19,52,.66);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 20px 40px -14px rgba(0,0,0,.55)}
-.tabbar button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:92px;padding:9px 14px 8px;border:0;border-radius:22px;background:transparent;color:rgba(251,248,241,.5);cursor:pointer;font:500 12px B,system-ui;letter-spacing:.01em;transition:background .25s,color .25s}
-.tabbar button span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.me-app nav{background:linear-gradient(180deg,rgba(20,21,58,.96),rgba(20,21,58,.75) 70%,rgba(20,21,58,0))!important;box-shadow:none!important}
+.view{display:none;min-height:100vh;min-height:100svh;padding:96px clamp(16px,4vw,48px) calc(130px + env(safe-area-inset-bottom,0px));max-width:760px;margin:0 auto}
+.view.on{display:block}
+.view h2{font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;line-height:1}
+.view h2 em{font-style:normal;color:#FFE3A8}
+.view .lead{font-weight:500;font-size:16px;line-height:1.55;color:rgba(251,248,241,.6);margin-top:12px;max-width:520px}
+.feed{display:flex;flex-direction:column;gap:clamp(34px,5vw,56px);margin-top:34px}
+.pc{position:relative}
+.pc-card{position:relative;border-radius:18px;overflow:hidden;background:#FBF8F1;color:#16173C;box-shadow:0 40px 70px -40px rgba(0,0,0,.8);transform:rotate(var(--r,-.6deg))}
+.pc-art{position:relative;aspect-ratio:16/10;background:#2A2C6E center/cover no-repeat}
+.pc-art .me{position:absolute;left:5%;bottom:-2%;width:22%;height:auto;filter:drop-shadow(0 10px 10px rgba(0,0,0,.35))}
+.pc.back .pc-art{filter:saturate(.55) brightness(.82)}
+.stamp{position:absolute;right:5%;top:7%;width:clamp(84px,18%,116px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;font-family:M;font-size:9.5px;letter-spacing:.16em;line-height:1.5;transform:rotate(12deg);border:2.5px solid currentColor;background:rgba(251,248,241,.88);mix-blend-mode:normal}
+.stamp:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid currentColor}
+.stamp b{display:block;font:800 15px B,system-ui;letter-spacing:-.02em}
+.stamp.ok{color:#12805C}.stamp.no{color:#C2412D}.stamp.rt{color:#1D5BEA}
+.pc-body{display:grid;grid-template-columns:1.15fr 1fr;gap:0}
+.pc-note{padding:20px 22px 22px;border-right:1px dashed rgba(22,23,60,.16)}
+.pc-note .to{font-family:M;font-size:10.5px;letter-spacing:.16em;color:#7A8094}
+.pc-note h3{font-weight:800;font-size:22px;letter-spacing:-.03em;margin:6px 0 10px;overflow-wrap:anywhere}
+.pc-note h3 span{color:#7A8094;font-weight:500;font-size:15px;margin-left:6px}
+.pc-note p{font-weight:500;font-size:15.5px;line-height:1.55;color:#3A4057;font-style:italic}
+.pc-facts{list-style:none;margin:0;padding:20px 22px 22px;display:flex;flex-direction:column;gap:9px}
+.pc-facts li{font-weight:500;font-size:13.5px;line-height:1.4;color:#3A4057;padding-left:16px;position:relative}
+.pc-facts li:before{content:"";position:absolute;left:0;top:.5em;width:7px;height:7px;border-radius:50%;background:#C9CDD8}
+.pc-facts li.bad:before{background:#C2412D}.pc-facts li.why{color:#A3301F;font-weight:800}.pc-facts li.good:before{background:#12805C}.pc-facts li.note:before{background:#E59A2B}
+.pc-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:0 4px;font-family:M;font-size:11.5px;letter-spacing:.06em;color:rgba(251,248,241,.5)}
+.pc-foot a{color:#FFE3A8;text-decoration:none;font-family:B,system-ui;font-weight:800;font-size:14px;letter-spacing:0}
+.pc-foot a+a{margin-left:18px}
+.none{margin-top:40px;font-weight:500;font-size:16px;line-height:1.6;color:rgba(251,248,241,.6)}
+.send{display:flex;gap:10px;margin-top:28px}
+.send input{flex:1;min-width:0;font:500 16px M,monospace;padding:18px 20px;border-radius:16px;border:0;background:rgba(255,255,255,.08);color:#FBF8F1;outline:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.send input:focus{box-shadow:inset 0 0 0 2px #FFB877}
+.send input::placeholder{color:rgba(251,248,241,.35)}
+.send button{font:800 17px B,system-ui;padding:18px 26px;border-radius:16px;border:0;background:#FBF8F1;color:#16173C;cursor:pointer;white-space:nowrap}
+.send button:disabled{opacity:.5;cursor:wait}
+.going{display:none;align-items:center;gap:14px;margin-top:26px;font-weight:500;color:rgba(251,248,241,.75)}
+.going.on{display:flex}.going img{width:54px;animation:walk .6s ease-in-out infinite alternate}
+@keyframes walk{to{transform:translateY(-6px) rotate(3deg)}}
+.err{color:#FF9C8A;margin-top:14px;font-weight:500;min-height:22px}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px;margin-top:30px}
+.st2{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit}
+.st2 i{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:800 15px B,system-ui;letter-spacing:-.02em;border:2.5px solid currentColor;position:relative;transform:rotate(var(--r,-8deg));overflow:hidden;padding:6px;text-align:center;word-break:break-all}
+.st2 i:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid currentColor}
+.st2.ok i{color:#7BE0A8}.st2.no i{color:#FF9C8A}
+.st2 small{font-family:M;font-size:10.5px;letter-spacing:.1em;color:rgba(251,248,241,.5)}
+.tally{display:flex;gap:28px;margin-top:22px}
+.tally b{display:block;font-weight:800;font-size:34px;letter-spacing:-.04em}
+.tally span{font-family:M;font-size:11px;letter-spacing:.16em;color:rgba(251,248,241,.5)}
+.st{position:relative;height:calc(100svh - 96px - 130px);min-height:420px;margin-top:-10px}
+.st:before{content:"";position:absolute;left:50%;bottom:16%;width:min(560px,86vw);height:64px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,130,.5),rgba(255,196,130,0))}
+.st img{position:absolute;left:50%;bottom:19%;width:min(360px,58vw,40vh);height:auto;transform:translateX(-50%);animation:bobx 3.4s ease-in-out infinite;filter:drop-shadow(0 28px 30px rgba(0,0,0,.45))}
+@keyframes bobx{50%{transform:translate(-50%,-12px)}}
+.wd{position:absolute;left:0;right:0;bottom:0;text-align:center}
+.wd p{font-weight:500;font-size:15px;color:rgba(251,248,241,.62);margin-top:12px}
+.sw{display:flex;gap:12px;justify-content:center;border:0;padding:0;margin:0}
+.sw label{position:relative;width:32px;height:32px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);transition:transform .2s}
+.sw label:hover{transform:scale(1.12)}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw label:has(input:checked){box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 0 0 3px #14153A,0 0 0 4.5px #FBF8F1}
+#scn.ok{color:#7BE0A8}
+.tabbar{position:fixed;z-index:40;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:28px;background:rgba(18,19,52,.72);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 20px 40px -14px rgba(0,0,0,.55)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:86px;padding:9px 12px 8px;border:0;border-radius:22px;background:transparent;color:rgba(251,248,241,.5);cursor:pointer;font:500 12px B,system-ui;transition:background .25s,color .25s}
 .tabbar svg{width:26px;height:26px}
-.tabbar .f{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;transition:fill .25s}
+.tabbar .f{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .tabbar .s{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .e{fill:currentColor}
 .tabbar button:hover{color:#FBF8F1}
 .tabbar button[aria-selected=true]{background:rgba(255,255,255,.1);color:#FFE3A8}
 .tabbar button[aria-selected=true] .f{fill:rgba(255,227,168,.16)}
-.modes{display:inline-flex;gap:clamp(22px,4vw,40px);margin-bottom:22px}
-.modes button{font:800 clamp(17px,1.6vw,20px) B,system-ui;letter-spacing:-.02em;color:rgba(251,248,241,.45);background:none;border:0;padding:8px 0;cursor:pointer;position:relative;transition:color .25s}
-.modes button:after{content:"";position:absolute;left:50%;right:50%;bottom:0;height:2px;border-radius:2px;background:#FFB877;transition:left .3s,right .3s}
-.modes button[aria-selected=true]{color:#FBF8F1}.modes button[aria-selected=true]:after{left:0;right:0}
-.modes button:hover{color:#FBF8F1}
-.say2{min-height:84px;justify-content:flex-start;display:flex;flex-direction:column;align-items:center;gap:12px}
-.say2>div[hidden]{display:none}
-.say2 p{font-weight:500;font-size:15px;line-height:1.5;color:rgba(251,248,241,.62);max-width:420px}
-.sw{display:flex;gap:12px;justify-content:center;border:0;padding:0;margin:0 0 12px}
-.sw label{position:relative;width:30px;height:30px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);transition:transform .2s}
-.sw label:hover{transform:scale(1.12)}
-.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.sw label:has(input:checked){box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 0 0 3px #17184A,0 0 0 4.5px #FBF8F1}
-.sw label:has(input:focus-visible){outline:2px solid #FFB877;outline-offset:6px}
-#scn{transition:color .3s}#scn.ok{color:#7BE0A8}
 .links .mine{color:#FFE3A8;font-weight:800}
+body.me-app .links span{color:#FFE3A8}
+@media (prefers-reduced-motion:reduce){.st img,.going img{animation:none}}
 @media (max-width:860px){
- .st{min-height:560px}
- .who{top:88px}.who h1{font-size:clamp(40px,12vw,56px)}.who p{font-family:B,system-ui;font-weight:500;font-size:13px;letter-spacing:0;margin-top:10px;text-transform:lowercase}
- .ready{font-size:13px;margin-top:14px}
- .o-qali img{width:min(58vw,40vh)}
- .obj{bottom:calc(27% + 70px)}
- .st:before{bottom:calc(27% + 44px);height:56px}.o-pass,.o-post{bottom:calc(31% + 66px)}
- .say2{min-height:100px}
- .tabbar{left:12px;right:12px;transform:none;justify-content:space-between}.tabbar button{flex:1;min-width:0;padding:9px 6px 8px}
- .sw{gap:10px}.sw label{width:32px;height:32px}
+ .view{padding:84px 14px calc(116px + env(safe-area-inset-bottom,0px))}
+ .pc-body{grid-template-columns:1fr}.pc-note{border-right:0;border-bottom:1px dashed rgba(22,23,60,.16);padding:16px 18px}.pc-facts{padding:16px 18px 18px}
+ .pc-note h3{font-size:20px}.pc-note p{font-size:15px}
+ .stamp{width:78px;font-size:8px}.stamp b{font-size:12.5px}
+ .send{flex-direction:column}
+ .stamps{grid-template-columns:repeat(3,1fr);gap:14px}.st2 i{width:84px;height:84px;font-size:13px}
+ .tabbar{left:10px;right:10px;transform:none;justify-content:space-between}.tabbar button{flex:1;min-width:0;padding:9px 4px 8px}
  .links .mine{display:none}
+ .st{height:calc(100svh - 84px - 116px)}
 }`
 
-/** Your Qali, signed in: one scene. Qali stands in it; Passport and Postcards take its place when you pick them. */
-export function myPage(w) {
+const pct = (x) => (Math.round(x * 10) / 10).toString()
+const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago' }
+
+/** The facts on the back of a postcard, in plain words. Each line is green (good), red (a failed check) or amber (a note). */
+export function factLines(s) {
+  const f = s.facts, out = []
+  const bad = new Set(s.reasons)
+  if (typeof f.holders === 'number') out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
+  if (typeof f.top10 === 'number' && f.holders > 0) out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
+  if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
+  else {
+    if (typeof f.devSold === 'boolean') out.push([f.devSold ? 'The builder has sold' : 'The builder has not sold', f.devSold ? 'bad' : 'good'])
+    if (typeof f.dev === 'number' && f.dev > 0) out.push(['The builder holds ' + pct(f.dev) + '%', f.dev + (f.fromDevShare || 0) >= 15 ? 'bad' : 'note'])
+    if (typeof f.fromDev === 'number' && f.fromDev > 0) out.push(['The builder sent tokens to ' + f.fromDev + ' wallet' + (f.fromDev === 1 ? '' : 's') + ', holding ' + pct(f.fromDevShare) + '%', f.dev + f.fromDevShare >= 15 ? 'bad' : 'note'])
+    if (typeof f.devLaunches === 'number') out.push([f.devLaunches <= 1 ? 'First launch from this wallet' : f.devLaunches + ' launches from this wallet', f.devLaunches >= 10 ? 'bad' : f.devLaunches <= 2 ? 'good' : ''])
+  }
+  if (f.pons) out.push(['Made on Pons: nobody can print more or freeze it', 'good'])
+  else if (Array.isArray(f.livePowers)) out.push(f.livePowers.length ? ['Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', '), 'bad'] : ['No owner powers left in the code', 'good'])
+  for (const fl of s.flags) out.push([fl.replace(/\.$/, ''), 'note'])
+  // Why Qali turned back comes first, in red; the facts that back it up follow.
+  return [...[...bad].map((r) => [r.replace(/\.$/, ''), 'bad why']), ...out]
+}
+
+/** One postcard. `scarf` puts the reader's own Qali in the picture. */
+export function postcard(s, scarf = 'sunset', { share = true } = {}) {
+  const title = esc(s.name || s.symbol || 'A new place')
+  const sym = s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''
+  const img = s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`
+  const st = s.kind === 'return' ? (s.go ? ['rt', 'A WEEK ON', 'Still fine'] : ['no', 'A WEEK ON', 'Gone bad']) : s.go ? ['ok', 'CHECKS', 'Passed'] : ['no', 'QALI', 'Turned back']
+  const note = s.story ? esc(s.story) : s.go ? 'Lovely place, and nothing on the chain worried me.' : 'I stopped at the gate and came home. ' + esc(s.reasons[0] || '')
+  const url = `/p/${s.id}`
+  const x = `https://x.com/intent/post?text=${encodeURIComponent(`Qali visited ${s.symbol ? '$' + s.symbol : 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
+  return `<article class="pc${s.go ? '' : ' back'}" style="--r:${((parseInt(s.token.slice(-2), 16) % 7) - 3) * 0.25}deg"><div class="pc-card"><div class="pc-art" style="background-image:url(${img})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${st[0]}"><span>${st[1]}<b>${st[2]}</b>ON CHAIN</span></div></div>
+<div class="pc-body"><div class="pc-note"><div class="to">${s.kind === 'return' ? 'BACK AGAIN, A WEEK LATER' : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
+<div class="pc-foot"><span>${ago(s.at)} · ${s.token.slice(0, 6)}…${s.token.slice(-4)}</span><span>${share ? `<a href="${url}">Open</a><a href="${x}" target="_blank" rel="noopener">Share</a>` : ''}</span></div></article>`
+}
+
+const ICON = {
+  today: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="3" y="6.5" width="22" height="15" rx="2.6"/><path class="s" d="M14 9.5v9M16.8 11.5h4M16.8 14.5h4"/><rect class="s" x="6" y="9.5" width="5" height="5" rx="1"/></svg>',
+  send: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="f" cx="12.5" cy="12.5" r="7.5"/><path class="s" d="M18 18l6 6"/><path class="s" d="M12.5 9.5v6M9.5 12.5h6"/></svg>',
+  pass: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="6" y="3.5" width="16" height="21" rx="3"/><circle class="s" cx="14" cy="12" r="3.6"/><path class="s" d="M10.5 19h7"/></svg>',
+  qali: '<svg viewBox="0 0 28 28" aria-hidden="true"><path class="f" d="M7 16.5a7 7 0 0 1 14 0v2.5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path class="s" d="M3.5 12.6c3-1.4 6.6-2.1 10.5-2.1s7.5.7 10.5 2.1M8.6 11.2C9 7.4 11.2 5 14 5s5 2.4 5.4 6.2"/><circle class="e" cx="11.6" cy="16.8" r="1.3"/><circle class="e" cx="16.4" cy="16.8" r="1.3"/></svg>',
+}
+
+/** Your Qali, signed in: today's reports from new launches, sending Qali anywhere, your Passport, and Qali itself. */
+export function myPage(w, { today = [], mine = [], counts = { places: 0, safe: 0 } } = {}) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
   const sc = SCARVES.find(([k]) => k === scarf)
-  const since = new Date(w.created * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).toUpperCase()
-  const short = w.address.slice(0, 6) + '…' + w.address.slice(-4)
-  const mrz = ('P<QALI<<' + w.name.toUpperCase().replace(/[^A-Z0-9]+/g, '<') + '<'.repeat(40)).slice(0, 44).replace(/</g, '&lt;')
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
+  const stamps = mine.length ? `<div class="stamps">${mine.map((s, i) => `<a class="st2 ${s.go ? 'ok' : 'no'}" href="/p/${s.id}" style="--r:${(i % 5) * 4 - 8}deg"><i>${esc((s.symbol || '?').slice(0, 8))}</i><small>${s.go ? 'PASSED' : 'TURNED BACK'}</small></a>`).join('')}</div>` : `<p class="none">No stamps yet. Send ${name} somewhere from the Send tab, and every place it visits is stamped here.</p>`
+  const tab = (id, label, on) => `<button role="tab" aria-selected="${on}" data-v="${id}">${ICON[id]}<span>${label}</span></button>`
   return `${head(`${name} · Qalibre`, 'Your Qali on Robinhood Chain.', START_CSS + MY_CSS).replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"')}<body class="dusk inside me-app">${nav('/qali')}
-<main class="st">
-<div class="who"><h1>${name}</h1><p><b>0</b> STAMPS · <b>0</b> POSTCARDS · <b>0</b> SOUVENIRS</p><div class="ready"><i></i>Ready to go · first trips open soon</div></div>
-<div class="obj o-qali on" id="o-qali"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"></div>
-<div class="obj o-pass" id="o-pass" aria-hidden="true"><div class="pp done"><div class="pp-top"><b>${mark(18)}PASSPORT</b><span>ROBINHOOD CHAIN</span></div>
-<div class="pp-ph"><img class="wear" src="${wear(scarf)}" width="562" height="627" alt=""></div>
-<div class="pp-f"><div><small>EXPLORER</small><b class="nm">${name}</b></div><div class="two2"><div><small>SINCE</small><b>${since}</b></div><div><small>STAMPS</small><b>0</b></div></div><div><small>WALLET</small><b>${short}</b></div></div>
-<div class="pp-mrz">${mrz}</div><div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div>
-<div class="obj o-post" id="o-post" aria-hidden="true"><div class="card0"><i></i><b></b></div></div>
-<div class="dock">
-<div class="say2"><div data-s="qali"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div>
-<div data-s="pass" hidden><p>Every place ${name} visits is stamped here and kept on Robinhood Chain, where nobody can change it.</p></div>
-<div data-s="post" hidden><p>No postcards yet. ${name} writes home from every trip, with what it read on the chain.</p></div></div></div>
-</main>
-<div class="tabbar" role="tablist" aria-label="Your Qali">
-<button role="tab" aria-selected="true" data-m="qali"><svg viewBox="0 0 28 28" aria-hidden="true"><path class="f" d="M7 16.5a7 7 0 0 1 14 0v2.5a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z"/><path class="s" d="M3.5 12.6c3-1.4 6.6-2.1 10.5-2.1s7.5.7 10.5 2.1M8.6 11.2C9 7.4 11.2 5 14 5s5 2.4 5.4 6.2"/><circle class="e" cx="11.6" cy="16.8" r="1.3"/><circle class="e" cx="16.4" cy="16.8" r="1.3"/></svg><span>${name}</span></button>
-<button role="tab" aria-selected="false" data-m="pass"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="6" y="3.5" width="16" height="21" rx="3"/><circle class="s" cx="14" cy="12" r="3.6"/><path class="s" d="M10.5 19h7"/></svg><span>Passport</span></button>
-<button role="tab" aria-selected="false" data-m="post"><svg viewBox="0 0 28 28" aria-hidden="true"><rect class="f" x="3" y="6.5" width="22" height="15" rx="2.6"/><path class="s" d="M14 9.5v9M16.8 11.5h4M16.8 14.5h4"/><rect class="s" x="6" y="9.5" width="5" height="5" rx="1"/></svg><span>Postcards</span></button>
-</div>
+<section class="view on" id="v-today"><div class="k">Today on Robinhood Chain</div><h2>${name} went <em>first.</em></h2><p class="lead">Every new launch, ${name} visits before you do and writes home with what it found on the chain.</p>
+${today.length ? `<div class="feed">${today.map((s) => postcard(s, scarf)).join('')}</div>` : `<p class="none">${name} is out visiting the newest launches. The first postcards arrive in a few minutes.</p>`}</section>
+<section class="view" id="v-send"><div class="k">Send ${name}</div><h2>Going somewhere? <em>${name} goes first.</em></h2><p class="lead">Paste any token address on Robinhood Chain. ${name} reads who holds it, whether the builder sold, the builder's other wallets and record, and what the code can do.</p>
+<form class="send" id="sf"><input id="addr" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="sb">Send ${name}</button></form>
+<div class="going" id="going"><img src="${wear(scarf)}" alt=""><span>${name} is on the way, reading the chain…</span></div><div class="err" id="serr" role="status"></div><div class="feed" id="sres"></div></section>
+<section class="view" id="v-pass"><div class="k">Passport</div><h2>Everywhere ${name} <em>has been.</em></h2>
+<div class="tally"><div><b>${counts.places}</b><span>PLACES</span></div><div><b>${counts.safe}</b><span>PASSED</span></div><div><b>${counts.places - counts.safe}</b><span>TURNED BACK</span></div></div>${stamps}</section>
+<section class="view" id="v-qali"><div class="k">${name}</div><h2>Ready <em>to go.</em></h2><div class="st"><img id="av" src="${wear(scarf)}" width="562" height="627" alt="${name} waving"><div class="wd"><fieldset class="sw"><legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Scarf</legend>${swatches}</fieldset><p><span id="scn">${sc[2]} scarf</span>. Hats and souvenirs come home from trips.</p></div></div></section>
+<div class="tabbar" role="tablist" aria-label="${name}">${tab('today', 'Today', true)}${tab('send', 'Send', false)}${tab('pass', 'Passport', false)}${tab('qali', name, false)}</div>
 <script>
-(()=>{const ms=[...document.querySelectorAll('.tabbar button')]
-const pick=(m)=>{ms.forEach((b)=>b.setAttribute('aria-selected',b.dataset.m===m));document.querySelectorAll('.obj').forEach((o)=>{const on=o.id==='o-'+m;o.classList.toggle('on',on);o.setAttribute('aria-hidden',!on)});document.querySelectorAll('.say2>div').forEach((d)=>d.hidden=d.dataset.s!==m)}
-ms.forEach((b)=>b.addEventListener('click',()=>{pick(b.dataset.m);history.replaceState(null,'','#'+b.dataset.m)}))
-const h=location.hash.slice(1);if(h==='pass'||h==='post')pick(h)
+(()=>{const bs=[...document.querySelectorAll('.tabbar button')]
+const pick=(v)=>{bs.forEach((b)=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach((s)=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0)}
+bs.forEach((b)=>b.addEventListener('click',()=>{pick(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}))
+const h=location.hash.slice(1);if(['send','pass','qali'].includes(h))pick(h)
 const SC=${JSON.stringify(Object.fromEntries(SCARVES.map(([k, , n]) => [k, n])))},img=(k)=>'/wander/film/wave'+(k==='sunset'?'':'_'+k)+'.webp'
-Object.keys(SC).forEach((k)=>{new Image().src=img(k)})
-let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.getElementById('av').src=img(k);document.querySelectorAll('img.wear').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
+let t=0;document.querySelectorAll('.sw input').forEach((r)=>r.addEventListener('change',async()=>{const k=r.value,n=document.getElementById('scn');document.querySelectorAll('#av,.pc-art .me,.going img').forEach((i)=>i.src=img(k));n.textContent=SC[k]+' scarf';n.classList.remove('ok')
 const ok=await fetch('/api/wanderer/scarf',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scarf:k})}).then((x)=>x.ok,()=>false)
-clearTimeout(t);n.textContent=ok?SC[k]+' scarf saved':'Not saved, try again';n.classList.toggle('ok',ok);t=setTimeout(()=>{n.textContent=SC[k]+' scarf';n.classList.remove('ok')},1600)}))})()
+clearTimeout(t);n.textContent=ok?SC[k]+' scarf saved':'Not saved, try again';n.classList.toggle('ok',ok);t=setTimeout(()=>{n.textContent=SC[k]+' scarf';n.classList.remove('ok')},1600)}))
+const f=document.getElementById('sf'),g=document.getElementById('going'),e=document.getElementById('serr'),out=document.getElementById('sres'),b=document.getElementById('sb')
+f.addEventListener('submit',async(ev)=>{ev.preventDefault();e.textContent='';out.innerHTML='';g.classList.add('on');b.disabled=true
+try{const r=await fetch('/api/qali/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:document.getElementById('addr').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');out.innerHTML=j.html}catch(x){e.textContent=x.message}finally{g.classList.remove('on');b.disabled=false}})})()
 </script></body></html>`
+}
+
+const PUB_CSS = `body.pub{background:#14153A;color:#FBF8F1}.pubw{max-width:760px;margin:0 auto;padding:110px clamp(16px,4vw,40px) 80px}.pubw .k{color:#FFB877}.pubw .cta{margin-top:40px}.pubw .th{font-weight:800;font-size:clamp(34px,5vw,56px);letter-spacing:-.045em;line-height:1}.pubw .th em{font-style:normal;color:#FFE3A8}.pubw .lead{font-weight:500;font-size:16.5px;line-height:1.55;color:rgba(251,248,241,.62);margin-top:14px;max-width:560px}.pubw .end{display:flex;gap:12px;flex-wrap:wrap}`
+
+/** A postcard on its own page, to share. */
+export function postcardPage(s) {
+  const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : 'a new place'}: ${s.go ? 'checks passed' : 'turned back'}`
+  const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">`
+  return `${head(`${t} · Qalibre`, 'Qali visits every new launch on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS).replace('</head>', og + '</head>')}<body class="dusk inside me-app pub">${nav('/p')}
+<main class="pubw"><div class="k">A postcard from Qali</div>${postcard(s, 'sunset', { share: false })}
+<div class="end"><a class="cta light" href="/wanderer">Get your own Qali</a><a class="cta ghost" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
+}
+
+/** Today on Robinhood Chain, for everyone: the newest reports, no account needed. */
+export function todayPage(list) {
+  return `${head('Today on Robinhood Chain · Qalibre', 'Qali visits every new launch on Robinhood Chain first and writes home with what it found.', START_CSS + MY_CSS + PUB_CSS)}<body class="dusk inside me-app pub">${nav('/today')}
+<main class="pubw"><div class="k">Today on Robinhood Chain</div><h2 class="th">Qali went <em>first.</em></h2><p class="lead">Every new launch, Qali visits before you do: who holds it, whether the builder sold, the wallets the builder fed, the builder's record and what the code can do. All read from the chain.</p>
+${list.length ? `<div class="feed">${list.map((s) => postcard(s)).join('')}</div>` : '<p class="none">Qali is out visiting the newest launches. The first postcards arrive in a few minutes.</p>'}
+<div class="end"><a class="cta light" href="/wanderer">Get your own Qali</a><a class="cta ghost" href="/faq">How it works</a></div></main>${footer('/today')}</body></html>`
 }

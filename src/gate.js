@@ -12,7 +12,12 @@ const CHECKS = [
     if (!num(f.dev) || !num(f.fromDevShare)) return 'Qali could not see the builder\'s wallets.'
     return f.dev + f.fromDevShare >= 15 ? 'The builder and the wallets it sent tokens to hold too much.' : null
   }],
-  ['record', (f) => (!num(f.devLaunches) || !num(f.devRugRate) ? 'Qali could not read the builder\'s record.' : f.devLaunches >= 5 && f.devRugRate >= 0.8 ? 'The builder keeps launching tokens and selling them.' : null)],
+  ['record', (f) => {
+    if (!num(f.devLaunches) || !num(f.devRugRate)) return 'Qali could not read the builder\'s record.'
+    if (f.devLaunches >= 5 && f.devRugRate >= 0.8) return 'The builder keeps launching tokens and selling them.'
+    if (f.devLaunches >= 10) return 'The builder has launched ' + f.devLaunches + ' tokens from this wallet.'
+    return null
+  }],
   ['powers', (f) => (!Array.isArray(f.livePowers) ? 'Qali could not read what the code can do.' : f.livePowers.length ? 'Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null)],
   ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
 ]
