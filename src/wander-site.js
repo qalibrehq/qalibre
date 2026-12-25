@@ -233,6 +233,7 @@ const FAQ = [
   ['I built a token. How do I use this?', 'Paste your address on the Builders page. Your token gets a public report, a live badge for your site that redraws after every visit, and a free JSON API that wallets and bots can read.'],
   ['Do I need a wallet?', 'No. You sign in with a passkey, which means Face ID, your fingerprint or your phone lock. That passkey owns your Qali\'s own account on Robinhood Chain, and there is nothing to write down.'],
 ['Is this on mainnet?', 'Qali reads Robinhood Chain mainnet to find new places. Its Passport runs on testnet for now, as a practice round: stamps there are for testing, cost you nothing and start fresh on mainnet.'],
+  ['What is a Founding Explorer?', 'The first 100 people whose Qali explores for a full week in the practice round, and gets at least one stamp, become Founding Explorers. Each gets a number in the order they finish, and on mainnet day one collects a numbered Founding Explorer stamp in its Passport, with one fingerprint.'],
   ['Can Qali spend my money?', 'No. When you let Qali explore, your passkey approves two things only: stamping its Passport and taking home the souvenir from a place its builder claimed. Your Qali\'s account itself refuses anything else, such as sending or approving tokens, and the approval ends by itself after seven days.'],
   ['I launched a token. Can I claim its place?', 'Yes. Open your token\'s page on Qalibre and claim it with the wallet that launched it. Name a souvenir and every Qali that visits brings one home. You can also add one function on your own contract that Qali\'s visit runs, like a free mint. It is called by Qalibre\'s Trips contract, never by anyone\'s Qali, so it can never take anything from a visitor.'],
   ['What does it cost?', 'Nothing. Reading reports, sending Qali and the builder badge are all free.'],
@@ -800,6 +801,10 @@ body.dusk .bar input{background:rgba(255,255,255,.08);color:#FBF8F1;box-shadow:i
 .qf{margin-top:12px;font-weight:500;font-size:13.5px;line-height:1.5;color:rgba(11,27,63,.5);max-width:460px}
 .sub{font-weight:800;font-size:18px;letter-spacing:-.03em;margin-top:44px}
 .stamps.small{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin-top:18px}.stamps.small .st2 i{width:72px;height:72px;font-size:11px;opacity:.8}
+.fx{display:flex;gap:22px;align-items:center;margin-top:30px;max-width:620px}.fx>i{flex:none;width:104px;height:104px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2.5px dashed rgba(11,27,63,.28);color:rgba(11,27,63,.42);position:relative;transform:rotate(-8deg);font-style:normal}.fx>i small{font:500 8.5px M,monospace;letter-spacing:.16em}.fx>i b{font:800 26px B,system-ui;letter-spacing:-.03em;line-height:1.05}
+.fx.on>i{border:2.5px solid var(--blue);color:var(--blue)}.fx.on>i:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid currentColor}
+.fx h3{font-weight:800;font-size:19px;letter-spacing:-.025em}.fx p{font-weight:500;font-size:14.5px;line-height:1.55;color:rgba(11,27,63,.66);margin-top:6px}.fx .fl{color:var(--ink);font-weight:700;font-size:13.5px;margin-top:10px}.fx .fc{font:500 10.5px M,monospace;letter-spacing:.16em;color:var(--blue);margin-top:8px}
+@media (max-width:420px){.fx{flex-direction:column;align-items:flex-start;gap:14px}.fx>i{width:88px;height:88px}.fx>i b{font-size:22px}.fx>i small{font-size:7.5px}}
 .tn{margin-top:18px;font-weight:500;font-size:13.5px;line-height:1.55;color:rgba(11,27,63,.55);max-width:520px}.tn a{color:var(--blue);font-weight:700;text-decoration:none}
 .onchain{margin-top:40px}.onchain a{font:800 14px B,system-ui;color:var(--blue);text-decoration:none}
 @media (min-width:861px){
@@ -835,11 +840,19 @@ export function row(s) {
 const tripRow = (t) => `<li class="row in"><a href="/place/${t.token}"><span class="dot">#${t.visitor}</span><span><b>${esc(placeName(t.s))}${t.s?.symbol ? `<span>$${esc(t.s.symbol)}</span>` : ''}</b><small>Visitor #${t.visitor} · ${t.souvenir ? `brought home ${esc(t.souvenir)}` : 'stamped on the chain'}</small></span><time>${ago(t.at)}</time></a></li>`
 
 /** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
-export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null } = {}) {
+export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null, founder = null } = {}) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
   // On testnet the Passport is a practice round: say so where stamps are made and shown, and where to tell us what broke.
   const practice = chain?.id === 46630 ? `<p class="tn">This is the practice round, on Robinhood Chain testnet. Stamps here are for testing and start fresh on mainnet. Something wrong? <a href="https://x.com/qalibrehq" target="_blank" rel="noopener">Tell us on X</a>.</p>` : ''
   const sc = SCARVES.find(([k]) => k === scarf)
+  // Founding Explorers: a full week in the practice round, with a stamp, earns a numbered stamp on mainnet day one.
+  const day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const fw = founder?.week
+  const founding = !founder?.practice ? '' : founder.n
+    ? `<div class="fx on"><i><small>FOUNDING</small><b>#${founder.n}</b><small>EXPLORER</small></i><div><h3>${name} is Founding Explorer #${founder.n}.</h3><p>On mainnet day one you collect this stamp with one fingerprint. It stays in ${name}'s Passport for good, and the number is yours alone.</p></div></div>`
+    : founder.left
+      ? `<div class="fx"><i><small>FOUNDING</small><b>#?</b><small>EXPLORER</small></i><div><h3>Become a Founding Explorer.</h3><p>A full week of exploring here, with at least one stamp, earns ${name} a numbered Founding Explorer stamp on mainnet day one.</p>${fw?.full ? `<p class="fl">Week ends ${day(fw.until)}. ${fw.stamped ? 'First stamp done.' : 'One stamp still to get.'}</p>` : ''}<p class="fc">${founder.left} OF 100 LEFT</p></div></div>`
+      : '<p class="tn">All 100 Founding Explorer places are taken.</p>'
   const swatches = SCARVES.map(([k, c, n]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="scarf" value="${k}" aria-label="${n} scarf"${k === scarf ? ' checked' : ''}></label>`).join('')
   const stampsOf = (list) => list.map((s, i) => passStamp(s, null, i)).join('')
   const tripStamps = (list) => list.filter((t) => t.s).map((t, i) => passStamp(t.s, t, i)).join('')
@@ -877,13 +890,14 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  ${latest.length ? `<ul class="rows" id="all">${latest.map(row).join('')}</ul>` : `<p class="empty">The first reports arrive in a few minutes.</p>`}</section>
 <section class="v2" id="v-pass"><div class="k">Passport</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Everywhere ${name} <em style="font-style:normal;color:var(--blue)">has been.</em></h2>
  ${practice}
+ ${founding}
  <div class="tally"><div><b>${trips.length}</b><span>PLACES</span></div><div><b>${firsts}</b><span>FIRST VISITOR</span></div><div><b>${back.length}</b><span>TURNED BACK</span></div></div>
  ${trips.length ? `<div class="stamps">${tripStamps(trips)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Every place ${name} goes into is stamped here with its visitor number, from ${name}'s own account on the chain, so an early find can be proven later.</p>`}
  ${back.length ? `<h3 class="sub">Turned back from</h3><div class="stamps small">${stampsOf(back)}</div>` : ''}
  ${chain?.explorer ? `<p class="onchain"><a href="${chain.explorer}/address/${w.address}" target="_blank" rel="noopener">See ${name}'s Passport on the chain</a></p>` : ''}</section>
 <section class="v2" id="v-qali"><div class="qx"><div class="qs">
  <div class="k">${name}</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">${exploring ? `Out <em style="font-style:normal;color:var(--blue)">exploring.</em>` : `Ready <em style="font-style:normal;color:var(--blue)">to go.</em>`}</h2>
- ${exploring ? `<p class="ql">${name} is exploring until ${until}. It goes into up to three new places a day, only ones that pass every check, and stamps each one in its Passport.</p><div class="qb"><button class="ghost" id="rb">Bring ${name} home</button></div>`
+ ${exploring ? `<p class="ql">${name} is exploring until ${until}. It goes into up to three new places a day, only ones that pass every check, and stamps each one in its Passport.</p><div class="qb"><button class="ghost" id="rb">Bring ${name} home</button></div>${founder?.practice && !founder.n && founder.left && fw?.full ? `<p class="qf">Keep ${name} out until ${day(fw.until)} to become a Founding Explorer.</p>` : ''}`
    : `<p class="ql">${name} finds what is new on Robinhood Chain, checks it, and goes into the places that pass. Each one is stamped in its Passport, from its own account, with the visitor number it got.</p><div class="qb"><button class="go" id="xb"${exploreOn ? '' : ' disabled'}>${exploreOn ? `Let ${name} explore this week` : 'Exploring opens soon'}</button></div><p class="qf" id="xm">One fingerprint. ${name} can only stamp its Passport and bring home souvenirs, nothing else, and it stops by itself after seven days.</p>`}
  ${practice}
  <div class="hd" style="margin-top:40px"><h2>Where ${name} went</h2></div>

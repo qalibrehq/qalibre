@@ -20,6 +20,7 @@ import { scouts } from './scout.js'
 import { explorer } from './explore.js'
 import { places } from './places.js'
 import { discovery } from './discover.js'
+import { founders } from './founders.js'
 import { createHash } from 'node:crypto'
 import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
 
@@ -50,6 +51,7 @@ const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'http
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
 const pl = WANDER ? places(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, trips: process.env.QALI_TRIPS || null, relayerKey: rk, host: new URL(cfg.BASE_URL).host, avoid: [process.env.QALI_PASSPORT] }) : null
 const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
+const fd = WANDER ? founders(db, { practice: QCHAIN.id === 46630 }) : null
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
 // Only same-site paths are allowed as a place to return to after signing in.
@@ -250,11 +252,12 @@ const server = createServer(async (req, res) => {
       if (!w) return out(404, { error: 'Make your Qali first.' })
       const b = (await json(req)) || {}
       if (typeof b.permission !== 'string' || b.permission.length > 20000) return out(400, { error: 'Bad request.' })
-      try { return out(200, await ex.permit(user.id, w.address, b.permission)) } catch (e) { return out(400, { error: e.message }) }
+      try { const r = await ex.permit(user.id, w.address, b.permission); fd.started(user.id, Math.floor(Date.now() / 1000), r.until); return out(200, r) } catch (e) { return out(400, { error: e.message }) }
     }
     if (WANDER && p === '/api/qali/rest' && req.method === 'POST') {
       if (!user) return out(401, { error: 'Sign in first.' })
       ex.stop(user.id)
+      fd.stopped(user.id)
       return out(200, { ok: true })
     }
     if (WANDER && p === '/api/qali/send' && req.method === 'POST') {
@@ -326,7 +329,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, exploreOn: ex.on, chain: QCHAIN })) : go('/wanderer')
+      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, founder: fd.of(user.id), exploreOn: ex.on, chain: QCHAIN })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage({ id: QCHAIN.id, rpc: QCHAIN.rpc }))
@@ -438,6 +441,7 @@ if (process.env.NO_LOOPS !== '1') {
   if (WANDER) every(5 * 60_000, 'settle', () => dc.settle((a) => sc.visit(a, 'first')))
   if (WANDER && ex.on) every(5 * 60_000, 'explore', () => ex.tick())
   if (WANDER && pl.on) every(10 * 60_000, 'claims', () => pl.catchUp())
+  if (WANDER) every(10 * 60_000, 'founders', () => fd.check())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
   if (bot.on) every(60_000, 'xbot', bot.tick)
 }
