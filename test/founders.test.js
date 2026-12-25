@@ -17,44 +17,52 @@ function setup() {
   return { db, fd, clock, user, stamp }
 }
 
-test('a full week with a stamp makes a Founding Explorer, numbered in the order they finish', () => {
+test('three days and three stamps makes a Founding Explorer, numbered in the order they finish', () => {
   const { fd, clock, user, stamp } = setup()
   user(1); user(2); user(3)
   fd.started(2, clock.now(), clock.now() + 7 * DAY)
   clock.go(3600)
   fd.started(1, clock.now(), clock.now() + 7 * DAY)
   fd.started(3, clock.now(), clock.now() + 7 * DAY)
-  clock.go(DAY); stamp(1); stamp(2) // user 3 never gets a stamp
-  assert.equal(fd.check(), 0, 'nobody is done mid-week')
-  assert.deepEqual(fd.of(1).week, { until: 1_000_000 + 3600 + 7 * DAY, stamped: true, full: true })
-  clock.go(7 * DAY)
+  stamp(1); stamp(2); stamp(3); clock.go(DAY); stamp(1); stamp(2); stamp(3); stamp(1); stamp(2) // user 3 has only two
+  assert.equal(fd.check(), 0, 'nobody is done before day three')
+  assert.equal(fd.of(1).week.stamps, 3)
+  assert.equal(fd.of(3).week.stamps, 2)
+  clock.go(2 * DAY)
   assert.equal(fd.check(), 2)
-  assert.equal(fd.of(2).n, 1, 'user 2 finished first')
+  assert.equal(fd.of(2).n, 1, 'user 2 started first, so reached day three first')
   assert.equal(fd.of(1).n, 2)
-  assert.equal(fd.of(3).n, 0, 'no stamp, no Founding Explorer')
+  assert.equal(fd.of(3).n, 0, 'two stamps are not enough')
   assert.equal(fd.of(3).left, FOUNDERS - 2)
+  stamp(3); clock.go(3600)
+  assert.equal(fd.check(), 1, 'the third stamp later in the week still counts')
+  assert.equal(fd.of(3).n, 3)
   assert.equal(fd.check(), 0, 'numbers are given once')
 })
 
-test('bringing Qali home early, or a short approval, does not count', () => {
+test('bringing Qali home before day three, or a short approval, does not count', () => {
   const { fd, clock, user, stamp } = setup()
-  user(1); user(2)
+  user(1); user(2); user(3)
   fd.started(1, clock.now(), clock.now() + 7 * DAY)
   fd.started(2, clock.now(), clock.now() + 2 * DAY)
-  stamp(1); stamp(2)
-  clock.go(3 * DAY); fd.stopped(1)
-  clock.go(5 * DAY)
-  assert.equal(fd.check(), 0)
+  fd.started(3, clock.now(), clock.now() + 7 * DAY)
+  for (const u of [1, 2, 3]) { stamp(u); stamp(u); stamp(u) }
+  clock.go(2 * DAY); fd.stopped(1)
+  clock.go(2 * DAY); fd.stopped(3) // after day three: already earned
+  clock.go(4 * DAY)
+  assert.equal(fd.check(), 1)
+  assert.equal(fd.of(3).n, 1)
   fd.started(1, clock.now(), clock.now() + 7 * DAY)
-  clock.go(DAY); stamp(1); clock.go(7 * DAY)
-  assert.equal(fd.check(), 1, 'a second, full week counts')
-  assert.equal(fd.of(1).n, 1)
+  stamp(1); stamp(1); stamp(1); clock.go(3 * DAY)
+  assert.equal(fd.check(), 1, 'a second try counts')
+  assert.equal(fd.of(1).n, 2)
+  assert.equal(fd.of(2).n, 0)
 })
 
 test('only 100 places, and nothing outside the practice round', () => {
   const { db, fd, clock, user, stamp } = setup()
-  for (let i = 1; i <= FOUNDERS + 5; i++) { user(i); fd.started(i, clock.now(), clock.now() + 7 * DAY); stamp(i) }
-  clock.go(8 * DAY)
+  for (let i = 1; i <= FOUNDERS + 5; i++) { user(i); fd.started(i, clock.now(), clock.now() + 7 * DAY); stamp(i); stamp(i); stamp(i) }
+  clock.go(4 * DAY)
   assert.equal(fd.check(), FOUNDERS)
   assert.equal(fd.of(FOUNDERS + 1).n, 0)
   assert.equal(fd.of(1).left, 0)

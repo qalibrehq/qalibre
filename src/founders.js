@@ -1,10 +1,11 @@
-// Founding Explorers: the first people whose Qali explores for a full week in the testnet practice round,
-// with at least one stamp to show for it. Each gets a number in the order they finish, and on mainnet
+// Founding Explorers: the first people whose Qali explores for three days in the testnet practice round
+// and gets three stamps. Each gets a number in the order they finish, and on mainnet
 // day one collects a numbered Founding Explorer stamp. The list and numbers are kept here until then.
 
 export const FOUNDERS = 100
 const DAY = 86400
-const FULL = 7 * DAY - 2 * 3600 // a week of exploring, with a little room for when the approval was signed
+export const DAYS = 3, STAMPS = 3
+const NEED = DAYS * DAY - 2 * 3600 // three days of exploring, with a little room for when the approval was signed
 
 export function founders(db, { practice = false, now = () => Math.floor(Date.now() / 1000) } = {}) {
   db.run('CREATE TABLE IF NOT EXISTS weeks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, start INTEGER NOT NULL, until INTEGER NOT NULL, ended INTEGER)')
@@ -19,22 +20,32 @@ export function founders(db, { practice = false, now = () => Math.floor(Date.now
     db.run('INSERT INTO weeks (user_id, start, until) VALUES (?,?,?)', userId, start, until)
   }
 
-  /** The owner brought their Qali home early: that week does not count. */
+  /** The owner brought their Qali home: the week ends here (it still counts if day three was reached). */
   function stopped(userId) {
     if (!practice) return
     db.run('UPDATE weeks SET ended = ? WHERE user_id = ? AND ended IS NULL AND until > ?', now(), userId, now())
   }
 
-  /** Number everyone who has finished a full week with a stamp in it, in the order they finished. */
+  /** When a week of exploring earned a place: day three reached, three stamps in, not brought home before then. */
+  function finished(w, at = now()) {
+    const end = Math.min(w.ended ?? w.until, w.until), day3 = w.start + NEED
+    if (end < day3 || at < day3) return 0
+    const third = db.get('SELECT at FROM trips WHERE user_id = ? AND ok = 1 AND at >= ? AND at <= ? ORDER BY at LIMIT 1 OFFSET ?', w.user_id, w.start, Math.min(end, at), STAMPS - 1)
+    return third ? Math.max(day3, third.at) : 0
+  }
+
+  /** Number everyone who has earned a place, in the order they earned it. */
   function check() {
     if (!practice) return 0
+    const have = new Set(db.all('SELECT user_id FROM founders').map((f) => f.user_id))
+    const best = new Map()
+    for (const w of db.all('SELECT w.*, x.address FROM weeks w JOIN wanderers x ON x.user_id = w.user_id')) {
+      if (have.has(w.user_id)) continue
+      const done = finished(w)
+      if (done && (!best.has(w.user_id) || done < best.get(w.user_id).done)) best.set(w.user_id, { user_id: w.user_id, address: w.address, done })
+    }
     let added = 0
-    const done = db.all(`SELECT w.user_id, MIN(w.until) AS done, x.address FROM weeks w JOIN wanderers x ON x.user_id = w.user_id
-      WHERE w.until <= ? AND w.until - w.start >= ? AND (w.ended IS NULL OR w.ended >= w.until)
-        AND EXISTS (SELECT 1 FROM trips t WHERE t.user_id = w.user_id AND t.ok = 1 AND t.at >= w.start AND t.at <= w.until)
-        AND w.user_id NOT IN (SELECT user_id FROM founders)
-      GROUP BY w.user_id ORDER BY done ASC, w.user_id ASC`, now(), FULL)
-    for (const d of done) {
+    for (const d of [...best.values()].sort((x, y) => x.done - y.done || x.user_id - y.user_id)) {
       const n = (db.get('SELECT MAX(n) AS n FROM founders')?.n || 0) + 1
       if (n > FOUNDERS) break
       db.run('INSERT OR IGNORE INTO founders (user_id, n, address, at) VALUES (?,?,?,?)', d.user_id, n, d.address, d.done)
@@ -43,13 +54,13 @@ export function founders(db, { practice = false, now = () => Math.floor(Date.now
     return added
   }
 
-  /** Where one person stands: their number, or how far into a qualifying week they are. */
+  /** Where one person stands: their number, or how far into the current week they are. */
   function of(userId) {
     const f = db.get('SELECT n FROM founders WHERE user_id = ?', userId)
     const taken = db.get('SELECT COUNT(*) AS c FROM founders')?.c || 0
-    const week = db.get('SELECT start, until FROM weeks WHERE user_id = ? AND ended IS NULL AND until > ? ORDER BY id DESC LIMIT 1', userId, now())
-    const stamped = week ? !!db.get('SELECT 1 AS x FROM trips WHERE user_id = ? AND ok = 1 AND at >= ?', userId, week.start) : false
-    return { practice, n: f?.n || 0, left: Math.max(0, FOUNDERS - taken), week: week ? { until: week.until, stamped, full: week.until - week.start >= FULL } : null }
+    const w = db.get('SELECT start, until FROM weeks WHERE user_id = ? AND ended IS NULL AND until > ? ORDER BY id DESC LIMIT 1', userId, now())
+    const stamps = w ? db.get('SELECT COUNT(*) AS c FROM trips WHERE user_id = ? AND ok = 1 AND at >= ?', userId, w.start)?.c || 0 : 0
+    return { practice, n: f?.n || 0, left: Math.max(0, FOUNDERS - taken), week: w && w.until - w.start >= NEED ? { day3: w.start + NEED, stamps: Math.min(stamps, STAMPS) } : null }
   }
 
   const list = () => db.all('SELECT n, address, at FROM founders ORDER BY n')
