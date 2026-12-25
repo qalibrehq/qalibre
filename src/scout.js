@@ -95,10 +95,11 @@ export function scouts(db) {
     const story = told?.story || null
     const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
       f.token, kind, now(), c.go ? 1 : 0, fmt, JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), story, f.symbol, f.name)
-    // Each place gets its own painting, up to a daily limit so the free image quota is never used up.
+    // Each place Qali went into gets its own painting, up to a daily limit that fits the free image quota.
+    // Places it turned back from keep the stock scene, so the quota goes to the postcards people see first.
     const day = 'paint_' + new Date().toISOString().slice(0, 10)
     const used = Number(db.meta(day) || 0)
-    if (told?.scene && used < Number(process.env.PAINT_PER_DAY || 120)) {
+    if (c.go && told?.scene && used < Number(process.env.PAINT_PER_DAY || 60)) {
       db.meta(day, used + 1)
       const img = await paint(told.scene).catch(() => null)
       if (img) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', r.id, img)
@@ -112,7 +113,7 @@ export function scouts(db) {
       f.token, kind, now(), c.go ? 1 : 0, c.go ? 'postcard' : 'turnedback', JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), null, null, f.name)
     const day = 'paint_' + new Date().toISOString().slice(0, 10)
     const used = Number(db.meta(day) || 0)
-    if (used < Number(process.env.PAINT_PER_DAY || 120)) {
+    if (c.go && used < Number(process.env.PAINT_PER_DAY || 60)) {
       db.meta(day, used + 1)
       const list = PLACE_SCENES[f.type] || PLACE_SCENES.app
       const img = await paint(list[parseInt(f.token.slice(-4), 16) % list.length] + ', an empty room with nobody inside, no people, no figures, no statues').catch(() => null)
