@@ -34,7 +34,7 @@ export function readPermission(serialized) {
   return { calls, until: Number(time?.validUntil || 0), other: other.length, account: p.accountParams?.accountAddress }
 }
 
-export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, relayerKey, secret, perDay = 3, perTick = 6, scouts, claimed = () => null }) {
+export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, relayerKey, secret, perDay = 3, perTick = 6, scouts, claimed = () => null, journey = null }) {
   db.run('CREATE TABLE IF NOT EXISTS permits (user_id INTEGER PRIMARY KEY, permission TEXT NOT NULL, until INTEGER NOT NULL, at INTEGER NOT NULL)')
   db.run(`CREATE TABLE IF NOT EXISTS trips (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,17 +115,23 @@ export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, re
     return row
   }
 
-  /** One run of the loop: every exploring Qali goes into up to `perDay` new places a day that passed every check. */
+  /** Places one Qali may still go into today: three a day, four on a streak of seven days or more. */
+  const left = (u) => (journey ? journey.perDay(u, perDay) : perDay) - db.get('SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND at > ?', u, now() - DAY).n
+
+  /** One run of the loop: every exploring Qali goes into its trips for the day, only places that passed every check. */
   async function tick() {
     if (!on) return { visits: 0 }
     let n = 0
     const people = db.all('SELECT user_id FROM permits WHERE until > ? ORDER BY at ASC', now() + 120)
     for (const { user_id: u } of people) {
       if (n >= perTick) break
-      const today = db.get('SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND at > ?', u, now() - DAY).n
-      if (today >= perDay) continue
-      // The newest passed place it has not been to: first visits from the last two days, painted ones first.
-      const next = db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.at > ?
+      if (left(u) <= 0) continue
+      // The place the person picked goes first. Otherwise the newest passed place from the last two days, painted ones first.
+      const mine = journey?.picked(u)
+      const chosen = mine && db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.token = ? COLLATE NOCASE
+        AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ? AND ok = 1) ORDER BY s.at DESC LIMIT 1`, mine, u)
+      if (mine) journey.unpick(u)
+      const next = chosen || db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.at > ?
         AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ?)
         ORDER BY (SELECT COUNT(*) FROM art a WHERE a.scout_id = s.id) DESC, s.at DESC LIMIT 1`, now() - 2 * DAY, u)
       if (!next) continue
@@ -139,5 +145,5 @@ export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, re
   const trips = (userId, n = 40) => db.all('SELECT * FROM trips WHERE user_id = ? AND ok = 1 ORDER BY at DESC LIMIT ?', userId, n).map((t) => ({ ...t, s: scouts.get(t.scout_id) }))
   const tripOf = (userId, token) => db.get('SELECT * FROM trips WHERE user_id = ? AND token = ? COLLATE NOCASE AND ok = 1', userId, token)
 
-  return { on, plan, permit, active, stop, visit, tick, trips, tripOf, tripAddress }
+  return { on, plan, permit, active, stop, visit, tick, trips, tripOf, tripAddress, left }
 }

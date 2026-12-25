@@ -1,6 +1,6 @@
 // Qali goes first. Every new launch on Robinhood Chain gets a visit: Qali reads who holds it, whether the builder
 // sold, the wallets the builder sent tokens to, the builder's past launches and what the code can do, then decides
-// (gate.js) and writes a postcard. A week later it goes back to see who stayed.
+// (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
 import { head, rpc } from './chain.js'
@@ -11,7 +11,6 @@ import { format, imagine, paint } from './visit.js'
 
 const now = () => Math.floor(Date.now() / 1000)
 const num = (x) => typeof x === 'number' && Number.isFinite(x)
-const WEEK = 7 * 86400
 // Illustrations Qali can send home from. The scene is picked from the token address, so a place always looks the same.
 export const SCENES = ['market', 'harbour', 'garden']
 
@@ -85,6 +84,11 @@ export function scouts(db) {
     return f
   }
 
+  // A return keeps the painting from the first visit, so the free painting quota goes to new places.
+  const reuseArt = (token, id) => {
+    const a = db.get("SELECT a.img FROM art a JOIN scouts s ON s.id = a.scout_id WHERE s.token = ? COLLATE NOCASE AND s.kind = 'first' ORDER BY s.id ASC LIMIT 1", token)
+    if (a) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', id, a.img)
+  }
   /** Visit a place and keep the postcard. `kind` is 'first' or 'return'. */
   const visit = async (address, kind = 'first') => keep(await read(address), kind)
   async function keep(f, kind) {
@@ -97,6 +101,7 @@ export function scouts(db) {
       f.token, kind, now(), c.go ? 1 : 0, fmt, JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), story, f.symbol, f.name)
     // Each place Qali went into gets its own painting, up to a daily limit that fits the free image quota.
     // Places it turned back from keep the stock scene, so the quota goes to the postcards people see first.
+    if (kind === 'return') { reuseArt(f.token, r.id); return get(r.id) }
     const day = 'paint_' + new Date().toISOString().slice(0, 10)
     const used = Number(db.meta(day) || 0)
     if (c.go && told?.scene && used < Number(process.env.PAINT_PER_DAY || 60)) {
@@ -111,6 +116,7 @@ export function scouts(db) {
     const c = checkPlace(f)
     const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
       f.token, kind, now(), c.go ? 1 : 0, c.go ? 'postcard' : 'turnedback', JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), null, null, f.name)
+    if (kind === 'return') { reuseArt(f.token, r.id); return get(r.id) }
     const day = 'paint_' + new Date().toISOString().slice(0, 10)
     const used = Number(db.meta(day) || 0)
     if (c.go && used < Number(process.env.PAINT_PER_DAY || 60)) {
@@ -143,8 +149,8 @@ export function scouts(db) {
     return s
   }
 
-  /** One run of the loop: visit the newest launches Qali has not seen, then go back to places first seen a week ago. */
-  async function tick({ fresh = 3, returns = 2, maxAgeBlocks = 750_000 } = {}) {
+  /** One run of the loop: visit the newest launches Qali has not seen. Returns to stamped places are in journey.js. */
+  async function tick({ fresh = 3, maxAgeBlocks = 750_000 } = {}) {
     const top = await head()
     const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first'").map((r) => r.token.toLowerCase()))
     const hush = new Set(db.all('SELECT token FROM quiet WHERE at > ?', now() - 3 * 3600).map((r) => r.token.toLowerCase()))
@@ -158,9 +164,7 @@ export function scouts(db) {
         await keep(f, 'first')
       } catch (e) { console.log('scout failed', a, e.message) }
     }
-    const back = db.all("SELECT token FROM scouts WHERE kind = 'first' AND at < ? AND at > ? AND token NOT IN (SELECT token FROM scouts WHERE kind = 'return') ORDER BY at ASC LIMIT ?", now() - WEEK, now() - 2 * WEEK, returns)
-    for (const { token } of back) await visit(token, 'return').catch((e) => console.log('return failed', token, e.message))
-    return { visited: todo.length, returned: back.length }
+    return { visited: todo.length }
   }
 
   /** The newest postcard for a place, or null. */
@@ -186,5 +190,8 @@ export function scouts(db) {
     return { places: s?.n || 0, safe: s?.ok || 0 }
   }
 
-  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces }
+  /** Would this place pass now? The same checks as a first visit. */
+  const judge = (f) => (f.type ? checkPlace(f) : check(f))
+
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, judge, keepAs: keep }
 }

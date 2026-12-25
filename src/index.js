@@ -21,8 +21,9 @@ import { explorer } from './explore.js'
 import { places } from './places.js'
 import { discovery } from './discover.js'
 import { founders } from './founders.js'
+import { journey } from './journey.js'
 import { createHash } from 'node:crypto'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, placePage, badge, row, passStamp } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, placePage, badge, row, passStamp } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -50,7 +51,9 @@ if (WANDER) sc.usePlaces(dc)
 const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
 const pl = WANDER ? places(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, trips: process.env.QALI_TRIPS || null, relayerKey: rk, host: new URL(cfg.BASE_URL).host, avoid: [process.env.QALI_PASSPORT] }) : null
-const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
+// After the first stamp: milestone returns, streaks, the early-finders ranking and picking where Qali goes next.
+const jr = WANDER ? journey(db, { scouts: sc }) : null
+const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), journey: jr, relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
 const fd = WANDER ? founders(db, { practice: QCHAIN.id === 46630 }) : null
 let wanderJs = null
 const wanderBundle = () => (wanderJs ??= readFileSync(new URL('../assets/wanderer.js', import.meta.url)))
@@ -276,6 +279,22 @@ const server = createServer(async (req, res) => {
       } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
+    if (WANDER && p === '/explorers') return html(explorersPage(jr.ranking(50), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
+    if (WANDER && p === '/api/qali/pick' && req.method === 'POST') {
+      if (!user) return out(401, { error: 'Sign in first.' })
+      const w = db.get('SELECT scarf FROM wanderers WHERE user_id = ?', user.id)
+      if (!w) return out(404, { error: 'Make your Qali first.' })
+      const b = (await json(req)) || {}
+      if (!allowed('pick:' + user.id, 30)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      let s
+      try { s = jr.pick(user.id, String(b.token || '').trim()) } catch (e) { return out(400, { error: e.message }) }
+      // Exploring with trips left today: Qali goes there now. Otherwise it is the first place tomorrow.
+      if (!ex.active(user.id) || ex.left(user.id) <= 0) return out(200, { later: true, token: s.token })
+      jr.unpick(user.id)
+      const t = await ex.visit(user.id, s).catch(() => null)
+      if (!t?.ok) return out(502, { error: 'The stamp did not go through. Try again in a minute.' })
+      return out(200, { html: postcard(s, w.scarf, { trip: t, explorer: QCHAIN.explorer }), stamp: passStamp(s, t), token: s.token, visited: true })
+    }
     if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
       const t = p.slice(7)
       return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || db.get("SELECT deployer FROM contracts WHERE address = ? COLLATE NOCASE AND type != 'token'", t)?.deployer || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) }))
@@ -329,7 +348,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, founder: fd.of(user.id), exploreOn: ex.on, chain: QCHAIN })) : go('/wanderer')
+      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, founder: fd.of(user.id), exploreOn: ex.on, chain: QCHAIN, streak: jr.streak(user.id), rank: jr.rankOf(user.id), map: jr.map(user.id), picked: jr.picked(user.id), size: jr.nowSize(ex.trips(user.id).map((t) => t.token)) })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage({ id: QCHAIN.id, rpc: QCHAIN.rpc }))
@@ -440,6 +459,7 @@ if (process.env.NO_LOOPS !== '1') {
   if (WANDER) every(60_000, 'discover', () => dc.index())
   if (WANDER) every(5 * 60_000, 'settle', () => dc.settle((a) => sc.visit(a, 'first')))
   if (WANDER && ex.on) every(5 * 60_000, 'explore', () => ex.tick())
+  if (WANDER) every(10 * 60_000, 'returns', () => jr.returns(2))
   if (WANDER && pl.on) every(10 * 60_000, 'claims', () => pl.catchUp())
   if (WANDER) every(10 * 60_000, 'founders', () => fd.check())
   // The X reply bot runs only when X_BOT_ON=1 and all four X keys are set.
