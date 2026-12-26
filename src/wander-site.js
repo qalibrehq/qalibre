@@ -103,7 +103,7 @@ footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
  .menu{margin-left:0}
 }`
 
-const NAV = [['/today', 'Today'], ['/builders', 'Builders'], ['/faq', 'FAQ']]
+const NAV = [['/go', 'Send Qali'], ['/today', 'Today'], ['/builders', 'Builders'], ['/faq', 'FAQ']]
 const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(mark(64).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}">
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <style>${fontCss()}${CSS}${extra}</style></head>`
@@ -1060,7 +1060,7 @@ f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.te
 try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
 }
 
-const BACK_CSS = `.back{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;font:800 14.5px B,system-ui;color:var(--ink);text-decoration:none;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(11,27,63,.056);transition:background .2s}.back:hover{background:rgba(11,27,63,.09)}.back svg{transition:transform .2s}.back:hover svg{transform:translateX(-3px)}.back[hidden]{display:none}`
+const BACK_CSS = `a.back{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;font:800 14.5px B,system-ui;color:var(--ink);text-decoration:none;padding:9px 16px 9px 12px;border-radius:999px;background:rgba(11,27,63,.056);transition:background .2s}a.back:hover{background:rgba(11,27,63,.09)}a.back svg{transition:transform .2s}a.back:hover svg{transform:translateX(-3px)}.back[hidden]{display:none}`
 const BACK_ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 /** A back link. Signed in: back to your Qali (to the tab you left, when you came from it). Otherwise: back to the Qalibre page you came from, if any. */
 function back(me) {
@@ -1125,4 +1125,28 @@ export function explorersPage(list, { me = null } = {}) {
 <main class="pubw"><div class="k">Explorers</div><h2 class="th">Who got there <em>first.</em></h2><p class="lead">An early find is a place where a Qali was one of the first 10 visitors, and that now has 100 or more wallets, or transactions for an app. Every visitor number is a stamp on the chain, so nobody can claim one they did not earn.</p>
 ${list.length ? `<ul class="rows" style="max-width:640px">${list.map(line).join('')}</ul>` : '<p class="none">No stamps yet. The first explorers show up here as soon as their Qali goes in somewhere.</p>'}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/today">See today's places</a></div></main>${footer('/explorers')}</body></html>`
+}
+
+/** A postcard as plain parts, for places that are not web pages (Telegram). Same words as the card. */
+export function postcardText(s) {
+  return { title: placeName(s), symbol: s.symbol || null, note: said(s), facts: factLines(s).map(([t]) => t), go: s.go, token: s.token, id: s.id, image: s.painted ? `/art/${s.id}.jpg` : null }
+}
+
+/**
+ * Send Qali anywhere, no account: qalibre.app/go/0x… Anyone can open it, and any app can link to it.
+ * The page shows Qali on the way while it reads the chain, then opens the postcard.
+ */
+export function goPage(address = '') {
+  const a = /^0x[0-9a-fA-F]{40}$/.test(address) ? address : ''
+  return `${head('Send Qali · Qalibre', 'Send Qali to any token, app or collection on Robinhood Chain. It reads the chain and comes back with a postcard in seconds.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS + `.gow{max-width:640px}.gow .bar{margin-top:28px}.gow .going2{margin-top:24px}.gow .going2 img{width:64px}.gow .going2 span{font-size:16.5px}.gow .note{margin-top:18px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5)}`)}<body class="me-app pub">${nav('/go')}
+<main class="pubw gow"><div class="k">Send Qali</div><h2 class="th">Before you touch it, <em>send Qali.</em></h2><p class="lead">Paste any token, app or collection on Robinhood Chain. Qali goes there first, reads who made it, who holds it and what the code can do, and comes back with a postcard in seconds. No account needed.</p>
+<form class="bar" id="gf"><input id="ga" value="${a}" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="Address on Robinhood Chain" required pattern="0x[0-9a-fA-F]{40}"><button id="gb">Send Qali</button></form>
+<div class="going2" id="gg"><img src="${wear('sunset')}" alt=""><span>Qali is on the way, reading the chain…</span></div><div class="err" id="ge" role="status"></div>
+<p class="note">Builders and apps can link straight here: qalibre.app/go/ followed by the address.</p>
+<div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/today">See today's places</a></div></main>${footer('/go')}
+<script>(()=>{const f=document.getElementById('gf'),a=document.getElementById('ga'),b=document.getElementById('gb'),g=document.getElementById('gg'),e=document.getElementById('ge')
+async function go(){const v=a.value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(v)){e.textContent='That is not an address. It starts with 0x and has 40 letters and numbers after it.';return}
+e.textContent='';b.disabled=true;g.classList.add('on');history.replaceState(null,'','/go/'+v)
+try{const r=await fetch('/api/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:v})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');location.replace('/p/'+j.id)}catch(x){e.textContent=x.message;g.classList.remove('on');b.disabled=false}}
+f.addEventListener('submit',(ev)=>{ev.preventDefault();go()});if(a.value)go()})()</script></body></html>`
 }

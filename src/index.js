@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib'
 import { open } from './db.js'
 import { engine } from './engine.js'
 import { pusher } from './push.js'
-import { poll, send, tg, buttons } from './telegram.js'
+import { poll, send, tg, buttons, esc as tgEsc } from './telegram.js'
 import { head } from './chain.js'
 import { judge } from './verdict.js'
 import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, legalPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
@@ -23,7 +23,7 @@ import { discovery } from './discover.js'
 import { founders } from './founders.js'
 import { journey } from './journey.js'
 import { createHash } from 'node:crypto'
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, placePage, badge, row, passStamp } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -279,6 +279,15 @@ const server = createServer(async (req, res) => {
       } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
+    // Send Qali anywhere, no account: a page any app can link to, and the call it makes.
+    if (WANDER && (p === '/go' || /^\/go\/0x[0-9a-fA-F]{40}$/.test(p))) return html(goPage(p.slice(4) || url.searchParams.get('a') || ''))
+    if (WANDER && p === '/api/look' && req.method === 'POST') {
+      const b = (await json(req)) || {}
+      const a = String(b.address || '').trim()
+      if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return out(400, { error: 'That is not an address. It starts with 0x and has 40 letters and numbers after it.' })
+      if (!allowed('look:' + ip, 15)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      try { const s = await sc.look(a); return out(200, { id: s.id, token: s.token, passed: s.go }) } catch (e) { console.log('look failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
+    }
     if (WANDER && p === '/explorers') return html(explorersPage(jr.ranking(50), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
     if (WANDER && p === '/api/qali/pick' && req.method === 'POST') {
       if (!user) return out(401, { error: 'Sign in first.' })
@@ -472,38 +481,59 @@ if (process.env.PUBLIC_URL) setInterval(() => fetch(`${process.env.PUBLIC_URL}/a
 // ---- bot ------------------------------------------------------------------------
 const addTo = () => `https://t.me/${cfg.BOT_USERNAME}?startgroup=true`
 const welcome = () => [
-  '<b>Qalibre</b> remembers calls on Robinhood Chain and comes back with the receipt.',
+  '<b>Send Qali first.</b>',
   '',
-  'Add me to a group, then reply /remember under any call. I note the block, watch the chain, and come back to that message with what actually happened. If the dev dumps or the pool is pulled first, I say so right away.',
+  'Paste any token, app or collection address on Robinhood Chain. Qali goes there, reads who made it, who holds it and what the code can do, and comes back with a postcard in seconds.',
   '',
-  'To try it here, forward me a call and reply /remember to it.',
+  'Add me to a group and anyone can write /qali followed by an address, or reply /qali under a message that has one.',
 ].join('\n')
 const hello = () => [
   'Thanks for adding me. I stay quiet until someone asks.',
   '',
-  'Reply /remember under any call about a Robinhood Chain token, by $TICKER or contract address. I watch it live and come back to that message with the receipt.',
+  'Write /qali followed by an address on Robinhood Chain, or reply /qali under a message that has one. Qali goes first and comes back with a postcard.',
 ].join('\n')
+const ADDR = /0x[0-9a-fA-F]{40}/
+
+/** Qali goes to an address and replies in the chat with the postcard: the picture, what it saw, and a link. */
+async function sendQali(m, address) {
+  if (!WANDER) return
+  if (!allowed('tg:' + m.chat.id, 20)) return send(m.chat.id, 'Qali needs a rest. Try again in a little while.', m.message_id)
+  let s
+  try { s = await sc.look(address) } catch (e) { console.log('tg look failed', e.message); return send(m.chat.id, 'Qali could not read that place right now. Try again in a minute.', m.message_id) }
+  const c = postcardText(s)
+  const text = [`<b>${tgEsc(c.title)}</b>${c.symbol ? ` $${tgEsc(c.symbol)}` : ''}`, `${c.go ? 'Every check passed.' : 'Qali turned back.'}`, '', tgEsc(c.note), '', ...c.facts.slice(0, 4).map((f) => '· ' + tgEsc(f))].join('\n')
+  const kb = buttons([[{ text: 'Open the postcard', url: `${cfg.BASE_URL}/p/${c.id}` }], [{ text: 'Get your own Qali', url: `${cfg.BASE_URL}/wanderer` }]])
+  if (c.image && /^https:/.test(cfg.BASE_URL)) {
+    const r = await tg('sendPhoto', { chat_id: m.chat.id, photo: cfg.BASE_URL + c.image, caption: text.slice(0, 1024), parse_mode: 'HTML', reply_parameters: { message_id: m.message_id, allow_sending_without_reply: true }, reply_markup: kb })
+    if (r.ok) return r
+  }
+  return send(m.chat.id, text, m.message_id, kb)
+}
 
 export async function onUpdate(u) {
   // Added to a group: one short hello, then silence until someone asks.
   const mc = u.my_chat_member
   if (mc && ['member', 'administrator'].includes(mc.new_chat_member?.status) && ['left', 'kicked'].includes(mc.old_chat_member?.status) && mc.chat.type !== 'private')
-    return send(mc.chat.id, hello(), null, buttons([[{ text: 'How receipts look', url: `${cfg.BASE_URL}/roll` }]]))
+    return send(mc.chat.id, hello(), null, buttons([[{ text: 'Send Qali on the web', url: `${cfg.BASE_URL}/go` }]]))
   const m = u.message
   if (!m?.text) return
   const text = m.text.trim()
   if (/^\/(start|help)(@\w+)?\b/i.test(text))
-    return send(m.chat.id, m.chat.type === 'private' ? welcome() : hello(), null, buttons([[{ text: 'Add to a group', url: addTo() }], [{ text: 'See every receipt', url: `${cfg.BASE_URL}/roll` }]]))
-  const mention = text.toLowerCase().includes('@' + cfg.BOT_USERNAME.toLowerCase()) && /remember/i.test(text)
-  if (/^\/remember(@\w+)?\b/i.test(text) || mention) return eng.remember(m)
+    return send(m.chat.id, m.chat.type === 'private' ? welcome() : hello(), null, buttons([[{ text: 'Add to a group', url: addTo() }], [{ text: 'Get your own Qali', url: `${cfg.BASE_URL}/wanderer` }]]))
+  // In a private chat any address is a request. In a group only /qali, or a mention of the bot, is.
+  const ask = /^\/qali(@\w+)?\b/i.test(text) || text.toLowerCase().includes('@' + cfg.BOT_USERNAME.toLowerCase())
+  const address = (text.match(ADDR) || (ask ? String(m.reply_to_message?.text || m.reply_to_message?.caption || '').match(ADDR) : null))?.[0]
+  if ((m.chat.type === 'private' || ask) && address) return sendQali(m, address)
+  if (ask) return send(m.chat.id, 'Write /qali followed by an address on Robinhood Chain, or reply /qali under a message that has one.', m.message_id)
+  if (m.chat.type === 'private') return send(m.chat.id, welcome())
 }
 
 if (process.env.TELEGRAM_BOT_TOKEN) {
   const me = await tg('getMe', {})
   if (me.ok) cfg.BOT_USERNAME = me.result.username
-  await tg('setMyShortDescription', { short_description: 'The track record for crypto calls. Remembers calls on Robinhood Chain and comes back with what the chain recorded.' })
-  await tg('setMyDescription', { description: 'Qalibre remembers calls on Robinhood Chain and comes back with the receipt.\n\nReply /remember under any call about a token. Qalibre notes the block, watches the chain live, and comes back to that message with what actually happened, block numbers included.\n\nIn groups it only sees messages meant for it.' })
-  await tg('setMyCommands', { commands: [{ command: 'remember', description: 'Reply to a call: Qalibre watches it and comes back with the receipt' }, { command: 'help', description: 'How Qalibre works' }] })
+  await tg('setMyShortDescription', { short_description: 'Send Qali first. Paste any address on Robinhood Chain and Qali comes back with a postcard in seconds.' })
+  await tg('setMyDescription', { description: 'Send Qali first.\n\nPaste any token, app or collection address on Robinhood Chain. Qali goes there, reads who made it, who holds it and what the code can do, and comes back with a postcard in seconds.\n\nIn groups, write /qali followed by an address. It only sees messages meant for it.' })
+  await tg('setMyCommands', { commands: [{ command: 'qali', description: 'Send Qali to an address on Robinhood Chain' }, { command: 'help', description: 'How Qali works' }] })
   poll(onUpdate)
 } else console.log('TELEGRAM_BOT_TOKEN not set: bot is off, pages and indexer still run')
 
