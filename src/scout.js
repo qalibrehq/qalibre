@@ -50,6 +50,11 @@ export function scouts(db) {
     db.run("UPDATE scouts SET src = 'sent' WHERE src IS NULL AND id IN (SELECT scout_id FROM sent) AND token NOT IN (SELECT token FROM scouts WHERE src IS NULL AND id NOT IN (SELECT scout_id FROM sent))")
     db.meta('scouts_src_v1', 1)
   }
+  // Tokens Qali's own scout never reads (not from Pons, no app or collection): those postcards came from someone sending Qali.
+  if (!db.meta('scouts_src_v2')) {
+    db.run("UPDATE scouts SET src = 'sent' WHERE src IS NULL AND json_extract(facts, '$.type') IS NULL AND json_extract(facts, '$.pons') = 0")
+    db.meta('scouts_src_v2', 1)
+  }
 
   // Places that are not tokens are read by discover.js, which tells the scout which addresses those are.
   let places = null
@@ -176,6 +181,8 @@ export function scouts(db) {
       try {
         const f = await read(a)
         if (num(f.holders) && f.holders < 10 && (f.ageHours ?? 0) < 24) { db.run('INSERT INTO quiet (token, at) VALUES (?, ?) ON CONFLICT(token) DO UPDATE SET at = excluded.at', a, now()); continue }
+        // The chain could not be read this time (holders missing): no postcard about a failed read. Look again in three hours.
+        if (!num(f.holders)) { db.run('INSERT INTO quiet (token, at) VALUES (?, ?) ON CONFLICT(token) DO UPDATE SET at = excluded.at', a, now()); continue }
         await keep(f, 'first')
       } catch (e) { console.log('scout failed', a, e.message) }
     }
