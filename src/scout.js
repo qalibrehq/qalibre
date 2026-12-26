@@ -150,7 +150,9 @@ export function scouts(db) {
 
   const shape = (r) => r && ({ ...r, painted: !!db.get('SELECT 1 FROM art WHERE scout_id = ?', r.id), go: !!r.go, reasons: JSON.parse(r.reasons), flags: JSON.parse(r.flags), facts: JSON.parse(r.facts), scene: SCENES[parseInt(r.token.slice(-4), 16) % SCENES.length] })
   const get = (id) => shape(db.get('SELECT * FROM scouts WHERE id = ?', id))
-  const latest = (n = 30) => db.all("SELECT * FROM scouts WHERE format != 'closed' AND src IS NULL ORDER BY at DESC LIMIT ?", n).map(shape)
+  // A token Qali could not read (no holders) is a failed read, not a finding: it never goes in the public feeds or stats.
+  const READ = "NOT (go = 0 AND json_extract(facts, '$.type') IS NULL AND json_extract(facts, '$.holders') IS NULL)"
+  const latest = (n = 30) => db.all(`SELECT * FROM scouts WHERE format != 'closed' AND src IS NULL AND ${READ} ORDER BY at DESC LIMIT ?`, n).map(shape)
   const ofToken = (token) => db.all('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at ASC', token).map(shape)
   const mine = (userId, n = 40) => db.all('SELECT s.* FROM scouts s JOIN sent v ON v.scout_id = s.id WHERE v.user_id = ? ORDER BY v.at DESC LIMIT ?', userId, n).map(shape)
 
@@ -204,7 +206,7 @@ export function scouts(db) {
   function stats() {
     const top = db.get("SELECT MAX(first_block) AS b FROM tokens WHERE creator_src = 'pons'")?.b || 0
     const launches = db.get("SELECT COUNT(*) AS n FROM tokens WHERE creator_src = 'pons' AND first_block > ?", top - 750_000)?.n || 0
-    const day = db.all("SELECT go, reasons FROM scouts WHERE at > ? AND format != 'closed' AND src IS NULL", now() - 86400)
+    const day = db.all(`SELECT go, reasons FROM scouts WHERE at > ? AND format != 'closed' AND src IS NULL AND ${READ}`, now() - 86400)
     const tally = {}
     for (const r of day) if (!r.go) for (const x of JSON.parse(r.reasons)) tally[x] = (tally[x] || 0) + 1
     const reason = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0] || null
