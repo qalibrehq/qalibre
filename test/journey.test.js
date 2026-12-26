@@ -11,7 +11,7 @@ function setup() {
   const db = open(':memory:')
   db.run('CREATE TABLE wanderers (user_id INTEGER PRIMARY KEY, name TEXT, address TEXT, scarf TEXT)')
   db.run('CREATE TABLE trips (id INTEGER PRIMARY KEY, user_id INTEGER, token TEXT, at INTEGER, visitor INTEGER, ok INTEGER)')
-  db.run('CREATE TABLE scouts (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT, kind TEXT, at INTEGER, go INTEGER, facts TEXT)')
+  db.run('CREATE TABLE scouts (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT, kind TEXT, at INTEGER, go INTEGER, facts TEXT, src TEXT)')
   const chain = new Map()
   const shape = (r) => r && { ...r, go: !!r.go, facts: JSON.parse(r.facts) }
   const sc = {

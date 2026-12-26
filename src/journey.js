@@ -79,7 +79,7 @@ export function journey(db, { scouts }) {
         if (!fresh.length && !turned) continue
         const key = turned ? 'turned' : fresh[0]
         f.milestone = { key, was: wasSize, since: first }
-        const s = await scouts.keepAs(f, 'return')
+        const s = await scouts.keepAs(f, 'return', was?.src ?? null)
         for (const k of turned ? ['turned'] : fresh) db.run('INSERT OR IGNORE INTO marks (token, key, at, scout_id) VALUES (?,?,?,?)', token, k, now(), s.id)
         sent++
       } catch (e) { console.log('milestone return failed', token, e.message) }
@@ -120,7 +120,7 @@ export function journey(db, { scouts }) {
   const rankOf = (userId) => ranking(100000).find((r) => r.user_id === userId) || null
 
   /** Today's map: places that passed in the last two days that this Qali has not been to yet, newest first. */
-  const map = (userId, n = 8) => db.all(`SELECT id FROM scouts WHERE go = 1 AND kind = 'first' AND at > ?
+  const map = (userId, n = 8) => db.all(`SELECT id FROM scouts WHERE go = 1 AND kind = 'first' AND src IS NULL AND at > ?
       ${hasTrips() ? 'AND token NOT IN (SELECT token FROM trips WHERE user_id = ? AND ok = 1)' : 'AND ? IS NOT NULL'}
       ORDER BY at DESC LIMIT ?`, now() - 2 * DAY, userId, n).map((r) => scouts.get(r.id))
 

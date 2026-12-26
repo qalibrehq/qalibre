@@ -41,6 +41,15 @@ export function scouts(db) {
   db.run('CREATE TABLE IF NOT EXISTS art (scout_id INTEGER PRIMARY KEY, img TEXT NOT NULL)')
   db.run('CREATE TABLE IF NOT EXISTS quiet (token TEXT PRIMARY KEY, at INTEGER NOT NULL)')
   db.run('CREATE TABLE IF NOT EXISTS sent (user_id INTEGER NOT NULL, scout_id INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, scout_id))')
+  // Where a postcard came from: NULL for Qali's own discoveries, 'sent' when someone sent Qali there. Sent postcards
+  // work and can be shared, but only Qali's own discoveries go in the public feeds and on the map.
+  try { db.run('ALTER TABLE scouts ADD COLUMN src TEXT') } catch {}
+  if (!db.meta('scouts_src_v1')) {
+    // Second looks only ever come from someone sending Qali; then places only ever reached by someone sending Qali.
+    db.run(`UPDATE scouts SET src = 'sent' WHERE src IS NULL AND facts LIKE '%"key":"again"%'`)
+    db.run("UPDATE scouts SET src = 'sent' WHERE src IS NULL AND id IN (SELECT scout_id FROM sent) AND token NOT IN (SELECT token FROM scouts WHERE src IS NULL AND id NOT IN (SELECT scout_id FROM sent))")
+    db.meta('scouts_src_v1', 1)
+  }
 
   // Places that are not tokens are read by discover.js, which tells the scout which addresses those are.
   let places = null
@@ -90,15 +99,15 @@ export function scouts(db) {
     if (a) db.run('INSERT OR REPLACE INTO art (scout_id, img) VALUES (?, ?)', id, a.img)
   }
   /** Visit a place and keep the postcard. `kind` is 'first' or 'return'. */
-  const visit = async (address, kind = 'first') => keep(await read(address), kind)
-  async function keep(f, kind) {
-    if (f.type) return keepPlace(f, kind)
+  const visit = async (address, kind = 'first', src = null) => keep(await read(address), kind, src)
+  async function keep(f, kind, src = null) {
+    if (f.type) return keepPlace(f, kind, src)
     const c = check(f)
     const fmt = format(f)
     const told = await imagine(f).catch(() => null)
     const story = told?.story || null
-    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
-      f.token, kind, now(), c.go ? 1 : 0, fmt, JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), story, f.symbol, f.name)
+    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name, src) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      f.token, kind, now(), c.go ? 1 : 0, fmt, JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), story, f.symbol, f.name, src)
     // Each place Qali went into gets its own painting, up to a daily limit that fits the free image quota.
     // Places it turned back from keep the stock scene, so the quota goes to the postcards people see first.
     if (kind === 'return') { reuseArt(f.token, r.id); return get(r.id) }
@@ -112,10 +121,10 @@ export function scouts(db) {
     return get(r.id)
   }
   /** A postcard from a place that is not a token. Every line on it comes from the facts; the painting fits the kind of place. */
-  async function keepPlace(f, kind) {
+  async function keepPlace(f, kind, src = null) {
     const c = checkPlace(f)
-    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name) VALUES (?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
-      f.token, kind, now(), c.go ? 1 : 0, c.go ? 'postcard' : 'turnedback', JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), null, null, f.name)
+    const r = db.get('INSERT INTO scouts (token, kind, at, go, format, reasons, flags, facts, story, symbol, name, src) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      f.token, kind, now(), c.go ? 1 : 0, c.go ? 'postcard' : 'turnedback', JSON.stringify(c.reasons), JSON.stringify(c.flags), JSON.stringify(f), null, null, f.name, src)
     if (kind === 'return') { reuseArt(f.token, r.id); return get(r.id) }
     const day = 'paint_' + new Date().toISOString().slice(0, 10)
     const used = Number(db.meta(day) || 0)
@@ -131,7 +140,7 @@ export function scouts(db) {
 
   const shape = (r) => r && ({ ...r, painted: !!db.get('SELECT 1 FROM art WHERE scout_id = ?', r.id), go: !!r.go, reasons: JSON.parse(r.reasons), flags: JSON.parse(r.flags), facts: JSON.parse(r.facts), scene: SCENES[parseInt(r.token.slice(-4), 16) % SCENES.length] })
   const get = (id) => shape(db.get('SELECT * FROM scouts WHERE id = ?', id))
-  const latest = (n = 30) => db.all("SELECT * FROM scouts WHERE format != 'closed' ORDER BY at DESC LIMIT ?", n).map(shape)
+  const latest = (n = 30) => db.all("SELECT * FROM scouts WHERE format != 'closed' AND src IS NULL ORDER BY at DESC LIMIT ?", n).map(shape)
   const ofToken = (token) => db.all('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at ASC', token).map(shape)
   const mine = (userId, n = 40) => db.all('SELECT s.* FROM scouts s JOIN sent v ON v.scout_id = s.id WHERE v.user_id = ? ORDER BY v.at DESC LIMIT ?', userId, n).map(shape)
 
@@ -141,11 +150,11 @@ export function scouts(db) {
     const fresh = db.get('SELECT id FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
     if (fresh) return get(fresh.id)
     const before = ofToken(token).find((x) => x.kind === 'first')
-    if (!before) return visit(token, 'first')
+    if (!before) return visit(token, 'first', 'sent')
     // Someone sent Qali back to a place it knows: a second look, said as such, never "a week later".
     const f = await read(token)
     f.milestone = { key: 'again', was: before.facts?.type ? before.facts.uses ?? null : before.facts?.holders ?? null, since: before.at }
-    return keep(f, 'return')
+    return keep(f, 'return', 'sent')
   }
 
   /** A person sends their Qali to a place; it goes on their watchlist and in their Passport. */
@@ -158,7 +167,7 @@ export function scouts(db) {
   /** One run of the loop: visit the newest launches Qali has not seen. Returns to stamped places are in journey.js. */
   async function tick({ fresh = 3, maxAgeBlocks = 750_000 } = {}) {
     const top = await head()
-    const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first'").map((r) => r.token.toLowerCase()))
+    const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first' AND src IS NULL").map((r) => r.token.toLowerCase()))
     const hush = new Set(db.all('SELECT token FROM quiet WHERE at > ?', now() - 3 * 3600).map((r) => r.token.toLowerCase()))
     const todo = db.all("SELECT address FROM tokens WHERE creator_src = 'pons' AND first_block > ? ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks)
       .map((r) => r.address).filter((a) => !seen.has(a.toLowerCase()) && !hush.has(a.toLowerCase())).slice(0, fresh)
@@ -183,7 +192,7 @@ export function scouts(db) {
   function stats() {
     const top = db.get("SELECT MAX(first_block) AS b FROM tokens WHERE creator_src = 'pons'")?.b || 0
     const launches = db.get("SELECT COUNT(*) AS n FROM tokens WHERE creator_src = 'pons' AND first_block > ?", top - 750_000)?.n || 0
-    const day = db.all("SELECT go, reasons FROM scouts WHERE at > ? AND format != 'closed'", now() - 86400)
+    const day = db.all("SELECT go, reasons FROM scouts WHERE at > ? AND format != 'closed' AND src IS NULL", now() - 86400)
     const tally = {}
     for (const r of day) if (!r.go) for (const x of JSON.parse(r.reasons)) tally[x] = (tally[x] || 0) + 1
     const reason = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0] || null

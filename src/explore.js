@@ -131,7 +131,7 @@ export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, re
       const chosen = mine && db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.token = ? COLLATE NOCASE
         AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ? AND ok = 1) ORDER BY s.at DESC LIMIT 1`, mine, u)
       if (mine) journey.unpick(u)
-      const next = chosen || db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.at > ?
+      const next = chosen || db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.src IS NULL AND s.at > ?
         AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ?)
         ORDER BY (SELECT COUNT(*) FROM art a WHERE a.scout_id = s.id) DESC, s.at DESC LIMIT 1`, now() - 2 * DAY, u)
       if (!next) continue

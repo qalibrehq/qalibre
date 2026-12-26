@@ -175,7 +175,7 @@ canvas{position:absolute;z-index:1;left:0;top:0;transform-origin:0 0}
 .more:after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
 .more:hover:after{transform:translateX(3px) rotate(45deg)}
 .pn{border:0;padding:0;margin:auto;max-width:min(1040px,94vw);width:100%;border-radius:28px;background:#1E2050;color:#FBF8F1;box-shadow:0 40px 120px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden}
-.pn::backdrop{background:rgba(8,9,30,.62);backdrop-filter:blur(6px)}
+.pn::backdrop{background:rgba(8,9,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pn[open]{animation:pnIn .45s cubic-bezier(.2,.7,.2,1)}
 .pn[open]::backdrop{animation:pnFade .35s ease}
 @keyframes pnIn{from{opacity:0;transform:translateY(28px) scale(.97)}}
@@ -205,9 +205,10 @@ html:has(.pn[open]){overflow:hidden}
 .close .fine{color:rgba(251,248,241,.6)}
 .close .bld{margin-top:28px;font-weight:500;font-size:16px;color:rgba(251,248,241,.7)}
 .close .bld a{color:#FFE3A8;text-decoration:none;font-weight:800}
-.close .bld a:hover{text-decoration:underline}
+.close .bld a:hover{text-decoration:underline}.bld.b2{margin-top:10px}
+.alt{display:inline-block;margin-top:18px;font:800 15px/1.4 B,system-ui;color:var(--blue);text-decoration:none}.alt span{display:inline-block;margin-left:8px;transition:transform .2s}.alt:hover span{transform:translateX(4px)}
 body.inside nav .links .cta{background:#FBF8F1;color:var(--ink)}
-body.frost.inside nav{background:linear-gradient(180deg,rgba(22,23,60,.62),rgba(22,23,60,.28) 70%,rgba(22,23,60,0));backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+body.frost.inside nav{background:rgba(22,23,60,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 1px 0 rgba(255,255,255,.07)}
 @media (max-width:860px){
  .copy{left:22px;right:22px;width:auto;top:auto;bottom:max(34px,4vh);transform:none;text-align:center}
  h1{font-size:clamp(36px,10.4vw,54px)}
@@ -227,7 +228,7 @@ const FAQ = [
   ['What is Qali?', 'Qali is your own explorer on Robinhood Chain. It finds what is new, checks it on the chain, and goes into the places that pass. You get a postcard of what it found and a stamp in its Passport. If a place fails a check, Qali turns back and tells you why.'],
   ['How does Qali decide where it is safe to go?', 'Qali reads the token\'s history on Robinhood Chain, from its first block to now. It looks at who holds it, whether the builder has sold, the wallets the builder sent tokens to, how much was bought in the very first second, and every token the same wallet launched before. Most tokens here are made on Pons, which already rules out printing more or freezing what you hold. For anything made elsewhere, Qali checks those powers too. If one check fails, Qali turns back and says which.'],
   ['Does "checks passed" mean I should buy?', 'No. It means nothing on the chain worried Qali at the time of the visit. Launches with fewer than ten holders are not judged at all, because there is too little to read. Qali never tells you what to buy.'],
-  ['Can I send Qali somewhere myself?', 'Yes. Paste any token address on Robinhood Chain and Qali reports back in a few seconds. The token goes on your watchlist, and Qali goes back when something big happens there: it passes 100 or 1,000 wallets, it is still standing a month on, or a check it passed now fails.'],
+  ['Can I send Qali somewhere myself?', 'Yes. Paste any token, app or collection address at <a href="/go">qalibre.app/go</a>, no account needed, and Qali comes back with a postcard in seconds. With your own Qali, the place also goes on your watchlist, and Qali goes back when something big happens there: it passes 100 or 1,000 wallets, it is still standing a month on, or a check it passed now fails.'],
   ['What is on a postcard?', 'A painting of the place and a short note from Qali. Underneath are the facts, read straight from Robinhood Chain: how many wallets hold it, how much the top ten own, whether the builder sold, and the builder\'s record.'],
   ['What is the Passport?', 'Every place your Qali goes into is stamped in its Passport, from its own account on Robinhood Chain, with the visitor number it got. Visitor #1 means your Qali was there first, and anyone can check it on the chain. Places Qali turned back from are listed too, but never stamped.'],
   ['I built a token. How do I use this?', 'Paste your address on the Builders page. Your token gets a public report, a live badge for your site that redraws after every visit, and a free JSON API that wallets and bots can read.'],
@@ -252,6 +253,7 @@ export function homePage() {
   <p class="lede">Qali visits every new token, app and collection on the chain before you do and comes home with a postcard of what it found: checks passed, or turned back and why.</p>
   <a class="cta" href="/wanderer">Create my Qali</a>
   <div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
+  <a class="alt" href="/go">Try it first: send Qali anywhere<span aria-hidden="true">→</span></a>
  </div>
  <div class="land" id="land"><img src="/wander/scene.webp" alt="Qali waving on the dock of the Lantern Market at dusk"></div>
  <div class="say" id="say"><h2>Welcome in.</h2><p>This is where Qali lives. Here is how every trip goes.</p></div>
@@ -265,7 +267,8 @@ export function homePage() {
  </div>
  <div class="close"><h3>Your Qali is waiting.</h3><a class="cta light" href="/wanderer">Create my Qali</a><div class="fine">Free to start · Sign in with Face ID or your fingerprint</div>
  <ul class="trust"><li>Your passkey stays on your phone</li><li>Qali never touches your money</li><li>Every fact is read from Robinhood Chain</li></ul>
- <p class="bld">Building on Robinhood Chain? <a href="/builders">Get your token checked</a></p></div>
+ <p class="bld">About to touch something new? <a href="/go">Send Qali first</a>, no account needed.</p>
+ <p class="bld b2">Building on Robinhood Chain? <a href="/builders">Get your token checked</a></p></div>
 </div></section>
 <dialog class="pn" id="p-safety" aria-labelledby="p-safety-t"><div class="pn-in"><button class="pn-x" type="button" aria-label="Close">&times;</button>
 <div class="pn-img"><img src="/wander/thing_tag.webp" alt="Qali's safety check for the Lantern Market" loading="lazy"></div>
@@ -333,6 +336,7 @@ const PAGE_CSS = `
 .qa summary:after{content:'+';font-weight:500;color:var(--blue)}
 .qa details[open] summary:after{content:'−'}
 .qa p{font-weight:500;font-size:17px;line-height:1.6;color:var(--mute);margin-top:12px;max-width:720px}
+.qa p a{color:var(--blue);font-weight:700;text-decoration:none}.qa p a:hover{text-decoration:underline}
 .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px}
 @media (max-width:860px){.steps{grid-template-columns:1fr}.need li{flex-direction:column;gap:6px}.need li b{width:auto}}
 body.dusk{background:#16173C;color:#FBF8F1}
@@ -1026,7 +1030,10 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
   const md = `[![Checked by Qali](${badge})](${page})`
   const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">` : ''
-  const failed = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts).failed : []
+  // Advice only for what the chain actually showed. A part Qali could not read gets no fix, just a fresh look later.
+  const ck = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts) : { failed: [], reasons: [] }
+  const failed = ck.failed.filter((k, i) => !/^Qali could not/.test(ck.reasons[i] || ''))
+  const unread = ck.reasons.some((r) => /^Qali could not/.test(r))
   return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app">${nav('/place')}
 <main class="plw"><div>${back(me)}<div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
 <div style="margin-top:30px">${s ? postcard(s, 'sunset', { share: true }) : `<p class="empty">Qali has not been here yet. Send it now, it takes a few seconds.</p>`}</div>
@@ -1035,7 +1042,7 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
  <h2>Every visit</h2>${visits.length ? `<ul class="tl">${visits.slice().reverse().map((v) => `<li><span>${v.kind === 'return' ? 'Went back' : 'First visit'} · ${new Date(v.at * 1000).toUTCString().slice(5, 16)}</span><b class="${v.go ? 'g' : 'r'}">${v.go ? 'Passed' : 'Turned back'}</b></li>`).join('')}</ul>` : '<p>None yet.</p>'}
  <p>Qali goes back when the place passes 100 or 1,000 wallets or transactions, a month on, or if a check it passed now fails.</p>
  ${claimPart(token, s, claim, creator, chain)}
- ${failed.length ? `<h2>What it takes to pass</h2><p>For the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}</ul>` : ''}
+ ${failed.length || unread ? `<h2>What it takes to pass</h2><p>For the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}${unread ? '<li>Some of the chain could not be read on this visit, and Qali never goes in on a guess. Ask Qali to look again and it reads everything fresh.</li>' : ''}</ul>` : ''}
  <h2>Put the badge on your site</h2><p>It updates itself after every visit, so it always shows what Qali found last.</p>
  <img class="badgeprev" src="/badge/${token}.svg" alt="Checked by Qali badge" height="40">
  <div class="code"><pre id="c1">${esc(html)}</pre><button data-c="c1">Copy</button></div>
