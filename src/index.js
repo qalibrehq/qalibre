@@ -23,6 +23,8 @@ import { discovery } from './discover.js'
 import { founders } from './founders.js'
 import { journey } from './journey.js'
 import { createHash } from 'node:crypto'
+import { postcardCard, pageCard } from './share.js'
+const cardCache = new Map()
 import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp } from './wander-site.js'
 
 const cfg = {
@@ -358,6 +360,21 @@ const server = createServer(async (req, res) => {
     if (WANDER && /^\/p\/\d+$/.test(p)) {
       const s = sc.get(Number(p.slice(3)))
       return s ? html(postcardPage(s, { me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) })) : html(notFound(env), 404)
+    }
+    // Share cards: one per postcard, drawn on first ask and kept; the send and builders pages have their own.
+    if (WANDER && /^\/card\/(p\/\d+|go|builders)\.png$/.test(p)) {
+      const k = p.slice(6, -4)
+      let png = null
+      try {
+        if (k.startsWith('p/')) {
+          const id = Number(k.slice(2)), s = sc.get(id)
+          if (s) png = cardCache.get(id) || await postcardCard(s, sc.art(id))
+          if (png) { cardCache.set(id, png); if (cardCache.size > 300) cardCache.delete(cardCache.keys().next().value) }
+        } else png = await pageCard(k)
+      } catch (e) { console.log('card failed', p, e.message) }
+      if (!png) return go('/brand/og.png')
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
+      return res.end(png)
     }
     if (WANDER && /^\/art\/\d+\.jpg$/.test(p)) {
       const img = sc.art(Number(p.slice(5, -4)))

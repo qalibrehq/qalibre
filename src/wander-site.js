@@ -108,6 +108,8 @@ const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head>
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
 <!--og--><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="https://qalibre.app/brand/og.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@qalibrehq"><!--/og-->
 <style>${fontCss()}${CSS}${extra}</style></head>`
+// A page with its own share card instead of the main one.
+const headImg = (img, ...a) => head(...a).replace('https://qalibre.app/brand/og.png?v=2', 'https://qalibre.app' + img)
 const nav = (here) => `<nav><div class="in">${here === '/' ? `<div class="brand">${mark()}Qalibre</div>` : `<a class="brand" href="/">${mark()}Qalibre</a>`}
 <div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}${here === '/wanderer' ? '' : here === '/qali' ? '<span aria-current="page" class="mine">My Qali</span>' : '<a class="cta" href="/wanderer">Create my Qali</a>'}<button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div></div></nav>
 <div class="sheet" id="sheet" hidden><div class="sheet-in">${[['/', 'Home'], ...NAV].map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}
@@ -407,7 +409,7 @@ const BUILD_CSS = `
 @media (max-width:860px){.bh{grid-template-columns:1fr;padding-top:100px}.bh-art{order:-1;max-width:380px;margin:0 auto}.bgrid{grid-template-columns:1fr}.need li{flex-direction:column;gap:4px}.need li b{width:auto}}`
 
 export function buildersPage(recent = []) {
-  return `${head('For builders · Qalibre', 'Get your Robinhood Chain token checked by Qali, put the live badge on your site, and read the report from your app.', PAGE_CSS + START_CSS + MY_CSS + DASH_CSS + BUILD_CSS)}<body class="me-app bpage">${nav('/builders')}
+  return `${headImg('/card/builders.png', 'For builders · Qalibre', 'Get your Robinhood Chain token checked by Qali, put the live badge on your site, and read the report from your app.', PAGE_CSS + START_CSS + MY_CSS + DASH_CSS + BUILD_CSS)}<body class="me-app bpage">${nav('/builders')}
 <header class="bh"><div><div class="k">For builders and projects</div><h1>Show people <em>you're clean.</em></h1>
 <p class="lede">Every Qali holder reads Qali's report before they buy. Paste your token address and Qali checks it now, straight from the chain, by the same rules as every launch.</p>
 <form class="bar" id="bf"><input id="ba" placeholder="Your token address, 0x…" autocomplete="off" spellcheck="false" aria-label="Token address" required pattern="0x[0-9a-fA-F]{40}"><button id="bb">Check my token</button></form><div class="err" id="be" role="status"></div>
@@ -712,7 +714,7 @@ const backStamp = (s) => { const m = s.facts?.milestone; if (!m) return null; if
 /** One line for a return in a list. */
 const backLine = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return 'Looked again, still fine'; if (m.key === 'turned') return null; if (m.key === 'month') return 'A month on, still here'; const f = s.facts; return `Back again: ${big(f.type ? f.uses : f.holders)} ${f.type ? 'transactions' : 'wallets'} now` }
 
-function said(s) {
+export function said(s) {
   const f = s.facts || {}, n = f.holders
   const b = backSaid(s)
   if (b) return b
@@ -1039,7 +1041,7 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
   const md = `[![Checked by Qali](${badge})](${page})`
-  const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">` : ''
+  const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}/card/p/${s.id}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">` : ''
   // Advice only for what the chain actually showed. A part Qali could not read gets no fix, just a fresh look later.
   const ck = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts) : { failed: [], reasons: [] }
   const failed = ck.failed.filter((k, i) => !/^Qali could not/.test(ck.reasons[i] || ''))
@@ -1121,7 +1123,7 @@ const PUB_CSS = `.cta.ghost2{background:transparent;color:var(--ink);box-shadow:
 /** A postcard on its own page, to share. */
 export function postcardPage(s, { me = null } = {}) {
   const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : esc(s.name || 'a new place')}: ${s.go ? 'checks passed' : 'turned back'}`
-  const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">`
+  const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app/card/p/${s.id}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">`
   return `${head(`${t} · Qalibre`, 'Qali visits every new token, app and collection on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og)}<body class="me-app pub">${nav('/p')}
 <main class="pubw">${back(me)}<div class="k">A postcard from Qali</div>${postcard(s, me?.scarf || 'sunset', { share: false })}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
@@ -1156,7 +1158,7 @@ export function postcardText(s) {
  */
 export function goPage(address = '', { telegram = null } = {}) {
   const a = /^0x[0-9a-fA-F]{40}$/.test(address) ? address : ''
-  return `${head('Send Qali · Qalibre', 'Send Qali to any token, app or collection on Robinhood Chain. It reads the chain and comes back with a postcard in seconds.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS + `.gow{max-width:640px}.gow .bar{margin-top:28px}.gow .going2{margin-top:24px}.gow .going2 img{width:64px}.gow .going2 span{font-size:16.5px}.gow .note{margin-top:18px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5)}`)}<body class="me-app pub">${nav('/go')}
+  return `${headImg('/card/go.png', 'Send Qali · Qalibre', 'Send Qali to any token, app or collection on Robinhood Chain. It reads the chain and comes back with a postcard in seconds.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS + `.gow{max-width:640px}.gow .bar{margin-top:28px}.gow .going2{margin-top:24px}.gow .going2 img{width:64px}.gow .going2 span{font-size:16.5px}.gow .note{margin-top:18px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5)}`)}<body class="me-app pub">${nav('/go')}
 <main class="pubw gow"><div class="k">Send Qali</div><h2 class="th">Before you touch it, <em>send Qali.</em></h2><p class="lead">Paste any token, app or collection on Robinhood Chain. Qali goes there first, reads who made it, who holds it and what the code can do, and comes back with a postcard in seconds. No account needed.</p>
 <form class="bar" id="gf"><input id="ga" value="${a}" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="Address on Robinhood Chain" required pattern="0x[0-9a-fA-F]{40}"><button id="gb">Send Qali</button></form>
 <div class="going2" id="gg"><img src="${wear('sunset')}" alt=""><span>Qali is on the way, reading the chain…</span></div><div class="err" id="ge" role="status"></div>
