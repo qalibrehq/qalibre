@@ -674,7 +674,7 @@ export function factLines(s) {
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
   if (typeof f.holders === 'number' && f.holders > 0) out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
-  if (typeof f.top10 === 'number' && f.holders > 0) out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
+  if (typeof f.top10 === 'number' && f.holders > 0 && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
     if (typeof f.devSold === 'boolean') out.push([f.devSold ? 'The builder has sold' : 'The builder has not sold', f.devSold ? 'bad' : 'good'])
