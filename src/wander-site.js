@@ -106,6 +106,7 @@ footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 const NAV = [['/go', 'Send Qali'], ['/today', 'Today'], ['/builders', 'Builders'], ['/faq', 'FAQ']]
 const head = (title, desc, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(mark(64).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}">
 <title>${title}</title><meta name="description" content="${desc}"><meta name="robots" content="noindex">
+<!--og--><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="https://qalibre.app/brand/og.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@qalibrehq"><!--/og-->
 <style>${fontCss()}${CSS}${extra}</style></head>`
 const nav = (here) => `<nav><div class="in">${here === '/' ? `<div class="brand">${mark()}Qalibre</div>` : `<a class="brand" href="/">${mark()}Qalibre</a>`}
 <div class="links">${NAV.map(([h, t]) => (h === here ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`)).join('')}${here === '/wanderer' ? '' : here === '/qali' ? '<span aria-current="page" class="mine">My Qali</span>' : '<a class="cta" href="/wanderer">Create my Qali</a>'}<button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div></div></nav>
@@ -1043,7 +1044,7 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
   const ck = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts) : { failed: [], reasons: [] }
   const failed = ck.failed.filter((k, i) => !/^Qali could not/.test(ck.reasons[i] || ''))
   const unread = ck.reasons.some((r) => /^Qali could not/.test(r))
-  return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app">${nav('/place')}
+  return `${head(`${s?.symbol ? '$' + esc(s.symbol) : nm} · Checked by Qali`, 'What Qali found on Robinhood Chain.', START_CSS + MY_CSS + DASH_CSS + PLACE_CSS + BACK_CSS).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og)}<body class="me-app">${nav('/place')}
 <main class="plw"><div>${back(me)}<div class="k">Checked by Qali</div><h1>${nm}${s?.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</h1><div class="ad">${token}</div>
 <div style="margin-top:30px">${s ? postcard(s, 'sunset', { share: true }) : `<p class="empty">Qali has not been here yet. Send it now, it takes a few seconds.</p>`}</div>
 <form class="bar again" id="vf"><button id="vb" style="flex:1">${s ? 'Ask Qali to look again' : 'Send Qali here'}</button></form><div class="err" id="verr" role="status"></div></div>
@@ -1121,7 +1122,7 @@ const PUB_CSS = `.cta.ghost2{background:transparent;color:var(--ink);box-shadow:
 export function postcardPage(s, { me = null } = {}) {
   const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : esc(s.name || 'a new place')}: ${s.go ? 'checks passed' : 'turned back'}`
   const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app${s.painted ? `/art/${s.id}.jpg` : `/wander/${s.scene}.webp`}"><meta name="twitter:card" content="summary_large_image">`
-  return `${head(`${t} · Qalibre`, 'Qali visits every new token, app and collection on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace('</head>', og + '</head>')}<body class="me-app pub">${nav('/p')}
+  return `${head(`${t} · Qalibre`, 'Qali visits every new token, app and collection on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og)}<body class="me-app pub">${nav('/p')}
 <main class="pubw">${back(me)}<div class="k">A postcard from Qali</div>${postcard(s, me?.scarf || 'sunset', { share: false })}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
 }
