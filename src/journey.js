@@ -41,10 +41,56 @@ export function streakOf(times, t = now()) {
   return n
 }
 
+/**
+ * Taste: what a place is like, in three plain ways. Each pick or send teaches a Qali which of these its owner likes.
+ * kind: token, app, nft (art) or multi (collections) · age: new (under a day old when Qali found it) or settled ·
+ * crowd: quiet (under 50 wallets or uses) or busy.
+ */
+export function traits(s) {
+  const f = s?.facts || {}
+  const size = sizeOf(f)
+  return {
+    kind: f.type || 'token',
+    age: typeof f.ageHours === 'number' ? (f.ageHours < 24 ? 'new' : 'settled') : null,
+    crowd: typeof size === 'number' ? (size < 50 ? 'quiet' : 'busy') : null,
+  }
+}
+const TASTE_WORDS = {
+  kind: { token: 'tokens', app: 'apps', nft: 'art collections', multi: 'collections' },
+  age: { new: 'brand-new launches', settled: 'places that have been around a little' },
+  crowd: { quiet: 'quiet early spots', busy: 'busy places' },
+}
+const VALUES = { kind: ['token', 'app', 'nft', 'multi'], age: ['new', 'settled'], crowd: ['quiet', 'busy'] }
+/** Signals needed before a Qali changes its order. Fewer than this and every Qali explores the same way. */
+export const TASTE_MIN = 3
+const HALF_LIFE = 14 * DAY
+
+/** A taste from signals [{traits, at}]: weights per trait, a score for any place, and what it leans toward in words. */
+export function tasteOf(signals, t = now()) {
+  const w = { kind: {}, age: {}, crowd: {} }
+  let n = 0
+  for (const sg of signals) {
+    const k = Math.pow(0.5, Math.max(0, t - sg.at) / HALF_LIFE)
+    n++
+    for (const dim of Object.keys(w)) { const v = sg.traits[dim]; if (v) w[dim][v] = (w[dim][v] || 0) + k }
+  }
+  const share = (dim, v) => { const tot = Object.values(w[dim]).reduce((a, b) => a + b, 0); return ((w[dim][v] || 0) + 1) / (tot + VALUES[dim].length) }
+  const score = (s) => { const tr = traits(s); return Object.keys(w).reduce((a, dim) => a + (tr[dim] ? Math.log(share(dim, tr[dim])) : Math.log(1 / VALUES[dim].length)), 0) }
+  const lean = []
+  if (n >= TASTE_MIN) for (const dim of Object.keys(w)) {
+    const tot = Object.values(w[dim]).reduce((a, b) => a + b, 0)
+    const top = Object.entries(w[dim]).sort((a, b) => b[1] - a[1])[0]
+    if (top && tot > 0 && top[1] / tot >= 0.6) lean.push(TASTE_WORDS[dim][top[0]])
+  }
+  return { n, ready: n >= TASTE_MIN, score, lean }
+}
+
 export function journey(db, { scouts }) {
   db.run('CREATE TABLE IF NOT EXISTS marks (token TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, scout_id INTEGER, PRIMARY KEY (token, key))')
   db.run('CREATE TABLE IF NOT EXISTS rechecks (token TEXT PRIMARY KEY, at INTEGER NOT NULL)')
   db.run('CREATE TABLE IF NOT EXISTS picks (user_id INTEGER PRIMARY KEY, token TEXT NOT NULL, at INTEGER NOT NULL)')
+  // Every place a person picks or sends their Qali to, kept as the traits of the place: that is all taste needs.
+  db.run('CREATE TABLE IF NOT EXISTS likes (user_id INTEGER NOT NULL, token TEXT NOT NULL, traits TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, token))')
   const hasTrips = () => !!db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trips'")
 
   /**
@@ -119,20 +165,34 @@ export function journey(db, { scouts }) {
   /** One person's place in the ranking, or null before their first stamp. */
   const rankOf = (userId) => ranking(100000).find((r) => r.user_id === userId) || null
 
-  /** Today's map: places that passed in the last two days that this Qali has not been to yet, newest first. */
-  const map = (userId, n = 8) => db.all(`SELECT id FROM scouts WHERE go = 1 AND kind = 'first' AND src IS NULL AND at > ?
+  /** Teach a Qali: its owner picked or sent it to this place. Once per place; the newest time counts. */
+  const like = (userId, s) => s && db.run('INSERT INTO likes (user_id, token, traits, at) VALUES (?,?,?,?) ON CONFLICT(user_id, token) DO UPDATE SET at = excluded.at', userId, s.token, JSON.stringify(traits(s)), now())
+  /** What a person's Qali has learned so far. */
+  const taste = (userId) => tasteOf(db.all('SELECT traits, at FROM likes WHERE user_id = ? AND at > ?', userId, now() - 180 * DAY).map((r) => ({ traits: JSON.parse(r.traits), at: r.at })))
+  /** Forget everything a Qali learned about its owner. */
+  const forget = (userId) => db.run('DELETE FROM likes WHERE user_id = ?', userId)
+  /** Places in the order this Qali would choose them: its owner's taste first once it has learned enough, newest first before that. */
+  function order(userId, list) {
+    const t = taste(userId)
+    if (!t.ready) return list
+    return list.map((s, i) => ({ s, i, k: t.score(s) })).sort((a, b) => b.k - a.k || a.i - b.i).map((x) => x.s)
+  }
+
+  /** Today's map: places that passed in the last two days that this Qali has not been to yet, in the order it would choose. */
+  const map = (userId, n = 8) => order(userId, db.all(`SELECT id FROM scouts WHERE go = 1 AND kind = 'first' AND src IS NULL AND at > ?
       ${hasTrips() ? 'AND token NOT IN (SELECT token FROM trips WHERE user_id = ? AND ok = 1)' : 'AND ? IS NOT NULL'}
-      ORDER BY at DESC LIMIT ?`, now() - 2 * DAY, userId, n).map((r) => scouts.get(r.id))
+      ORDER BY at DESC LIMIT 40`, now() - 2 * DAY, userId).map((r) => scouts.get(r.id))).slice(0, n)
 
   /** The person picks where Qali goes next. Only a place that passed and is on today's map can be picked. */
   function pick(userId, token) {
     const s = map(userId, 50).find((x) => x.token.toLowerCase() === String(token).toLowerCase())
     if (!s) throw new Error('That place is not on today’s map.')
+    like(userId, s)
     db.run('INSERT INTO picks (user_id, token, at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET token = excluded.token, at = excluded.at', userId, s.token, now())
     return s
   }
   const picked = (userId) => db.get('SELECT token FROM picks WHERE user_id = ?', userId)?.token || null
   const unpick = (userId) => db.run('DELETE FROM picks WHERE user_id = ?', userId)
 
-  return { returns, streak, perDay, ranking, rankOf, nowSize, map, pick, picked, unpick }
+  return { returns, streak, perDay, ranking, rankOf, nowSize, map, pick, picked, unpick, like, taste, forget, order }
 }

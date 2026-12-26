@@ -126,16 +126,20 @@ export function explorer(db, { rpc, chainId, passport, trips: tripsAt = null, re
     for (const { user_id: u } of people) {
       if (n >= perTick) break
       if (left(u) <= 0) continue
-      // The place the person picked goes first. Otherwise the newest passed place from the last two days, painted ones first.
+      // The place the person picked goes first.
       const mine = journey?.picked(u)
       const chosen = mine && db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.token = ? COLLATE NOCASE
         AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ? AND ok = 1) ORDER BY s.at DESC LIMIT 1`, mine, u)
       if (mine) journey.unpick(u)
-      const next = chosen || db.get(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.src IS NULL AND s.at > ?
+      // Otherwise the places that passed in the last two days, painted ones first, then in the order the owner's taste picks.
+      const open = db.all(`SELECT s.id FROM scouts s WHERE s.go = 1 AND s.kind = 'first' AND s.src IS NULL AND s.at > ?
         AND s.token NOT IN (SELECT token FROM trips WHERE user_id = ?)
-        ORDER BY (SELECT COUNT(*) FROM art a WHERE a.scout_id = s.id) DESC, s.at DESC LIMIT 1`, now() - 2 * DAY, u)
+        ORDER BY (SELECT COUNT(*) FROM art a WHERE a.scout_id = s.id) DESC, s.at DESC LIMIT 20`, now() - 2 * DAY, u).map((r) => scouts.get(r.id))
+      // Every fourth trip Qali tries something new instead, so taste never shuts out a kind of place for good.
+      const fresh = db.get('SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND ok = 1', u).n % 4 === 3
+      const next = chosen ? scouts.get(chosen.id) : (journey && !fresh ? journey.order(u, open) : open)[0]
       if (!next) continue
-      await visit(u, scouts.get(next.id))
+      await visit(u, next)
       n++
     }
     return { visits: n }

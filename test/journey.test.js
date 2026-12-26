@@ -104,3 +104,38 @@ test('a failed read never becomes a "turned back" return, and a big place on day
   assert.equal(await jr.returns(5), 1)
   assert.equal(JSON.parse(db.get("SELECT facts FROM scouts WHERE kind = 'return'").facts).milestone.key, 'size1000')
 })
+
+test('taste: picks teach a Qali what its owner likes, and it changes the order only after three', async () => {
+  const { tasteOf, traits } = await import('../src/journey.js')
+  const app = { facts: { type: 'app', uses: 20, ageHours: 3 } }
+  const tok = { facts: { holders: 400, ageHours: 60 } }
+  assert.deepEqual(traits(app), { kind: 'app', age: 'new', crowd: 'quiet' })
+  assert.deepEqual(traits(tok), { kind: 'token', age: 'settled', crowd: 'busy' })
+  const t = now()
+  const two = tasteOf([{ traits: traits(app), at: t }, { traits: traits(app), at: t }])
+  assert.equal(two.ready, false)
+  assert.deepEqual(two.lean, [])
+  const three = tasteOf([1, 2, 3].map(() => ({ traits: traits(app), at: t })))
+  assert.equal(three.ready, true)
+  assert.deepEqual(three.lean, ['apps', 'brand-new launches', 'quiet early spots'])
+  assert.ok(three.score(app) > three.score(tok))
+  // Old picks fade: three app picks a year ago lose to two token picks today.
+  const faded = tasteOf([...[1, 2, 3].map(() => ({ traits: traits(app), at: t - 365 * DAY })), ...[1, 2].map(() => ({ traits: traits(tok), at: t }))])
+  assert.ok(faded.score(tok) > faded.score(app))
+})
+
+test('taste: the map follows what was picked, and forgetting resets it', async () => {
+  const { db, jr, first } = setup()
+  first('0xT1', { holders: 300, ageHours: 50 })
+  first('0xA1', { type: 'app', uses: 12, ageHours: 2 })
+  first('0xA2', { type: 'app', uses: 15, ageHours: 4 })
+  first('0xA3', { type: 'app', uses: 9, ageHours: 5 })
+  first('0xA4', { type: 'app', uses: 30, ageHours: 6 })
+  first('0xT2', { holders: 500, ageHours: 70 }, now() - 10) // newest
+  for (const t of ['0xA1', '0xA2', '0xA3']) { jr.pick(1, t); db.run('INSERT INTO trips (user_id, token, at, visitor, ok) VALUES (1, ?, ?, 5, 1)', t, now()) }
+  assert.equal(jr.taste(1).ready, true)
+  assert.equal(jr.map(1)[0].token, '0xA4') // an app comes first, though a token is newer
+  jr.forget(1)
+  assert.equal(jr.taste(1).n, 0)
+  assert.equal(jr.map(1)[0].token, '0xT2') // back to newest first
+})
