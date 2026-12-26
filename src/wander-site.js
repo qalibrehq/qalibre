@@ -412,7 +412,7 @@ export function buildersPage(recent = []) {
 <ol class="steps">
  <li><span>01</span><b>A public report</b><p>Your token gets its own page: who holds it, whether you sold, the wallets you funded, your launch record and what the code can do. If something fails, it says exactly what passes next time.</p></li>
  <li><span>02</span><b>A live badge</b><p>Put it on your site, your docs or your X header. It redraws after every visit, so nobody has to take your word for it.</p></li>
- <li><span>03</span><b>A free API</b><p>Wallets, bots and launchpads can read the same report as JSON at /api/place/your-address and show it next to the buy button.</p></li>
+ <li><span>03</span><b>A free API</b><p>Wallets, bots and launchpads can read the same report as JSON at /api/place/your-address and show it next to the buy button. Or link to qalibre.app/go/your-address, and anyone who taps it sends Qali there and sees the postcard in seconds, no account needed.</p></li>
  <li><span>04</span><b>Back again as you grow</b><p>Qali goes back when you pass 100 or 1,000 wallets, and a month on. Every return is a new postcard to the explorers who found you early, and a badge a fresh launch can't fake.</p></li>
 </ol></section>
 <section class="bsec bclaim"><div class="k">Claim your place</div><h2>Give every visitor <em>a souvenir.</em></h2>
