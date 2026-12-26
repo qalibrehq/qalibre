@@ -16,8 +16,8 @@ function setup() {
   const shape = (r) => r && { ...r, go: !!r.go, facts: JSON.parse(r.facts) }
   const sc = {
     read: async (t) => ({ token: t, ...chain.get(t) }),
-    judge: (f) => ({ go: !f.devSold }),
-    keepAs: async (f, kind) => shape(db.get('INSERT INTO scouts (token, kind, at, go, facts) VALUES (?,?,?,?,?) RETURNING *', f.token, kind, now(), f.devSold ? 0 : 1, JSON.stringify(f))),
+    judge: (f) => (f.unread ? { go: false, reasons: ['Qali could not see who holds it.'] } : f.devSold ? { go: false, reasons: ['The builder has already sold.'] } : { go: true, reasons: [] }),
+    keepAs: async (f, kind) => shape(db.get('INSERT INTO scouts (token, kind, at, go, facts) VALUES (?,?,?,?,?) RETURNING *', f.token, kind, now(), f.devSold || f.unread ? 0 : 1, JSON.stringify(f))),
     ofToken: (t) => db.all('SELECT * FROM scouts WHERE token = ? ORDER BY id', t).map(shape),
     place: (t) => shape(db.get('SELECT * FROM scouts WHERE token = ? ORDER BY id DESC LIMIT 1', t)),
     get: (id) => shape(db.get('SELECT * FROM scouts WHERE id = ?', id)),
@@ -88,4 +88,19 @@ test('early finders rank by early finds that grew, then stamps; picks only from 
   assert.throws(() => jr.pick(1, '0xBIG'), /not on today/)
   jr.pick(1, '0xsmall')
   assert.equal(jr.picked(1), '0xSMALL')
+})
+
+test('a failed read never becomes a "turned back" return, and a big place on day one is not "it grew"', async () => {
+  const { db, jr, chain, first } = setup()
+  first('0xD', { holders: 40 })
+  first('0xE', { holders: 250 })
+  for (const t of ['0xD', '0xE']) db.run('INSERT INTO trips (user_id, token, at, visitor, ok) VALUES (1, ?, ?, 2, 1)', t, now())
+  chain.set('0xD', { unread: true })
+  chain.set('0xE', { holders: 260 })
+  assert.equal(await jr.returns(5), 0)
+  assert.equal(db.get("SELECT COUNT(*) AS n FROM scouts WHERE kind = 'return'").n, 0)
+  db.run('DELETE FROM rechecks')
+  chain.set('0xE', { holders: 1200 })
+  assert.equal(await jr.returns(5), 1)
+  assert.equal(JSON.parse(db.get("SELECT facts FROM scouts WHERE kind = 'return'").facts).milestone.key, 'size1000')
 })

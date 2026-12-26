@@ -139,7 +139,13 @@ export function scouts(db) {
   async function look(address) {
     const token = getAddress(address)
     const fresh = db.get('SELECT id FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
-    return fresh ? get(fresh.id) : visit(token, ofToken(token).some((x) => x.kind === 'first') ? 'return' : 'first')
+    if (fresh) return get(fresh.id)
+    const before = ofToken(token).find((x) => x.kind === 'first')
+    if (!before) return visit(token, 'first')
+    // Someone sent Qali back to a place it knows: a second look, said as such, never "a week later".
+    const f = await read(token)
+    f.milestone = { key: 'again', was: before.facts?.type ? before.facts.uses ?? null : before.facts?.holders ?? null, since: before.at }
+    return keep(f, 'return')
   }
 
   /** A person sends their Qali to a place; it goes on their watchlist and in their Passport. */

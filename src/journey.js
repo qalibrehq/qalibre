@@ -65,12 +65,17 @@ export function journey(db, { scouts }) {
       try {
         const f = await scouts.read(token)
         const had = new Set(db.all('SELECT key FROM marks WHERE token = ?', token).map((r) => r.key))
-        const fresh = reached(f, first).filter((k) => !had.has(k))
         const was = scouts.ofToken(token).find((x) => x.kind === 'first')
         const wasSize = sizeOf(was?.facts)
-        // A place that passed but would not pass now: Qali tells its visitors, once.
-        const { go } = scouts.judge(f)
-        const turned = !go && !had.has('turned')
+        // A size it already had on the first visit is not news: mark it quietly so it never comes back as "it grew".
+        for (const m of MILESTONES) if (m.size && typeof wasSize === 'number' && wasSize >= m.size && !had.has(m.key)) { db.run('INSERT OR IGNORE INTO marks (token, key, at) VALUES (?,?,?)', token, m.key, now()); had.add(m.key) }
+        const fresh = reached(f, first).filter((k) => !had.has(k))
+        // A place that passed but would not pass now: Qali tells its visitors, once. Only for something the chain
+        // shows, never because a read failed this time ("Qali could not see…"): that is tried again later instead.
+        const { go, reasons = [] } = scouts.judge(f)
+        const real = reasons.some((r) => !/^(Qali could not|Nobody is there)/.test(r))
+        const turned = !go && real && !had.has('turned')
+        if (!go && !real) continue
         if (!fresh.length && !turned) continue
         const key = turned ? 'turned' : fresh[0]
         f.milestone = { key, was: wasSize, since: first }

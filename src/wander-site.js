@@ -697,14 +697,15 @@ function backSaid(s) {
   if (s.kind !== 'return' || !m) return null
   const unit = f.type ? 'transaction' : 'wallet', size = f.type ? f.uses : f.holders
   const was = typeof m.was === 'number' ? m.was : null
+  if (m.key === 'again') return s.go ? `I went back for another look.${typeof size === 'number' ? ` ${big(size)} ${unit}${size === 1 ? '' : 's'} here now${was !== null && was !== size ? `, ${big(was)} on my first visit` : ''}.` : ''} Every check still passes.` : null
   if (m.key === 'turned') return `I came back and turned around at the gate this time. ${s.reasons[0] || ''}`.trim()
   if (m.key === 'month') return `I came back a month on, and it is still here.${typeof size === 'number' ? ` ${big(size)} ${unit}${size === 1 ? '' : 's'} now.` : ''} Nothing on the chain has changed for the worse.`
   return `I came back because it grew.${was !== null ? ` On my first visit there ${was === 1 ? 'was' : 'were'} ${big(was)} ${unit}${was === 1 ? '' : 's'}.` : ''} Now there are ${big(size)}, and every check still passes.`
 }
 /** The stamp on a postcard from a return: what happened, in a word or two. */
-const backStamp = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'turned') return ['no', 'BACK AGAIN', 'Turned back']; if (m.key === 'month') return ['rt', 'A MONTH ON', 'Still here']; return ['rt', 'IT GREW', { size100: '100+', size1000: '1,000+', size10000: '10K+' }[m.key]] }
+const backStamp = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return s.go ? ['rt', 'LOOKED AGAIN', 'Still fine'] : ['no', 'QALI', 'Turned back']; if (m.key === 'turned') return ['no', 'BACK AGAIN', 'Turned back']; if (m.key === 'month') return ['rt', 'A MONTH ON', 'Still here']; return ['rt', 'IT GREW', { size100: '100+', size1000: '1,000+', size10000: '10K+' }[m.key]] }
 /** One line for a return in a list. */
-const backLine = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'turned') return null; if (m.key === 'month') return 'A month on, still here'; const f = s.facts; return `Back again: ${big(f.type ? f.uses : f.holders)} ${f.type ? 'transactions' : 'wallets'} now` }
+const backLine = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return 'Looked again, still fine'; if (m.key === 'turned') return null; if (m.key === 'month') return 'A month on, still here'; const f = s.facts; return `Back again: ${big(f.type ? f.uses : f.holders)} ${f.type ? 'transactions' : 'wallets'} now` }
 
 function said(s) {
   const f = s.facts || {}, n = f.holders
@@ -731,7 +732,7 @@ export function postcard(s, scarf = 'sunset', { share = true, trip = null, explo
   const url = `/p/${s.id}`
   const x = `https://x.com/intent/post?text=${encodeURIComponent(`${s.kind === 'return' && s.facts?.milestone && s.go ? 'Qali went back to' : 'Qali visited'} ${s.symbol ? '$' + s.symbol : s.name || 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.\n\n${s.token}`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
   return `<article class="pc${s.go ? '' : ' back'}" style="--r:${((parseInt(s.token.slice(-2), 16) % 7) - 3) * 0.25}deg"><div class="pc-card"><div class="pc-art" style="background-image:url(${img})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${st[0]}"><span>${st[1]}<b>${st[2]}</b>ON CHAIN</span></div></div>
-<div class="pc-body"><div class="pc-note"><div class="to">${trip ? 'QALI WENT IN' : s.kind === 'return' ? (s.facts?.milestone ? 'BACK AGAIN' : 'BACK AGAIN, A WEEK LATER') : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
+<div class="pc-body"><div class="pc-note"><div class="to">${trip ? 'QALI WENT IN' : s.kind === 'return' ? (s.facts?.milestone?.key === 'again' ? (s.go ? 'ANOTHER LOOK' : 'FROM QALI') : s.facts?.milestone ? 'BACK AGAIN' : 'BACK AGAIN, A WEEK LATER') : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
 <div class="pc-foot"><span>${ago(s.at)} · ${s.token.slice(0, 6)}…${s.token.slice(-4)}</span><span>${trip?.tx && explorer ? `<a href="${explorer}/tx/${trip.tx}" target="_blank" rel="noopener">Stamp on chain</a>` : ''}${share ? `<a href="${url}">Open</a><a href="${x}" target="_blank" rel="noopener">Share</a>` : ''}</span></div></article>`
 }
 
@@ -916,7 +917,7 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
  ${practice}
  ${founding}
  <div class="tally"><div><b>${trips.length}</b><span>PLACES</span></div><div><b>${firsts}</b><span>FIRST VISITOR</span></div><div><b>${rank ? rank.early : 0}</b><span>EARLY FINDS</span></div><div><b>${streak}</b><span>DAYS IN A ROW</span></div></div>
- <p class="tn">${rank ? `${name} is number ${rank.rank} among explorers. ` : ''}An early find is a place where ${name} was one of the first 10 visitors and that now has 100 wallets or more. ${streak >= 7 ? `Seven days in a row: ${name} gets a fourth trip each day.` : `Seven days in a row earns ${name} a fourth trip each day.`} <a href="/explorers">See the best early finders</a></p>
+ <p class="tn">${rank ? `${name} is number ${rank.rank} among explorers. ` : ''}An early find is a place where ${name} was one of the first 10 visitors and that now has 100 wallets or more. ${streak >= 7 ? `Seven days in a row: ${name} gets a fourth trip each day.` : `Seven days in a row earns ${name} a fourth trip each day.`} ${name}'s name shows on the early finders list, never your address. <a href="/explorers">See the best early finders</a></p>
  ${trips.length ? `<div class="stamps">${tripStamps(trips)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Every place ${name} goes into is stamped here with its visitor number, from ${name}'s own account on the chain, so an early find can be proven later.</p>`}
  ${back.length ? `<h3 class="sub">Turned back from</h3><div class="stamps small">${stampsOf(back)}</div>` : ''}
  ${chain?.explorer ? `<p class="onchain"><a href="${chain.explorer}/address/${w.address}" target="_blank" rel="noopener">See ${name}'s Passport on the chain</a></p>` : ''}</section>
@@ -1136,13 +1137,13 @@ export function postcardText(s) {
  * Send Qali anywhere, no account: qalibre.app/go/0x… Anyone can open it, and any app can link to it.
  * The page shows Qali on the way while it reads the chain, then opens the postcard.
  */
-export function goPage(address = '') {
+export function goPage(address = '', { telegram = null } = {}) {
   const a = /^0x[0-9a-fA-F]{40}$/.test(address) ? address : ''
   return `${head('Send Qali · Qalibre', 'Send Qali to any token, app or collection on Robinhood Chain. It reads the chain and comes back with a postcard in seconds.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS + `.gow{max-width:640px}.gow .bar{margin-top:28px}.gow .going2{margin-top:24px}.gow .going2 img{width:64px}.gow .going2 span{font-size:16.5px}.gow .note{margin-top:18px;font-weight:500;font-size:14px;line-height:1.55;color:rgba(11,27,63,.5)}`)}<body class="me-app pub">${nav('/go')}
 <main class="pubw gow"><div class="k">Send Qali</div><h2 class="th">Before you touch it, <em>send Qali.</em></h2><p class="lead">Paste any token, app or collection on Robinhood Chain. Qali goes there first, reads who made it, who holds it and what the code can do, and comes back with a postcard in seconds. No account needed.</p>
 <form class="bar" id="gf"><input id="ga" value="${a}" placeholder="0x…" autocomplete="off" spellcheck="false" aria-label="Address on Robinhood Chain" required pattern="0x[0-9a-fA-F]{40}"><button id="gb">Send Qali</button></form>
 <div class="going2" id="gg"><img src="${wear('sunset')}" alt=""><span>Qali is on the way, reading the chain…</span></div><div class="err" id="ge" role="status"></div>
-<p class="note">Builders and apps can link straight here: qalibre.app/go/ followed by the address.</p>
+<p class="note">${telegram ? `On Telegram too: send any address to <a href="https://t.me/${esc(telegram)}" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none">@${esc(telegram)}</a>, or add it to a group and write /qali. ` : ''}Builders and apps can link straight here: qalibre.app/go/ followed by the address.</p>
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/today">See today's places</a></div></main>${footer('/go')}
 <script>(()=>{const f=document.getElementById('gf'),a=document.getElementById('ga'),b=document.getElementById('gb'),g=document.getElementById('gg'),e=document.getElementById('ge')
 async function go(){const v=a.value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(v)){e.textContent='That is not an address. It starts with 0x and has 40 letters and numbers after it.';return}

@@ -8,7 +8,7 @@ import { open } from './db.js'
 import { engine } from './engine.js'
 import { pusher } from './push.js'
 import { poll, send, tg, buttons, esc as tgEsc } from './telegram.js'
-import { head } from './chain.js'
+import { head, rpc } from './chain.js'
 import { judge } from './verdict.js'
 import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, legalPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
 import { accounts } from './accounts.js'
@@ -51,6 +51,9 @@ if (WANDER) sc.usePlaces(dc)
 const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
 const pl = WANDER ? places(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, trips: process.env.QALI_TRIPS || null, relayerKey: rk, host: new URL(cfg.BASE_URL).host, avoid: [process.env.QALI_PASSPORT] }) : null
+// An address with no code is a person's wallet, not a place Qali can visit. A failed read is not taken as a wallet.
+const WALLET = 'That address is a wallet, not a token, app or collection. Paste the address of the place itself.'
+const isWallet = async (a) => { try { const c = await rpc(['eth_getCode', [a, 'latest']]); return c === '0x' } catch { return false } }
 // After the first stamp: milestone returns, streaks, the early-finders ranking and picking where Qali goes next.
 const jr = WANDER ? journey(db, { scouts: sc }) : null
 const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), journey: jr, relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
@@ -280,12 +283,13 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
     // Send Qali anywhere, no account: a page any app can link to, and the call it makes.
-    if (WANDER && (p === '/go' || /^\/go\/0x[0-9a-fA-F]{40}$/.test(p))) return html(goPage(p.slice(4) || url.searchParams.get('a') || ''))
+    if (WANDER && (p === '/go' || /^\/go\/0x[0-9a-fA-F]{40}$/.test(p))) return html(goPage(p.slice(4) || url.searchParams.get('a') || '', { telegram: process.env.TELEGRAM_BOT_TOKEN ? cfg.BOT_USERNAME : null }))
     if (WANDER && p === '/api/look' && req.method === 'POST') {
       const b = (await json(req)) || {}
       const a = String(b.address || '').trim()
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return out(400, { error: 'That is not an address. It starts with 0x and has 40 letters and numbers after it.' })
       if (!allowed('look:' + ip, 15)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      if (await isWallet(a)) return out(400, { error: WALLET })
       try { const s = await sc.look(a); return out(200, { id: s.id, token: s.token, passed: s.go }) } catch (e) { console.log('look failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/explorers') return html(explorersPage(jr.ranking(50), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
@@ -498,6 +502,7 @@ const ADDR = /0x[0-9a-fA-F]{40}/
 async function sendQali(m, address) {
   if (!WANDER) return
   if (!allowed('tg:' + m.chat.id, 20)) return send(m.chat.id, 'Qali needs a rest. Try again in a little while.', m.message_id)
+  if (await isWallet(address)) return send(m.chat.id, WALLET, m.message_id)
   let s
   try { s = await sc.look(address) } catch (e) { console.log('tg look failed', e.message); return send(m.chat.id, 'Qali could not read that place right now. Try again in a minute.', m.message_id) }
   const c = postcardText(s)
