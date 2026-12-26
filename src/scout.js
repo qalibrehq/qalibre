@@ -55,6 +55,11 @@ export function scouts(db) {
     db.run("UPDATE scouts SET src = 'sent' WHERE src IS NULL AND json_extract(facts, '$.type') IS NULL AND json_extract(facts, '$.pons') = 0")
     db.meta('scouts_src_v2', 1)
   }
+  // Qali's own discoveries that went out as a failed read: off the feeds, and the scout reads them again from fresh.
+  if (!db.meta('scouts_src_v3')) {
+    db.run("UPDATE scouts SET src = 'retry' WHERE src IS NULL AND kind = 'first' AND go = 0 AND json_extract(facts, '$.type') IS NULL AND json_extract(facts, '$.pons') = 1 AND json_extract(facts, '$.holders') IS NULL")
+    db.meta('scouts_src_v3', 1)
+  }
 
   // Places that are not tokens are read by discover.js, which tells the scout which addresses those are.
   let places = null
