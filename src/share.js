@@ -20,6 +20,8 @@ const SCENE = Object.fromEntries(['market', 'harbour', 'garden'].map((n) => [n, 
 const h = (type, style, ...children) => ({ type, props: { style: { display: 'flex', ...style }, children: children.flat().filter((c) => c !== null && c !== false && c !== '') } })
 const img = (src, style) => ({ type: 'img', props: { src, style } })
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
+// Only characters the card fonts can draw: emoji and other scripts would show as empty boxes.
+const drawable = (t) => String(t || '').replace(/[^\x20-\x7E\u00A0-\u024F\u2018-\u201D\u2026]/g, '').replace(/\s+/g, ' ').trim()
 
 const render = async (tree) => new Resvg(await satori(tree, { width: 1200, height: 630, fonts: FONTS }), { fitTo: { mode: 'width', value: 1200 } }).render().asPng()
 
@@ -30,14 +32,14 @@ const brand = (color) => h('div', { alignItems: 'center' },
 /** A postcard's card: the painting, what Qali said, and the first facts. */
 export async function postcardCard(s, art = null) {
   const pic = art ? uri(Buffer.from(art, 'base64'), 'image/jpeg') : SCENE[s.scene] || SCENE.harbour
-  const name = clip(placeName(s), 34)
+  const name = clip(drawable(placeName(s)) || 'A new place', 34)
   // On a turned-back card, the reasons Qali turned back are marked red.
   const bad = new Set((s.reasons || []).map((r) => r.replace(/\.$/, '')))
   const lines = factLines(s).slice(0, 3).map(([t, c]) => [t, bad.has(t) ? 'bad' : c])
   const back = s.kind === 'return'
   const tone = s.go ? C.ok : C.no
   const stamp = s.go ? (back ? ['BACK', 'Still fine', 'ON CHAIN'] : ['CHECKS', 'Passed', 'ON CHAIN']) : ['QALI', 'Turned back', 'ON CHAIN']
-  const words = clip(said(s).replace(/\s+/g, ' '), name.length > 18 ? 110 : 150)
+  const words = clip(drawable(said(s)), name.length > 18 ? 110 : 150)
   return render(h('div', { width: 1200, height: 630, background: C.paper, fontFamily: 'B', color: C.ink, padding: 40 },
     h('div', { width: 550, height: 550, borderRadius: 28, overflow: 'hidden', position: 'relative' },
       img(pic, { width: 550, height: 550, objectFit: 'cover' }),
@@ -54,7 +56,7 @@ export async function postcardCard(s, art = null) {
       h('div', { fontFamily: 'M', fontSize: 17, letterSpacing: 3, color: C.blue }, back ? 'QALI WENT BACK · ROBINHOOD CHAIN' : 'FROM QALI · ROBINHOOD CHAIN'),
       h('div', { alignItems: 'flex-end', marginTop: 18, flexWrap: 'wrap' },
         h('div', { fontSize: name.length > 18 ? 50 : name.length > 12 ? 58 : 66, fontWeight: 800, letterSpacing: -2.2, lineHeight: 1.04, marginRight: 14 }, name),
-        s.symbol ? h('div', { fontFamily: 'M', fontSize: 22, color: C.mute, marginBottom: 6 }, '$' + clip(s.symbol, 12)) : null),
+        drawable(s.symbol) ? h('div', { fontFamily: 'M', fontSize: 22, color: C.mute, marginBottom: 6 }, '$' + clip(drawable(s.symbol), 12)) : null),
       h('div', { fontSize: name.length > 18 ? 25 : 27, fontWeight: 500, lineHeight: 1.38, letterSpacing: -0.3, marginTop: 22, color: C.ink }, words),
       h('div', { flexDirection: 'column', marginTop: 22, borderTop: `2px solid ${C.line}`, paddingTop: 16 },
         lines.map(([t, c]) => h('div', { alignItems: 'center', fontSize: 21, color: C.mute, marginBottom: 9 },
