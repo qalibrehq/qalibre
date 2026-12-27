@@ -68,6 +68,19 @@ export function discovery(db) {
   db.run('CREATE INDEX IF NOT EXISTS contracts_status ON contracts (status, at)')
   db.run('CREATE INDEX IF NOT EXISTS contracts_deployer ON contracts (deployer, at)')
   db.run('CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, address TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1)')
+  // Once: places turned back only because their maker shipped many contracts are looked at again under the fairer rule
+  // (busy builders are a note now). Their old postcards leave the feeds, and the place goes back in the queue.
+  if (!db.meta('spree_v2')) {
+    try {
+      const old = db.all(`SELECT id, token FROM scouts WHERE go = 0 AND src IS NULL AND json_extract(facts, '$.type') IS NOT NULL
+        AND reasons LIKE '%new contracts this week%' AND reasons NOT LIKE '%","%'`)
+      for (const r of old) {
+        db.run("UPDATE scouts SET src = 'retry' WHERE id = ?", r.id)
+        db.run("UPDATE contracts SET status = 'new', checked = NULL WHERE address = ? COLLATE NOCASE AND status = 'visited'", r.token)
+      }
+      db.meta('spree_v2', 1)
+    } catch {}
+  }
 
   const known = (a) => !!db.get('SELECT 1 FROM contracts WHERE address = ? COLLATE NOCASE', a) || !!db.get('SELECT 1 FROM tokens WHERE address = ? COLLATE NOCASE', a)
 

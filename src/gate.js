@@ -44,10 +44,14 @@ const PLACE_CHECKS = [
   ['used', (f) => (!num(f.uses) ? 'Qali could not count who uses it.' : f.uses >= 10 || (f.name && (f.copies || 0) >= 10) ? null : 'Hardly anyone has used it yet.')],
   ['lookalike', (f) => (f.lookalike ? 'Its name copies a known one with lookalike letters.' : null)],
   ['swap', (f) => (f.swap === undefined ? 'Qali could not see who can change the code.' : f.swap === 'wallet' ? 'One wallet can replace its code at any time.' : null)],
-  ['spree', (f) => (!num(f.deployerNew) ? 'Qali could not read who made it.' : f.deployerNew >= 10 ? 'Its maker deployed ' + f.deployerNew + ' new contracts this week.' : null)],
+  // A maker shipping many contracts is usually a developer iterating, so on its own that is only a note. Qali turns back
+  // only when this place is itself a small throwaway contract (under 2 KB of code) from a wallet spraying them out.
+  ['spree', (f) => (!num(f.deployerNew) ? 'Qali could not read who made it.' : f.deployerNew >= 10 && num(f.size) && f.size < SMALL ? 'Its maker sprayed out ' + f.deployerNew + ' small contracts this week.' : null)],
 ]
+const SMALL = 2048
 const PLACE_FLAGS = [
   ['group', (f) => (f.swap === 'group' ? 'A group wallet can change the code.' : null)],
+  ['busy', (f) => (num(f.deployerNew) && f.deployerNew >= 10 && !(num(f.size) && f.size < SMALL) ? 'Its maker deployed ' + f.deployerNew + ' new contracts this week, often a sign they are still building.' : null)],
 ]
 
 /** Decide a trip to a place that is not a token. Same shape as check(). */

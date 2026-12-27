@@ -1032,7 +1032,7 @@ const FIXES = {
   used: 'Get people using it. Qali goes in once it has ten transactions.',
   lookalike: 'Use a name in plain letters. Names that imitate known ones with lookalike letters are always turned back.',
   swap: 'Put the upgrade rights behind a group wallet or a timelock, or give them up, so one wallet cannot swap the code.',
-  spree: 'Deploy from a wallet that is not spraying out contracts. Ten or more new ones in a week turns it back.',
+  spree: 'Ship the real contract rather than many small throwaway ones. Ten or more small contracts from one wallet in a week turns it back; full contracts, however many, never do.',
 }
 
 /** A place: the newest postcard, every visit, and what the builder can do with it. */

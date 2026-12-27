@@ -139,3 +139,15 @@ test('taste: the map follows what was picked, and forgetting resets it', async (
   assert.equal(jr.taste(1).n, 0)
   assert.equal(jr.map(1)[0].token, '0xT2') // back to newest first
 })
+
+test('a busy builder is a note, a spray of small contracts turns Qali back', async () => {
+  const { checkPlace } = await import('../src/gate.js')
+  const base = { uses: 40, swap: null, lookalike: false }
+  const builder = checkPlace({ ...base, deployerNew: 12, size: 17613 })
+  assert.equal(builder.go, true)
+  assert.ok(builder.flags.some((x) => /still building/.test(x)))
+  const spray = checkPlace({ ...base, deployerNew: 38, size: 746 })
+  assert.equal(spray.go, false)
+  assert.ok(spray.reasons.some((x) => /sprayed out 38 small contracts/.test(x)))
+  assert.equal(checkPlace({ ...base, deployerNew: 3, size: 746 }).go, true)
+})
