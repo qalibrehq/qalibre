@@ -64,6 +64,10 @@ export function scouts(db) {
   // Places that are not tokens are read by discover.js, which tells the scout which addresses those are.
   let places = null
   const usePlaces = (p) => { places = p }
+  // What explorers proved on the chain about places Qali passed (catches.js), read on every visit.
+  let caught = null
+  const useCatches = (c) => { caught = c }
+  const withCatches = (f) => (caught && f?.token ? Object.assign(f, caught.about(f.token, f.creator || f.deployer || null)) : f)
 
   const info = (token) => db.get('SELECT address, first_block, symbol, name, creator, creator_src FROM tokens WHERE address = ? COLLATE NOCASE', token)
 
@@ -78,7 +82,7 @@ export function scouts(db) {
 
   /** Read one place from the chain. Facts Qali could not read stay missing, and gate.js counts a missing fact as a failed check. */
   async function read(address) {
-    if (places?.isPlace(address)) return places.read(address)
+    if (places?.isPlace(address)) return withCatches(await places.read(address))
     const token = getAddress(address)
     const row = info(token)
     const top = await head()
@@ -100,7 +104,7 @@ export function scouts(db) {
       // Builder facts only mean something when Qali knows who the builder is.
       if (creator) Object.assign(f, { dev: h.dev, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
     }
-    return f
+    return withCatches(f)
   }
 
   // A return keeps the painting from the first visit, so the free painting quota goes to new places.
@@ -222,5 +226,5 @@ export function scouts(db) {
   /** Would this place pass now? The same checks as a first visit. */
   const judge = (f) => (f.type ? checkPlace(f) : check(f))
 
-  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, judge, keepAs: keep }
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, useCatches, judge, keepAs: keep }
 }

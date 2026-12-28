@@ -17,6 +17,7 @@ import { api } from './api.js'
 import { xbot } from './xbot.js'
 import { passkeys } from './passkeys.js'
 import { scouts } from './scout.js'
+import { catches } from './catches.js'
 import { explorer } from './explore.js'
 import { places } from './places.js'
 import { discovery } from './discover.js'
@@ -58,6 +59,9 @@ const WALLET = 'That address is a wallet, not a token, app or collection. Paste 
 const isWallet = async (a) => { try { const c = await rpc(['eth_getCode', [a, 'latest']]); return c === '0x' } catch { return false } }
 // After the first stamp: milestone returns, streaks, the early-finders ranking and picking where Qali goes next.
 const jr = WANDER ? journey(db, { scouts: sc }) : null
+// Explorers catch what Qali missed, with a transaction as proof; every Qali then reads those catches on every visit.
+const ck = WANDER ? catches(db, { scouts: sc }) : null
+if (WANDER) sc.useCatches(ck)
 const ex = WANDER ? explorer(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, passport: process.env.QALI_PASSPORT || null, trips: process.env.QALI_TRIPS || null, claimed: (t) => pl.get(t), journey: jr, relayerKey: rk, secret: process.env.QALI_TRIP_SECRET || (rk && createHash('sha256').update('qali-trip-secret:' + rk).digest('hex')), scouts: sc }) : null
 const fd = WANDER ? founders(db, { practice: QCHAIN.id === 46630 }) : null
 let wanderJs = null
@@ -295,7 +299,7 @@ const server = createServer(async (req, res) => {
       if (await isWallet(a)) return out(400, { error: WALLET })
       try { const s = await sc.look(a); return out(200, { id: s.id, token: s.token, passed: s.go }) } catch (e) { console.log('look failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
-    if (WANDER && p === '/explorers') return html(explorersPage(jr.ranking(50), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
+    if (WANDER && p === '/explorers') return html(explorersPage((() => { const n = ck.counts(); return jr.ranking(50).map((r) => ({ ...r, caught: n.get(r.user_id) || 0 })) })(), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
     if (WANDER && p === '/api/qali/taste/forget' && req.method === 'POST') {
       if (!user) return out(401, { error: 'Sign in first.' })
       jr.forget(user.id)
@@ -318,7 +322,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && /^\/place\/0x[0-9a-fA-F]{40}$/.test(p)) {
       const t = p.slice(7)
-      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || db.get("SELECT deployer FROM contracts WHERE address = ? COLLATE NOCASE AND type != 'token'", t)?.deployer || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) }))
+      return html(placePage(t, sc.place(t), sc.ofToken(t), { base: cfg.BASE_URL, claim: pl.get(t), creator: db.get('SELECT creator FROM tokens WHERE address = ? COLLATE NOCASE', t)?.creator || db.get("SELECT deployer FROM contracts WHERE address = ? COLLATE NOCASE AND type != 'token'", t)?.deployer || null, chain: QCHAIN, me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id), catches: ck.at(t) }))
     }
     if (WANDER && /^\/badge\/(0x[0-9a-fA-F]{40}|sample)\.svg$/.test(p)) {
       const t = p.slice(7, -4)
@@ -349,6 +353,15 @@ const server = createServer(async (req, res) => {
       if (!c) return out(404, { error: 'No souvenir here.' })
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=600' })
       return res.end(JSON.stringify({ name: c.souvenir, description: `Brought home by Qali from ${s?.name || s?.symbol || 'a place'} on Robinhood Chain.`, image: `${cfg.BASE_URL}${s?.painted ? `/art/${s.id}.jpg` : `/wander/${s?.scene || 'market'}.webp`}`, external_url: `${cfg.BASE_URL}/place/${c.token}` }))
+    }
+    // Catch what Qali missed: a signed-in explorer shows Qali a transaction; only proof on the chain does anything.
+    if (WANDER && p === '/api/place/missed' && req.method === 'POST') {
+      if (!user || !db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return out(401, { error: 'Get your own Qali first, then show it.' })
+      const b = (await json(req)) || {}
+      const t = String(b.token || '').trim(), tx = String(b.tx || '').trim()
+      if (!/^0x[0-9a-fA-F]{40}$/.test(t)) return out(400, { error: 'That place address does not look right.' })
+      if (!allowed('missed:' + user.id, 10)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
+      try { const s = await ck.report(user.id, t, tx); return out(200, { id: s.id, token: s.token }) } catch (e) { return out(400, { error: e.message }) }
     }
     if (WANDER && p === '/api/place/visit' && req.method === 'POST') {
       const b = (await json(req)) || {}
@@ -384,7 +397,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && p === '/qali') {
       const w = user && db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
-      return w ? html(myPage(w, { stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, founder: fd.of(user.id), exploreOn: ex.on, chain: QCHAIN, taste: jr.taste(user.id), streak: jr.streak(user.id), rank: jr.rankOf(user.id), map: jr.map(user.id), picked: jr.picked(user.id), size: jr.nowSize(ex.trips(user.id).map((t) => t.token)) })) : go('/wanderer')
+      return w ? html(myPage(w, { catches: ck.count(user.id), stats: sc.stats(), latest: sc.latest(40), watch: sc.watch(user.id), mine: sc.mine(user.id), counts: sc.counts(user.id), trips: ex.trips(user.id), exploring: ex.active(user.id)?.until || 0, founder: fd.of(user.id), exploreOn: ex.on, chain: QCHAIN, taste: jr.taste(user.id), streak: jr.streak(user.id), rank: jr.rankOf(user.id), map: jr.map(user.id), picked: jr.picked(user.id), size: jr.nowSize(ex.trips(user.id).map((t) => t.token)) })) : go('/wanderer')
     }
     if (WANDER && p === '/wanderer' && user && db.get('SELECT 1 FROM wanderers WHERE user_id = ?', user.id)) return go('/qali')
     if (WANDER && p === '/wanderer') return html(startPage({ id: QCHAIN.id, rpc: QCHAIN.rpc }))

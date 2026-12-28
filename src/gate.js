@@ -4,6 +4,15 @@
 
 const num = (x) => typeof x === 'number' && Number.isFinite(x)
 
+// Catches: an explorer proved on the chain that a place Qali passed went bad (catches.js). The place itself is turned
+// back from then on, and so is every other place from the same maker. No catch is never a failed read.
+const CAUGHT_WORDS = { sold: 'the builder sold', swapped: 'its code was swapped', printed: 'new tokens were printed' }
+const caught = (f) => {
+  if (Array.isArray(f.caught) && f.caught.length) return 'An explorer proved ' + f.caught.map((k) => CAUGHT_WORDS[k] || 'something went wrong').join(' and ') + ' after Qali passed it.'
+  if (num(f.makerCaught) && f.makerCaught > 0) return 'An explorer caught its maker going bad at ' + (f.makerCaught === 1 ? 'another place' : f.makerCaught + ' other places') + ' Qali passed.'
+  return null
+}
+
 /** The checks, in the order Qali explains them. Each returns null when it passes, or the plain reason it fails. */
 const CHECKS = [
   ['crowd', (f) => (!num(f.top10) ? 'Qali could not see who holds it.' : f.top10 >= 60 ? 'A handful of wallets own most of it.' : null)],
@@ -20,6 +29,7 @@ const CHECKS = [
   }],
   ['powers', (f) => (!Array.isArray(f.livePowers) ? 'Qali could not read what the code can do.' : f.livePowers.length ? 'Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null)],
   ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
+  ['caught', caught],
 ]
 
 /** Flags Qali mentions on the postcard but that never turn it back on their own, because they prove nothing about the builder. */
@@ -46,6 +56,7 @@ const PLACE_CHECKS = [
   ['swap', (f) => (f.swap === undefined ? 'Qali could not see who can change the code.' : f.swap === 'wallet' ? 'One wallet can replace its code at any time.' : null)],
   // A maker shipping many contracts is usually a developer iterating, so on its own that is only a note. Qali turns back
   // only when this place is itself a small throwaway contract (under 2 KB of code) from a wallet spraying them out.
+  ['caught', caught],
   ['spree', (f) => (!num(f.deployerNew) ? 'Qali could not read who made it.' : f.deployerNew >= 10 && num(f.size) && f.size < SMALL ? 'Its maker sprayed out ' + f.deployerNew + ' small contracts this week.' : null)],
 ]
 const SMALL = 2048

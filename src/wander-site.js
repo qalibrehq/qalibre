@@ -234,6 +234,7 @@ const FAQ = [
   ['Can I send Qali somewhere myself?', 'Yes. Paste any token, app or collection address at <a href="/go">qalibre.app/go</a>, no account needed, and Qali comes back with a postcard in seconds. With your own Qali, the place also goes on your watchlist, and Qali goes back when something big happens there: it passes 100 or 1,000 wallets, it is still standing a month on, or a check it passed now fails.'],
   ['What is on a postcard?', 'A painting of the place and a short note from Qali. Underneath are the facts, read straight from Robinhood Chain: how many wallets hold it, how much the top ten own, whether the builder sold, and the builder\'s record.'],
   ['What is the Passport?', 'Every place your Qali goes into is stamped in its Passport, from its own account on Robinhood Chain, with the visitor number it got. Visitor #1 means your Qali was there first, and anyone can check it on the chain. Places Qali turned back from are listed too, but never stamped.'],
+  ['What if Qali misses something?', 'Then show it. On the page of any place Qali passed, paste the transaction where the builder sold, the code was swapped or new tokens were printed. Qali reads it on the chain itself, and if it is true, it goes back with an honest postcard, the catch goes in your Passport, and every Qali turns back from the next place that wallet makes. Without proof on the chain, nothing happens.'],
   ['I built a token. How do I use this?', 'Paste your address on the Builders page. Your token gets a public report, a live badge for your site that redraws after every visit, and a free JSON API that wallets and bots can read.'],
   ['Do I need a wallet?', 'No. You sign in with a passkey, which means Face ID, your fingerprint or your phone lock. That passkey owns your Qali\'s own account on Robinhood Chain, and there is nothing to write down.'],
 ['Is this on mainnet?', 'Qali reads Robinhood Chain mainnet to find new places. Its Passport runs on testnet for now, as a practice round: stamps there are for testing, cost you nothing and start fresh on mainnet.'],
@@ -706,13 +707,15 @@ function backSaid(s) {
   const was = typeof m.was === 'number' ? m.was : null
   if (m.key === 'again') return s.go ? `I went back for another look.${typeof size === 'number' ? ` ${big(size)} ${unit}${size === 1 ? '' : 's'} here now${was !== null && was !== size ? `, ${big(was)} on my first visit` : ''}.` : ''} Every check still passes.` : null
   if (m.key === 'turned') return `I came back and turned around at the gate this time. ${s.reasons[0] || ''}`.trim()
+  if (m.key === 'caught') return `${m.by || 'An explorer'} caught something I missed: ${CAUGHT_SAID[m.kind] || 'it went bad'} after I passed it. I read the transaction on the chain and it is true, so I turn back here now, and every Qali turns back from this maker's next place too.`
   if (m.key === 'month') return `I came back a month on, and it is still here.${typeof size === 'number' ? ` ${big(size)} ${unit}${size === 1 ? '' : 's'} now.` : ''} Nothing on the chain has changed for the worse.`
   return `I came back because it grew.${was !== null ? ` On my first visit there ${was === 1 ? 'was' : 'were'} ${big(was)} ${unit}${was === 1 ? '' : 's'}.` : ''} Now there are ${big(size)}, and every check still passes.`
 }
+const CAUGHT_SAID = { sold: 'the builder sold', swapped: 'its code was swapped', printed: 'new tokens were printed' }
 /** The stamp on a postcard from a return: what happened, in a word or two. */
-const backStamp = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return s.go ? ['rt', 'LOOKED AGAIN', 'Still fine'] : ['no', 'QALI', 'Turned back']; if (m.key === 'turned') return ['no', 'BACK AGAIN', 'Turned back']; if (m.key === 'month') return ['rt', 'A MONTH ON', 'Still here']; return ['rt', 'IT GREW', { size100: '100+', size1000: '1,000+', size10000: '10K+' }[m.key]] }
+const backStamp = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return s.go ? ['rt', 'LOOKED AGAIN', 'Still fine'] : ['no', 'QALI', 'Turned back']; if (m.key === 'turned') return ['no', 'BACK AGAIN', 'Turned back']; if (m.key === 'caught') return ['no', 'CAUGHT', 'Turned back']; if (m.key === 'month') return ['rt', 'A MONTH ON', 'Still here']; return ['rt', 'IT GREW', { size100: '100+', size1000: '1,000+', size10000: '10K+' }[m.key]] }
 /** One line for a return in a list. */
-const backLine = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return 'Looked again, still fine'; if (m.key === 'turned') return null; if (m.key === 'month') return 'A month on, still here'; const f = s.facts; return `Back again: ${big(f.type ? f.uses : f.holders)} ${f.type ? 'transactions' : 'wallets'} now` }
+const backLine = (s) => { const m = s.facts?.milestone; if (!m) return null; if (m.key === 'again') return 'Looked again, still fine'; if (m.key === 'turned' || m.key === 'caught') return null; if (m.key === 'month') return 'A month on, still here'; const f = s.facts; return `Back again: ${big(f.type ? f.uses : f.holders)} ${f.type ? 'transactions' : 'wallets'} now` }
 
 export function said(s) {
   const f = s.facts || {}, n = f.holders
@@ -739,8 +742,8 @@ export function postcard(s, scarf = 'sunset', { share = true, trip = null, explo
   const url = `/p/${s.id}`
   const x = `https://x.com/intent/post?text=${encodeURIComponent(`${s.kind === 'return' && s.facts?.milestone && s.go ? 'Qali went back to' : 'Qali visited'} ${s.symbol ? '$' + s.symbol : s.name || 'a new place'} on Robinhood Chain and ${s.go ? 'every check passed' : 'turned back'}.\n\n${s.token}`)}&url=${encodeURIComponent('https://qalibre.app' + url)}`
   return `<article class="pc${s.go ? '' : ' back'}" style="--r:${((parseInt(s.token.slice(-2), 16) % 7) - 3) * 0.25}deg"><div class="pc-card"><div class="pc-art" style="background-image:url(${img})"><img class="me" src="${wear(scarf)}" alt=""><div class="stamp ${st[0]}"><span>${st[1]}<b>${st[2]}</b>ON CHAIN</span></div></div>
-<div class="pc-body"><div class="pc-note"><div class="to">${trip ? 'QALI WENT IN' : s.kind === 'return' ? (s.facts?.milestone?.key === 'again' ? (s.go ? 'ANOTHER LOOK' : 'FROM QALI') : s.facts?.milestone ? 'BACK AGAIN' : 'BACK AGAIN, A WEEK LATER') : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
-<div class="pc-foot"><span>${ago(s.at)} · ${s.token.slice(0, 6)}…${s.token.slice(-4)}</span><span>${trip?.tx && explorer ? `<a href="${explorer}/tx/${trip.tx}" target="_blank" rel="noopener">Stamp on chain</a>` : ''}${share ? `<a href="${url}">Open</a><a href="${x}" target="_blank" rel="noopener">Share</a>` : ''}</span></div></article>`
+<div class="pc-body"><div class="pc-note"><div class="to">${trip ? 'QALI WENT IN' : s.kind === 'return' ? (s.facts?.milestone?.key === 'again' ? (s.go ? 'ANOTHER LOOK' : 'FROM QALI') : s.facts?.milestone?.key === 'caught' ? 'WHAT I MISSED' : s.facts?.milestone ? 'BACK AGAIN' : 'BACK AGAIN, A WEEK LATER') : 'FROM QALI'}</div><h3>${title}${sym}</h3><p>${note}</p></div><ul class="pc-facts">${factLines(s).map(([t, c]) => `<li${c ? ` class="${c}"` : ''}>${esc(t)}</li>`).join('')}</ul></div></div>
+<div class="pc-foot"><span>${ago(s.at)} · ${s.token.slice(0, 6)}…${s.token.slice(-4)}</span><span>${trip?.tx && explorer ? `<a href="${explorer}/tx/${trip.tx}" target="_blank" rel="noopener">Stamp on chain</a>` : ''}${s.facts?.milestone?.key === 'caught' && /^0x[0-9a-f]{64}$/.test(s.facts.milestone.tx || '') ? `<a href="https://explorer.chain.robinhood.com/tx/${s.facts.milestone.tx}" target="_blank" rel="noopener">The proof</a>` : ''}${share ? `<a href="${url}">Open</a><a href="${x}" target="_blank" rel="noopener">Share</a>` : ''}</span></div></article>`
 }
 
 const ICON = {
@@ -871,7 +874,7 @@ const tripRow = (t, size) => `<li class="row in"><a href="/place/${t.token}"><sp
 const mapRow = (s, picked) => `<li class="row ok mp"><a href="/place/${s.token}"><span class="dot">${ok}</span><span><b>${esc(placeName(s))}${s.symbol ? `<span>$${esc(s.symbol)}</span>` : ''}</b><small>Every check passed · ${ago(s.at)}</small></span></a><button data-pick="${s.token}" aria-pressed="${!!picked && picked.toLowerCase() === s.token.toLowerCase()}">${picked && picked.toLowerCase() === s.token.toLowerCase() ? 'Going first' : 'Go next'}</button></li>`
 
 /** Your Qali, signed in. Home: today on the chain, your watchlist and the newest launches. */
-export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null, founder = null, streak = 0, rank = null, map = [], picked = null, size = null, taste = { n: 0, ready: false, lean: [] } } = {}) {
+export function myPage(w, { catches = 0, stats = {}, watch = [], latest = [], mine = [], counts = { places: 0, safe: 0 }, trips = [], exploring = 0, exploreOn = false, chain = null, founder = null, streak = 0, rank = null, map = [], picked = null, size = null, taste = { n: 0, ready: false, lean: [] } } = {}) {
   const name = esc(w.name), scarf = SCARVES.some(([k]) => k === w.scarf) ? w.scarf : 'sunset'
   // On testnet the Passport is a practice round: say so where stamps are made and shown, and where to tell us what broke.
   const practice = chain?.id === 46630 ? `<p class="tn">This is the practice round, on Robinhood Chain testnet. Stamps here are for testing and start fresh on mainnet. Something wrong? <a href="https://x.com/qalibrehq" target="_blank" rel="noopener">Tell us on X</a>.</p>` : ''
@@ -930,8 +933,8 @@ export function myPage(w, { stats = {}, watch = [], latest = [], mine = [], coun
 <section class="v2" id="v-pass"><div class="k">Passport</div><h2 style="font-weight:800;font-size:clamp(30px,4vw,48px);letter-spacing:-.045em">Everywhere ${name} <em style="font-style:normal;color:var(--blue)">has been.</em></h2>
  ${practice}
  ${founding}
- <div class="tally"><div><b>${trips.length}</b><span>PLACES</span></div><div><b>${firsts}</b><span>FIRST VISITOR</span></div><div><b>${rank ? rank.early : 0}</b><span>EARLY FINDS</span></div><div><b>${streak}</b><span>DAYS IN A ROW</span></div></div>
- <p class="tn">${rank ? `${name} is number ${rank.rank} among explorers. ` : ''}An early find is a place where ${name} was one of the first 10 visitors and that now has 100 wallets or more. ${streak >= 7 ? `Seven days in a row: ${name} gets a fourth trip each day.` : `Seven days in a row earns ${name} a fourth trip each day.`} ${name}'s name shows on the early finders list, never your address. <a href="/explorers">See the best early finders</a></p>
+ <div class="tally"><div><b>${trips.length}</b><span>PLACES</span></div><div><b>${firsts}</b><span>FIRST VISITOR</span></div><div><b>${rank ? rank.early : 0}</b><span>EARLY FINDS</span></div><div><b>${streak}</b><span>DAYS IN A ROW</span></div>${catches ? `<div><b>${catches}</b><span>CAUGHT</span></div>` : ''}</div>
+ <p class="tn">${rank ? `${name} is number ${rank.rank} among explorers. ` : ''}An early find is a place where ${name} was one of the first 10 visitors and that now has 100 wallets or more. ${streak >= 7 ? `Seven days in a row: ${name} gets a fourth trip each day.` : `Seven days in a row earns ${name} a fourth trip each day.`} ${name}'s name shows on the early finders list, never your address. ${catches ? `${name} caught ${catches === 1 ? 'one thing' : catches + ' things'} Qali missed, proven on the chain. ` : ''}<a href="/explorers">See the best early finders</a></p>
  ${trips.length ? `<div class="stamps">${tripStamps(trips)}</div>` : `<p class="empty" style="margin-top:24px">No stamps yet. Every place ${name} goes into is stamped here with its visitor number, from ${name}'s own account on the chain, so an early find can be proven later.</p>`}
  ${back.length ? `<h3 class="sub">Turned back from</h3><div class="stamps small">${stampsOf(back)}</div>` : ''}
  ${chain?.explorer ? `<p class="onchain"><a href="${chain.explorer}/address/${w.address}" target="_blank" rel="noopener">See ${name}'s Passport on the chain</a></p>` : ''}</section>
@@ -1032,11 +1035,12 @@ const FIXES = {
   used: 'Get people using it. Qali goes in once it has ten transactions.',
   lookalike: 'Use a name in plain letters. Names that imitate known ones with lookalike letters are always turned back.',
   swap: 'Put the upgrade rights behind a group wallet or a timelock, or give them up, so one wallet cannot swap the code.',
+  caught: 'This stays on the record. An explorer proved it on the chain, and every place from the same wallet is turned back after it.',
   spree: 'Ship the real contract rather than many small throwaway ones. Ten or more small contracts from one wallet in a week turns it back; full contracts, however many, never do.',
 }
 
 /** A place: the newest postcard, every visit, and what the builder can do with it. */
-export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null, me = null } = {}) {
+export function placePage(token, s, visits, { base = 'https://qalibre.app', claim = null, creator = null, chain = null, me = null, catches = [] } = {}) {
   const nm = s ? esc(placeName(s)) : 'A place Qali has not visited'
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
@@ -1053,6 +1057,7 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
 <aside class="side">
  <h2>Every visit</h2>${visits.length ? `<ul class="tl">${visits.slice().reverse().map((v) => `<li><span>${v.kind === 'return' ? 'Went back' : 'First visit'} · ${new Date(v.at * 1000).toUTCString().slice(5, 16)}</span><b class="${v.go ? 'g' : 'r'}">${v.go ? 'Passed' : 'Turned back'}</b></li>`).join('')}</ul>` : '<p>None yet.</p>'}
  <p>Qali goes back when the place passes 100 or 1,000 wallets or transactions, a month on, or if a check it passed now fails.</p>
+ ${missedPart(token, s, me, catches)}
  ${claimPart(token, s, claim, creator, chain)}
  ${failed.length || unread ? `<h2>What it takes to pass</h2><p>For the next visit:</p><ul class="fix">${failed.map((k) => `<li>${FIXES[k]}</li>`).join('')}${unread ? '<li>Some of the chain could not be read on this visit, and Qali never goes in on a guess. Ask Qali to look again and it reads everything fresh.</li>' : ''}</ul>` : ''}
  <h2>Put the badge on your site</h2><p>It updates itself after every visit, so it always shows what Qali found last.</p>
@@ -1075,6 +1080,9 @@ const hex='0x'+Array.from(new TextEncoder().encode(m.message)).map((x)=>x.toStri
 const sig=await window.ethereum.request({method:'personal_sign',params:[hex,acct]})
 cb.textContent='Saving on the chain…';await post('/api/place/claim',{message:m.message,signature:sig});location.reload()}
 catch(x){ce.textContent=x.code===4001?'Not signed. Nothing changed.':(x.message||'That did not work.');cb.disabled=false;cb.textContent='Claim with the builder wallet'}})}
+const mf=document.getElementById('mf');if(mf){const mb=document.getElementById('mb'),me=document.getElementById('merr')
+mf.addEventListener('submit',async(ev)=>{ev.preventDefault();me.textContent='';mb.disabled=true;mb.textContent='Qali is reading it…'
+try{const r=await fetch('/api/place/missed',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:'${token}',tx:mf.elements.tx.value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.replace('/p/'+j.id)}catch(x){me.textContent=x.message||'Qali could not read it.';mb.disabled=false;mb.textContent='Show Qali'}})}
 const f=document.getElementById('vf'),b=document.getElementById('vb'),e=document.getElementById('verr')
 f.addEventListener('submit',async(ev)=>{ev.preventDefault();b.disabled=true;b.textContent='Qali is on the way…';e.textContent=''
 try{const r=await fetch('/api/place/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:'${token}'})});const j=await r.json();if(!r.ok)throw new Error(j.error);location.reload()}catch(x){e.textContent=x.message||'Qali could not get there.';b.disabled=false;b.textContent='Try again'}})})()</script></body></html>`
@@ -1089,6 +1097,14 @@ function back(me) {
 <script>(()=>{const b=document.getElementById('back');let r;try{r=new URL(document.referrer)}catch{return}if(r.origin!==location.origin)return
 const P=${JSON.stringify(PAGES)};if(r.pathname==='/qali'){b.href='/qali'+r.hash}else if(!${me ? 'true' : 'false'}&&P[r.pathname]){b.href=r.pathname;b.lastElementChild.textContent='Back to '+P[r.pathname];b.hidden=false}else return
 b.addEventListener('click',(e)=>{if(history.length>1){e.preventDefault();history.back()}})})()</script>`
+}
+
+/** Catch what Qali missed: on a place Qali passed, anyone with a Qali can show it a transaction that proves otherwise. */
+function missedPart(token, s, me, list) {
+  const done = list.length ? `<ul class="tl">${list.map((c) => `<li><span>${esc(c.name || 'An explorer')} · ${new Date(c.at * 1000).toUTCString().slice(5, 16)}</span><b class="r">${esc(CAUGHT_SAID[c.kind] || 'Caught')}</b></li>`).join('')}</ul>` : ''
+  if (!s?.go) return list.length ? `<h2>Caught by explorers</h2><p>What explorers proved on the chain after Qali passed it.</p>${done}` : ''
+  return `<h2>Did Qali miss something?</h2><p>If the builder sold, the code was swapped or new tokens were printed after Qali passed it, paste the transaction. Qali reads it on the chain itself. If it is true, Qali goes back and says so, and the catch goes in your Passport.</p>${done}
+ ${me ? `<form class="cl" id="mf"><label>Transaction<input name="tx" placeholder="0x…" spellcheck="false" autocomplete="off" required pattern="0x[0-9a-fA-F]{64}"></label><button id="mb">Show Qali</button><div class="err" id="merr" role="status"></div></form>` : `<a class="tx" href="/wanderer">Get your own Qali to report it →</a>`}`
 }
 
 /** The builder's part of a place page: what a claimed place gives, or how to claim it. */
@@ -1140,7 +1156,7 @@ ${list.some((s) => !s.go) ? `<h3 class="tb">Turned back</h3><p class="tbl">Place
 
 /** The best early finders: explorers ranked by places they reached among the first visitors that later grew. */
 export function explorersPage(list, { me = null } = {}) {
-  const line = (r) => `<li class="row in lb"><div><span class="dot">${r.rank}</span><img src="${wear(SCARVES.some(([k]) => k === r.scarf) ? r.scarf : 'sunset')}" alt="" width="40" height="45"><span><b>${esc(r.name)}${me && me.name === r.name ? '<span>you</span>' : ''}</b><small>${r.early} early find${r.early === 1 ? '' : 's'} · ${r.stamps} stamp${r.stamps === 1 ? '' : 's'}</small></span></div></li>`
+  const line = (r) => `<li class="row in lb"><div><span class="dot">${r.rank}</span><img src="${wear(SCARVES.some(([k]) => k === r.scarf) ? r.scarf : 'sunset')}" alt="" width="40" height="45"><span><b>${esc(r.name)}${me && me.name === r.name ? '<span>you</span>' : ''}</b><small>${r.early} early find${r.early === 1 ? '' : 's'} · ${r.stamps} stamp${r.stamps === 1 ? '' : 's'}${r.caught ? ` · ${r.caught} caught` : ''}</small></span></div></li>`
   return `${head('Best early finders · Qalibre', 'The explorers whose Qali got to new places on Robinhood Chain first, before they grew.', START_CSS + MY_CSS + DASH_CSS + PUB_CSS + '.lb>div{display:grid;grid-template-columns:40px 40px minmax(0,1fr);gap:14px;align-items:center;padding:14px 0}.lb img{width:40px;height:auto}.lb .dot{font:800 15px B,system-ui}')}<body class="me-app pub">${nav('/explorers')}
 <main class="pubw"><div class="k">Explorers</div><h2 class="th">Who got there <em>first.</em></h2><p class="lead">An early find is a place where a Qali was one of the first 10 visitors, and that now has 100 or more wallets, or transactions for an app. Every visitor number is a stamp on the chain, so nobody can claim one they did not earn.</p>
 ${list.length ? `<ul class="rows" style="max-width:640px">${list.map(line).join('')}</ul>` : '<p class="none">No stamps yet. The first explorers show up here as soon as their Qali goes in somewhere.</p>'}
