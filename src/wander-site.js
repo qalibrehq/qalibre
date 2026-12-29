@@ -41,7 +41,7 @@ body.inside nav .menu{color:#FBF8F1}
 .sheet-in>span{color:var(--blue)}
 .sheet-in .cta{margin-top:24px;text-align:center}
 .sheet-social{display:flex;gap:12px;margin-top:22px;justify-content:center}
-.fsoc{display:none}
+.fsoc{display:none}.fsoc a{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,color .2s}
 .sheet-social a{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 body.open{overflow:hidden}
 body.open nav{background:var(--paper)!important;box-shadow:0 1px 0 var(--line)!important}
@@ -87,14 +87,14 @@ footer li a:hover{color:var(--blue)}
 body.home footer{background:#16173C;color:#FBF8F1;border-color:rgba(255,255,255,.08)}
 body.home footer .about,body.home footer h4,body.home footer .base{color:rgba(251,248,241,.55)}
 body.home footer li a:hover,body.home footer li span{color:#FFE3A8}
-body.home .social a,body.dusk .social a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-body.home .social a:hover,body.dusk .social a:hover{background:#FBF8F1;color:#16173C}
+body.home .social a,body.dusk .social a,body.home .fsoc a,body.dusk .fsoc a{color:#FBF8F1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+body.home .social a:hover,body.dusk .social a:hover,body.home .fsoc a:hover,body.dusk .fsoc a:hover{background:#FBF8F1;color:#16173C}
 body.dusk footer li a:hover{color:#FFE3A8}
 footer .base{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;font-family:M;font-size:12px;letter-spacing:.06em;color:var(--mute)}
 @media (max-width:860px){
  .links a:not(.cta),.links span{display:none}
  .soc{display:none}
- .fsoc{display:flex;gap:12px;margin-top:22px}.fsoc a{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+ .fsoc{display:flex;gap:12px;margin-top:22px}.fsoc a{width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
  .menu{display:block}
  .links .cta{padding:10px 16px;font-size:14px}
  .two{grid-template-columns:1fr}
