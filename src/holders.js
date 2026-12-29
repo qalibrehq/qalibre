@@ -8,6 +8,14 @@ const ZERO = '0x0000000000000000000000000000000000000000'
 const who = (t) => getAddress('0x' + t.slice(26))
 const pct = (x, total) => (total ? Number((x * 10000n) / total) / 100 : 0)
 
+/** True when the logs Qali read start after the token was made: some wallet sends more than it ever
+ *  received, or no mint is in sight. Shares worked out from such a window are wrong, so none are given. */
+export function partial(minted, bal) {
+  if (minted <= 0n) return true
+  for (const [w, v] of bal) if (w !== ZERO && v < 0n) return true
+  return false
+}
+
 /** Holder picture of a token from its first block to now. `dev` is the creator, if known. */
 export async function holders(token, fromBlock, toBlock, dev = null) {
   const list = await logs({ address: token, topics: [TRANSFER] }, fromBlock, toBlock)
@@ -34,6 +42,7 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
   }
   const burned = (bal.get(DEAD) || 0n) + (bal.get(ZERO) || 0n)
   const supply = minted - burned
+  if (partial(minted, bal) || supply <= 0n) return null // history starts after the launch, shares would be wrong
   const skip = new Set([ZERO, DEAD, POOL_MANAGER])
   const dust = supply / 100000n // under 0.001% is noise
   const wallets = [...bal].filter(([w, v]) => v > dust && !skip.has(w)).sort((a, b) => (b[1] > a[1] ? 1 : -1))
