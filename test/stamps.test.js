@@ -23,3 +23,10 @@ test('a visit with nothing to add ends on one full stop', () => {
   const card = postcard(place, 'sunset', { trip: { visitor: 12 } })
   assert.doesNotMatch(card, /\. \.|\.\./)
 })
+
+test('counts read like a person wrote them', () => {
+  const one = postcard({ ...place, facts: { holders: 1, flags: [] } }, 'sunset')
+  assert.match(one, /1 wallet holds it/)
+  const many = postcard({ ...place, facts: { type: 'nft', uses: 7796, flags: [] } }, 'sunset')
+  assert.match(many, /7,796 transactions so far/)
+})

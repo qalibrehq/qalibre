@@ -172,8 +172,10 @@ export function scouts(db) {
     const token = getAddress(address)
     const fresh = db.get('SELECT id FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
     if (fresh) return get(fresh.id)
-    const before = ofToken(token).find((x) => x.kind === 'first')
-    if (!before) return visit(token, 'first', 'sent')
+    const firsts = ofToken(token).filter((x) => x.kind === 'first')
+    const before = firsts.find((x) => x.go) || firsts[0]
+    // Never in yet (every earlier look turned back): this look is a first visit, not a "still fine".
+    if (!before || !before.go) return visit(token, 'first', 'sent')
     // Someone sent Qali back to a place it knows: a second look, said as such, never "a week later".
     const f = await read(token)
     f.milestone = { key: 'again', was: before.facts?.type ? before.facts.uses ?? null : before.facts?.holders ?? null, since: before.at }

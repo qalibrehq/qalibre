@@ -670,7 +670,7 @@ export const placeName = (s) => s?.name || s?.symbol || KIND[s?.facts?.type] || 
 function placeLines(s) {
   const f = s.facts, out = [], bad = new Set(s.reasons)
   out.push([{ app: 'An app, not a token', nft: 'An NFT collection', multi: 'A collection of items' }[f.type] || 'A new contract', ''])
-  if (typeof f.uses === 'number') out.push([f.uses + ' transaction' + (f.uses === 1 ? '' : 's') + ' so far', f.uses >= 50 ? 'good' : f.uses < 10 && !(f.name && f.copies >= 10) ? 'bad' : ''])
+  if (typeof f.uses === 'number') out.push([big(f.uses) + ' transaction' + (f.uses === 1 ? '' : 's') + ' so far', f.uses >= 50 ? 'good' : f.uses < 10 && !(f.name && f.copies >= 10) ? 'bad' : ''])
   if (f.copies) out.push(['Its code now runs in ' + f.copies + ' other contract' + (f.copies === 1 ? '' : 's'), 'note'])
   if (f.swap === null) out.push(['Nobody can replace its code', 'good'])
   else if (f.swap === 'group') out.push(['A group wallet can change the code', 'note'])
@@ -684,7 +684,7 @@ export function factLines(s) {
   if (s.facts?.type) return placeLines(s)
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
-  if (typeof f.holders === 'number' && f.holders > 0) out.push([f.holders + ' wallet' + (f.holders === 1 ? '' : 's') + ' hold it', f.holders >= 30 ? 'good' : ''])
+  if (typeof f.holders === 'number' && f.holders > 0) out.push([big(f.holders) + (f.holders === 1 ? ' wallet holds it' : ' wallets hold it'), f.holders >= 30 ? 'good' : ''])
   if (typeof f.top10 === 'number' && f.holders > 0 && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
@@ -726,10 +726,10 @@ export function said(s) {
   if (b) return b
   if (f.type) {
     if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim()
-    const u = typeof f.uses === 'number' ? `${f.uses} transaction${f.uses === 1 ? '' : 's'} here so far` : 'People are already using it'
+    const u = typeof f.uses === 'number' ? `${big(f.uses)} transaction${f.uses === 1 ? '' : 's'} here so far` : 'People are already using it'
     return s.kind === 'return' ? `I came back a week later. ${u}, and nothing on the chain has changed for the worse.` : `${u}. ${f.swap === null ? 'Nobody can swap its code, and nothing' : 'Nothing'} on the chain worried me.`
   }
-  const who = typeof n === 'number' && n > 0 ? `${n} wallet${n === 1 ? '' : 's'} here so far` : ''
+  const who = typeof n === 'number' && n > 0 ? `${big(n)} wallet${n === 1 ? '' : 's'} here so far` : ''
   if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim() + (s.reasons.length > 1 ? ` ${s.reasons.length - 1} more thing${s.reasons.length > 2 ? 's' : ''} worried me too.` : '')
   if (s.kind === 'return') return `I came back a week later. ${who ? who.charAt(0).toUpperCase() + who.slice(1) + ', and' : 'And'} nothing on the chain has changed for the worse.`
   return `${who ? who.charAt(0).toUpperCase() + who.slice(1) + '. ' : ''}${f.devSold === false ? "The builder hasn't sold, and " : ''}${f.devSold === false ? 'nothing' : 'Nothing'} on the chain worried me.`
@@ -1188,28 +1188,4 @@ async function go(){const v=a.value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(v)){e.
 e.textContent='';b.disabled=true;g.classList.add('on');history.replaceState(null,'','/go/'+v)
 try{const r=await fetch('/api/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:v})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');location.replace('/p/'+j.id)}catch(x){e.textContent=x.message;g.classList.remove('on');b.disabled=false}}
 f.addEventListener('submit',(ev)=>{ev.preventDefault();go()});if(a.value)go()})()</script></body></html>`
-}
-
-// A page that does not exist: Qali went looking and found nothing there.
-const LOST_CSS = `
-.lost{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px}
-.lost .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(30px,5vw,80px);align-items:center}
-.lost .k{font-family:M;font-size:13px;letter-spacing:.18em;color:var(--blue)}
-.lost h1{font-weight:800;font-size:clamp(44px,5.6vw,84px);letter-spacing:-.055em;line-height:.94;margin-top:16px}
-.lost h1 em{font-style:normal;color:var(--blue)}
-.lost p{font-weight:500;font-size:clamp(17px,1.4vw,20px);line-height:1.55;color:var(--mute);max-width:470px;margin-top:22px}
-.lost .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
-.lost .lg{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(11,27,63,.18)}.lost .lg:hover{background:rgba(11,27,63,.05)}
-.lost img{width:100%;max-width:460px;height:auto;justify-self:center;mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
-@media (max-width:860px){.lost .wrap{grid-template-columns:1fr;text-align:center}.lost p{margin-left:auto;margin-right:auto}.lost .end{justify-content:center}.lost img{max-width:250px;order:-1;margin:-20px auto -50px}.lost{padding-top:96px}}`
-
-export function lostPage(why) {
-  const say = why ? String(why).replace(/<[^>]+>/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) : 'Qali went to this address and found nothing there. The link may be old, or a letter may be off.'
-  return `${head('Not found · Qalibre', 'Qali looked, but there is nothing at this address.', PAGE_CSS + LOST_CSS)}
-<body>${nav('')}
-<main class="lost"><div class="wrap"><div><div class="k">404</div><h1>Nothing <em>here.</em></h1>
-<p>${say}</p>
-<div class="end"><a class="cta" href="/">Back home</a><a class="cta lg" href="/today">See today’s postcards</a></div></div>
-<img src="/wander/film/f_000.webp" alt="Qali holding a magnifying glass" width="1008" height="1008"></div></main>
-${footer('')}</body></html>`
 }
