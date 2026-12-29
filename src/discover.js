@@ -7,7 +7,7 @@
 // code, seen for the first time. It is only visited once people use it: Qali waits, counts the transactions, and then
 // runs the checks made for apps (gate.js, checkPlace).
 import { keccak256, getAddress } from 'viem'
-import { rpc, head } from './chain.js'
+import { rpc, head, logs } from './chain.js'
 import { inspect } from './inspect.js'
 
 const now = () => Math.floor(Date.now() / 1000)
@@ -162,8 +162,8 @@ export function discovery(db) {
 
   /** How many transactions touched a place since it appeared: every transaction where it logged something. */
   async function uses(address, block) {
-    const logs = await rpc(['eth_getLogs', [{ address, fromBlock: hex(block), toBlock: 'latest' }]])
-    return new Set(logs.map((l) => l.transactionHash)).size
+    const list = await logs({ address }, block, await head())
+    return new Set(list.map((l) => l.transactionHash)).size
   }
 
   /** Who can replace the code: null when nobody can, 'group' for a contract such as a multisig, 'wallet' for one person. */
@@ -180,12 +180,13 @@ export function discovery(db) {
   }
 
   /** Read one place from the chain. Facts Qali could not read stay missing, and the checks count those as failed. */
-  async function read(address) {
+  async function read(address, hint = null) {
     const a = getAddress(address)
-    const row = db.get('SELECT * FROM contracts WHERE address = ? COLLATE NOCASE', a)
+    // `hint` is a place Qali was sent to but never indexed (an older collection): where it began and who made it.
+    const row = db.get('SELECT * FROM contracts WHERE address = ? COLLATE NOCASE', a) || (hint && { copies: 0, name: null, ...hint })
     const code = await inspect(a).catch(() => null)
     const f = { token: a, type: row?.type || 'app', name: row?.name || null, symbol: null, deployer: row?.deployer || null, copies: row?.copies || 0 }
-    f.ageHours = row ? Math.max(0, (now() - row.at) / 3600) : null
+    f.ageHours = row?.at ? Math.max(0, (now() - row.at) / 3600) : null
     f.uses = row ? await uses(a, row.block).catch(() => null) : null
     f.swap = code?.contract ? await swapper(code).catch(() => undefined) : undefined
     f.size = code?.size ?? null

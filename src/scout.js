@@ -3,9 +3,10 @@
 // (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
-import { head, rpc } from './chain.js'
+import { head, rpc, labels } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
+import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
 
@@ -86,15 +87,21 @@ export function scouts(db) {
     const token = getAddress(address)
     const row = info(token)
     const top = await head()
-    const from = row?.first_block ?? Math.max(0, top - 5_250_000)
-    const creator = row?.creator || null
+    // A place Qali never watched launch: find its first mint and read everything from there.
+    const born = row ? null : await origin(token, top).catch(() => null)
+    const tag = row ? null : (await labels([token]).catch(() => []))[0] || null
+    if (!row && places && await isCollection(token)) {
+      return withCatches(await places.read(token, born && { type: 'nft', block: born.block, deployer: born.maker, at: born.at, name: tag?.name || null }))
+    }
+    const from = row?.first_block ?? born?.block ?? Math.max(0, top - 5_250_000)
+    const creator = row?.creator || born?.maker || null
     const [code, h, blk] = await Promise.all([
       inspect(token).catch(() => null),
       holders(token, from, top, creator).catch(() => null),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
     ])
     const f = {
-      token, symbol: row?.symbol || null, name: row?.name || null, creator, pons: row?.creator_src === 'pons',
+      token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons',
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
