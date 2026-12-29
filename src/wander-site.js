@@ -1189,3 +1189,27 @@ e.textContent='';b.disabled=true;g.classList.add('on');history.replaceState(null
 try{const r=await fetch('/api/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({address:v})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Qali could not get there.');location.replace('/p/'+j.id)}catch(x){e.textContent=x.message;g.classList.remove('on');b.disabled=false}}
 f.addEventListener('submit',(ev)=>{ev.preventDefault();go()});if(a.value)go()})()</script></body></html>`
 }
+
+// A page that does not exist: Qali went looking and found nothing there.
+const LOST_CSS = `
+.lost{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px}
+.lost .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(30px,5vw,80px);align-items:center}
+.lost .k{font-family:M;font-size:13px;letter-spacing:.18em;color:var(--blue)}
+.lost h1{font-weight:800;font-size:clamp(44px,5.6vw,84px);letter-spacing:-.055em;line-height:.94;margin-top:16px}
+.lost h1 em{font-style:normal;color:var(--blue)}
+.lost p{font-weight:500;font-size:clamp(17px,1.4vw,20px);line-height:1.55;color:var(--mute);max-width:470px;margin-top:22px}
+.lost .end{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.lost .lg{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(11,27,63,.18)}.lost .lg:hover{background:rgba(11,27,63,.05)}
+.lost img{width:100%;max-width:460px;height:auto;justify-self:center;mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
+@media (max-width:860px){.lost .wrap{grid-template-columns:1fr;text-align:center}.lost p{margin-left:auto;margin-right:auto}.lost .end{justify-content:center}.lost img{max-width:250px;order:-1;margin:-20px auto -50px}.lost{padding-top:96px}}`
+
+export function lostPage(why) {
+  const say = why ? String(why).replace(/<[^>]+>/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) : 'Qali went to this address and found nothing there. The link may be old, or a letter may be off.'
+  return `${head('Not found · Qalibre', 'Qali looked, but there is nothing at this address.', PAGE_CSS + LOST_CSS)}
+<body>${nav('')}
+<main class="lost"><div class="wrap"><div><div class="k">404</div><h1>Nothing <em>here.</em></h1>
+<p>${say}</p>
+<div class="end"><a class="cta" href="/">Back home</a><a class="cta lg" href="/today">See today’s postcards</a></div></div>
+<img src="/wander/film/f_000.webp" alt="Qali holding a magnifying glass" width="1008" height="1008"></div></main>
+${footer('')}</body></html>`
+}

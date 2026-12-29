@@ -26,7 +26,7 @@ import { journey } from './journey.js'
 import { createHash } from 'node:crypto'
 import { postcardCard, pageCard } from './share.js'
 const cardCache = new Map()
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp, lostPage } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -42,6 +42,7 @@ cfg.XBOT_ON = bot.on
 const acct = accounts(db, push, cfg)
 // Qalibre Wanderer (passkey sign-in and your own Qali). On by default; set WANDERER_ON=0 to turn it off.
 const WANDER = process.env.WANDERER_ON !== '0'
+const nf = (env, why) => (WANDER ? lostPage(why) : notFound(env, why))
 const pk = passkeys(db, cfg)
 db.run('CREATE TABLE IF NOT EXISTS wanderers (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL UNIQUE, validator TEXT NOT NULL, created INTEGER NOT NULL)')
 try { db.run("ALTER TABLE wanderers ADD COLUMN scarf TEXT NOT NULL DEFAULT 'sunset'") } catch {} // older databases
@@ -189,7 +190,7 @@ const server = createServer(async (req, res) => {
         return out(200, { ok: true, next: r.user.onboarded ? safeNext(b?.next) : '/welcome' })
       } catch (e) { return out(400, { ok: false, error: e.message }) }
     }
-    if (p === '/auth/x') return acct.xOn() ? go(acct.xStart(safeNext(url.searchParams.get('next')))) : html(notFound(env), 404)
+    if (p === '/auth/x') return acct.xOn() ? go(acct.xStart(safeNext(url.searchParams.get('next')))) : html(nf(env), 404)
     if (p === '/auth/x/callback') {
       try {
         const r = await acct.xFinish(url.searchParams.get('code'), url.searchParams.get('state'), user)
@@ -372,7 +373,7 @@ const server = createServer(async (req, res) => {
     }
     if (WANDER && /^\/p\/\d+$/.test(p)) {
       const s = sc.get(Number(p.slice(3)))
-      return s ? html(postcardPage(s, { me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) })) : html(notFound(env), 404)
+      return s ? html(postcardPage(s, { me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) })) : html(nf(env), 404)
     }
     // Share cards: one per postcard, drawn on first ask and kept; the send and builders pages have their own.
     if (WANDER && /^\/card\/(p\/\d+|go|builders)\.png$/.test(p)) {
@@ -451,7 +452,7 @@ const server = createServer(async (req, res) => {
     const png = p.match(/^\/r\/(\d+)\.png$/)
     if (png) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(png[1]))
-      if (!w) return html(notFound(env), 404)
+      if (!w) return html(nf(env), 404)
       const img = await receiptCard(w, w.status === 'done' ? judge(w) : null, cfg.BASE_URL)
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': w.status === 'done' ? 'public, max-age=86400' : 'public, max-age=60' })
       return res.end(img)
@@ -464,25 +465,25 @@ const server = createServer(async (req, res) => {
     const t = p.match(/^\/t\/(0x[a-fA-F0-9]{40})$/)
     if (t) {
       const d = await eng.tokenData(t[1])
-      if (d.error) return html(notFound(env, d.error), 404)
+      if (d.error) return html(nf(env, d.error), 404)
       return html(tokenPage(env, d.token, d))
     }
     const c = p.match(/^\/c\/(0x[a-fA-F0-9]{40})$/)
     if (c) {
       const d = eng.creatorData(c[1])
-      return d ? html(creatorPage(env, d)) : html(notFound(env, 'Qalibre has not seen a token from that wallet.'), 404)
+      return d ? html(creatorPage(env, d)) : html(nf(env, 'Qalibre has not seen a token from that wallet.'), 404)
     }
     const at = decodeURIComponent(p).match(/^\/@(\w{3,32})$/)
     if (at) {
       const d = eng.callerData(at[1])
-      return d ? html(callerPage({ ...env, verified: !!acct.claimedBy('@' + at[1]) }, d)) : html(notFound(env, `No calls from @${at[1]} on record yet.`), 404)
+      return d ? html(callerPage({ ...env, verified: !!acct.claimedBy('@' + at[1]) }, d)) : html(nf(env, `No calls from @${at[1]} on record yet.`), 404)
     }
     const r = p.match(/^\/r\/(\d+)$/)
     if (r) {
       const w = db.get('SELECT * FROM watches WHERE id = ?', Number(r[1]))
-      return w ? html(receiptPage(env, w, w.status === 'done' ? judge(w) : null, db.all('SELECT * FROM events WHERE watch_id = ? ORDER BY id', w.id))) : html(notFound(env), 404)
+      return w ? html(receiptPage(env, w, w.status === 'done' ? judge(w) : null, db.all('SELECT * FROM events WHERE watch_id = ? ORDER BY id', w.id))) : html(nf(env), 404)
     }
-    return html(notFound(env), 404)
+    return html(nf(env), 404)
   } catch (e) {
     console.log('page failed', p, e.stack || e.message)
     if (!res.headersSent) { try { html(errorPage(cfg), 500) } catch { res.writeHead(500); res.end('Something went wrong.') } }
