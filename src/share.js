@@ -2,6 +2,7 @@
 // satori (layout to SVG) and resvg (SVG to PNG). A postcard gets its own card; the send and builders pages get theirs.
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
+import jpeg from 'jpeg-js'
 import { readFileSync } from 'node:fs'
 import { factLines, said, placeName } from './wander-site.js'
 
@@ -23,7 +24,11 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
 // Only characters the card fonts can draw: emoji and other scripts would show as empty boxes.
 const drawable = (t) => String(t || '').replace(/[^\x20-\x7E\u00A0-\u024F\u2018-\u201D\u2026]/g, '').replace(/\s+/g, ' ').trim()
 
-const render = async (tree) => new Resvg(await satori(tree, { width: 1200, height: 630, fonts: FONTS }), { fitTo: { mode: 'width', value: 1200 } }).render().asPng()
+const draw = async (tree) => new Resvg(await satori(tree, { width: 1200, height: 630, fonts: FONTS }), { fitTo: { mode: 'width', value: 1200 } }).render()
+const render = async (tree) => (await draw(tree)).asPng()
+/** Postcard cards carry a painting, which PNG keeps at half a megabyte; as JPEG the same card is a fraction of that,
+ *  and every share, preview and visit downloads it, so it is most of what the site sends. */
+const renderJpeg = async (tree) => { const r = await draw(tree); return jpeg.encode({ data: r.pixels, width: r.width, height: r.height }, 88).data }
 
 const brand = (color) => h('div', { alignItems: 'center' },
   img(AVATAR, { width: 46, height: 46, borderRadius: 23, marginRight: 14 }),
@@ -40,7 +45,7 @@ export async function postcardCard(s, art = null) {
   const tone = s.go ? C.ok : C.no
   const stamp = s.go ? (back ? ['BACK', 'Still fine', 'ON CHAIN'] : ['CHECKS', 'Passed', 'ON CHAIN']) : ['QALI', 'Turned back', 'ON CHAIN']
   const words = clip(drawable(said(s)), name.length > 18 ? 110 : 150)
-  return render(h('div', { width: 1200, height: 630, background: C.paper, fontFamily: 'B', color: C.ink, padding: 40 },
+  return renderJpeg(h('div', { width: 1200, height: 630, background: C.paper, fontFamily: 'B', color: C.ink, padding: 40 },
     h('div', { width: 550, height: 550, borderRadius: 28, overflow: 'hidden', position: 'relative' },
       img(pic, { width: 550, height: 550, objectFit: 'cover' }),
       // Qali in the picture, as on every postcard on the site: holding the postcard up when it went in, standing when it turned back.

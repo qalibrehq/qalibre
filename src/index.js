@@ -26,7 +26,7 @@ import { journey } from './journey.js'
 import { createHash } from 'node:crypto'
 import { postcardCard, pageCard } from './share.js'
 const cardCache = new Map()
-import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp, lostPage } from './wander-site.js'
+import { homePage as wanderHome, buildersPage, faqPage as wanderFaq, startPage, myPage, postcard, postcardPage, todayPage, explorersPage, goPage, postcardText, placePage, badge, row, passStamp, lostPage, WANDER_V } from './wander-site.js'
 
 const cfg = {
   BASE_URL: process.env.BASE_URL || 'http://127.0.0.1:8787',
@@ -243,7 +243,8 @@ const server = createServer(async (req, res) => {
       const w = db.get('SELECT name, address, created, scarf FROM wanderers WHERE user_id = ?', user.id)
       return out(200, { wanderer: w || null })
     }
-    if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }); return res.end(wanderBundle()) }
+    // Pages link /wanderer.js?v=<hash of the file>, so browsers keep it until a deploy changes it.
+    if (WANDER && p === '/wanderer.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': url.searchParams.get('v') === WANDER_V ? 'public, max-age=31536000, immutable' : 'no-cache' }); return res.end(wanderBundle()) }
     if (WANDER && p === '/api/wanderer/scarf' && req.method === 'POST') {
       if (!user) return out(401, { error: 'Sign in first.' })
       const b = (await json(req)) || {}
@@ -376,7 +377,7 @@ const server = createServer(async (req, res) => {
       return s ? html(postcardPage(s, { me: user && db.get('SELECT name, scarf FROM wanderers WHERE user_id = ?', user.id) })) : html(nf(env), 404)
     }
     // Share cards: one per postcard, drawn on first ask and kept; the send and builders pages have their own.
-    if (WANDER && /^\/card\/(p\/\d+|go|builders)\.png$/.test(p)) {
+    if (WANDER && /^\/card\/(p\/\d+\.(png|jpg)|(go|builders)\.png)$/.test(p)) {
       const k = p.slice(6, -4)
       let png = null
       try {
@@ -387,7 +388,8 @@ const server = createServer(async (req, res) => {
         } else png = await pageCard(k)
       } catch (e) { console.log('card failed', p, e.message) }
       if (!png) return go('/brand/og.png')
-      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
+      // Postcard cards are JPEG (share.js), whichever name the link uses; old .png links keep working.
+      res.writeHead(200, { 'content-type': k.startsWith('p/') ? 'image/jpeg' : 'image/png', 'cache-control': 'public, max-age=604800' })
       return res.end(png)
     }
     if (WANDER && /^\/art\/\d+\.jpg$/.test(p)) {

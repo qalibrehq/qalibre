@@ -19,7 +19,7 @@ const POOLS_SLOT = 6n
 // Moona, a launchpad on Robinhood Chain. Each launch gets its own bonding curve, which holds the supply that is not
 // sold yet; the factory logs Launched(address indexed curve, address indexed token, address indexed creator, ...).
 export const MOONA_FACTORY = '0x16d42eCaaA8E9eB675c3055DA932BDFE7e4a46A0'
-export const MOONA_START = 125828167
+export const MOONA_START = 148705948 // 29 Dec 2026: Moona's launches before this were their own tests
 const MOONA_LAUNCH = '0x496857090568b5920edfdb8699a24fdb498e1907ae4db296e31a5e8be7e41d0c'
 
 const ERC20 = [

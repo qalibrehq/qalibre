@@ -3,7 +3,7 @@
 // (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
-import { head, rpc, labels, TOO_MANY } from './chain.js'
+import { head, rpc, labels, TOO_MANY, MOONA_START } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { origin, isCollection } from './origin.js'
@@ -122,7 +122,7 @@ export function scouts(db) {
     if (h) {
       Object.assign(f, { holders: h.holders, top10: h.top10, inPool: h.inPool, launchBlockShare: h.launchBlockShare, flippers: h.trades.flippers, buyers: h.trades.buyers, sellers: h.trades.sellers })
       // Builder facts only mean something when Qali knows who the builder is.
-      if (creator) Object.assign(f, { dev: h.dev, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
+      if (creator) Object.assign(f, { dev: h.dev, locked: h.locked || undefined, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
     }
     return withCatches(f)
   }
@@ -208,7 +208,7 @@ export function scouts(db) {
     const top = await head()
     const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first' AND src IS NULL").map((r) => r.token.toLowerCase()))
     const hush = new Set(db.all('SELECT token FROM quiet WHERE at > ?', now() - 3 * 3600).map((r) => r.token.toLowerCase()))
-    const todo = db.all("SELECT address FROM tokens WHERE creator_src IN ('pons', 'moona') AND first_block > ? ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks)
+    const todo = db.all("SELECT address FROM tokens WHERE creator_src IN ('pons', 'moona') AND first_block > ? AND NOT (creator_src = 'moona' AND first_block < ?) ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks, MOONA_START)
       .map((r) => r.address).filter((a) => !seen.has(a.toLowerCase()) && !hush.has(a.toLowerCase())).slice(0, fresh)
     // A launch with fewer than ten holders has nothing to report yet: look again in three hours, for its first day.
     for (const a of todo) {

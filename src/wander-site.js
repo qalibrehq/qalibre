@@ -1,7 +1,10 @@
 // Qalibre Wanderer public site: home (film opening + product sections), builders, FAQ.
 // Served unless WANDERER_ON=0. Every link goes to a different page; the current page is never a link.
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { check, checkPlace } from './gate.js'
+/** The app script's version: pages link /wanderer.js?v=WANDER_V, so browsers keep it until a deploy changes the file. */
+export const WANDER_V = createHash('sha1').update(readFileSync(new URL('../assets/wanderer.js', import.meta.url))).digest('hex').slice(0, 10)
 
 const font = (f) => readFileSync(new URL(`../assets/fonts/${f}`, import.meta.url)).toString('base64')
 let fonts = null
@@ -544,7 +547,7 @@ ${SCARF_PICKER}
 <div class="pp-st"><span>READY TO<b>Travel</b>ROBINHOOD</span></div></div></div></div></main>
 ${footer('/wanderer')}
 <script>window.QALI_CHAIN=${JSON.stringify(chain)}</script>
-<script src="/wanderer.js" defer></script>
+<script src="/wanderer.js?v=${WANDER_V}" defer></script>
 <script>
 const $=(i)=>document.getElementById(i),msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
 const mrz=(n)=>('P<QALI<<'+(n||'YOUR QALI').toUpperCase().replace(/[^A-Z0-9]+/g,'<')+'<'.repeat(40)).slice(0,44)
@@ -695,7 +698,7 @@ export function factLines(s) {
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
     if (typeof f.devSold === 'boolean') out.push([f.devSold ? 'The builder has sold' : 'The builder has not sold', f.devSold ? 'bad' : 'good'])
-    if (typeof f.dev === 'number' && f.dev > 0) out.push(['The builder holds ' + pct(f.dev) + '%', f.dev + (f.fromDevShare || 0) >= 15 ? 'bad' : 'note'])
+    if (typeof f.dev === 'number' && f.dev > 0) out.push(['The builder holds ' + pct(f.dev) + '%' + (f.locked ? (f.locked >= f.dev ? ', all locked by Moona for now' : ', ' + pct(f.locked) + '% of it locked by Moona') : ''), f.dev + (f.fromDevShare || 0) >= 15 ? 'bad' : 'note'])
     if (typeof f.fromDev === 'number' && f.fromDev > 0) out.push(['The builder sent tokens to ' + f.fromDev + ' wallet' + (f.fromDev === 1 ? '' : 's') + ', holding ' + pct(f.fromDevShare) + '%', f.dev + f.fromDevShare >= 15 ? 'bad' : 'note'])
     if (typeof f.devLaunches === 'number' && f.devLaunches < 10) out.push([f.devLaunches <= 1 ? 'First launch from this wallet' : f.devLaunches + ' launches from this wallet', f.devLaunches >= 10 ? 'bad' : f.devLaunches <= 2 ? 'good' : ''])
   }
@@ -1003,7 +1006,7 @@ const start=()=>{if(started)return;if(matchMedia('(prefers-reduced-motion: reduc
 bs.forEach((b)=>b.addEventListener('click',()=>{if(b.dataset.v==='qali')start()}));document.querySelectorAll('[data-go-tab=qali]').forEach((b)=>b.addEventListener('click',start))
 if(location.hash==='#qali')start()
 if(QD.exploring&&QD.trip&&localStorage.getItem('qseen')!==String(QD.trip.id)){const q=document.getElementById('qback');if(q)q.hidden=false}})()
-</script>${exploreOn && !exploring && chain ? `<script>window.QALI_CHAIN=${JSON.stringify({ id: chain.id, rpc: chain.rpc })}</script><script src="/wanderer.js" defer></script>` : ''}</body></html>`
+</script>${exploreOn && !exploring && chain ? `<script>window.QALI_CHAIN=${JSON.stringify({ id: chain.id, rpc: chain.rpc })}</script><script src="/wanderer.js?v=${WANDER_V}" defer></script>` : ''}</body></html>`
 }
 
 const PLACE_CSS = `
@@ -1057,7 +1060,7 @@ export function placePage(token, s, visits, { base = 'https://qalibre.app', clai
   const badge = `${base}/badge/${token}.svg`, page = `${base}/place/${token}`
   const html = `<a href="${page}"><img src="${badge}" alt="Checked by Qali" height="40"></a>`
   const md = `[![Checked by Qali](${badge})](${page})`
-  const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}/card/p/${s.id}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">` : ''
+  const og = s ? `<meta property="og:title" content="${esc(`${s.symbol ? '$' + s.symbol : nm}: ${s.go ? 'every check passed' : 'Qali turned back'}`)}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="${base}/card/p/${s.id}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">` : ''
   // Advice only for what the chain actually showed. A part Qali could not read gets no fix, just a fresh look later.
   const ck = s && !s.go ? (s.facts?.type ? checkPlace : check)(s.facts) : { failed: [], reasons: [] }
   const failed = ck.failed.filter((k, i) => !/^Qali could not/.test(ck.reasons[i] || ''))
@@ -1151,7 +1154,7 @@ const PUB_CSS = `.cta.ghost2{background:transparent;color:var(--ink);box-shadow:
 /** A postcard on its own page, to share. */
 export function postcardPage(s, { me = null } = {}) {
   const t = `Qali visited ${s.symbol ? '$' + esc(s.symbol) : esc(s.name || 'a new place')}: ${s.go ? 'checks passed' : 'turned back'}`
-  const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app/card/p/${s.id}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">`
+  const og = `<meta property="og:title" content="${t}"><meta property="og:description" content="${esc(factLines(s).slice(0, 3).map(([x]) => x).join(' · '))}"><meta property="og:image" content="https://qalibre.app/card/p/${s.id}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:site" content="@qalibrehq"><meta name="twitter:card" content="summary_large_image">`
   return `${head(`${t} · Qalibre`, 'Qali visits every new token, app and collection on Robinhood Chain first.', START_CSS + MY_CSS + PUB_CSS + BACK_CSS).replace(/<!--og-->[\s\S]*?<!--\/og-->/, og)}<body class="me-app pub">${nav('/p')}
 <main class="pubw">${back(me)}<div class="k">A postcard from Qali</div>${postcard(s, me?.scarf || 'sunset', { share: false })}
 <div class="end"><a class="cta" href="/wanderer">Get your own Qali</a><a class="cta ghost2" href="/faq#safety">How Qali checks a place</a></div></main>${footer('/p')}</body></html>`
