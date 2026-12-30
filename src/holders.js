@@ -16,14 +16,18 @@ export function partial(minted, bal) {
   return false
 }
 
-/** Holder picture of a token from its first block to now. `dev` is the creator, if known. */
-export async function holders(token, fromBlock, toBlock, dev = null) {
+/** Holder picture of a token from its first block to now. `dev` is the creator, if known. `curves` are a launchpad's
+ *  own markets for the token (a Moona curve): like the pool manager they hold supply nobody owns yet, so they are
+ *  not counted as holders, and tokens leaving or reaching them are buys and sells. */
+export async function holders(token, fromBlock, toBlock, dev = null, curves = []) {
+  const markets = new Set([POOL_MANAGER, ...curves.filter(Boolean).map((c) => getAddress(c))])
+  const held = (m) => [...markets].reduce((s, a) => s + (m.get(a) || 0n), 0n)
   const list = await logs({ address: token, topics: [TRANSFER] }, fromBlock, toBlock)
   const bal = new Map()
   const firstIn = new Map() // wallet -> first block it received tokens
   const fromDev = new Set()
   let minted = 0n
-  // Trades: tokens leaving the pool manager are buys, tokens arriving are sells.
+  // Trades: tokens leaving a market (the pool manager or a curve) are buys, tokens arriving are sells.
   const buys = new Map(), sells = new Map() // wallet -> [blocks]
   const note = (m, w, b) => (m.get(w) || m.set(w, []).get(w)).push(b)
   // Net flow per transaction, so routers that pass tokens straight through cancel out.
@@ -38,12 +42,12 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
     const tx = txs.get(l.transactionHash) || txs.set(l.transactionHash, { block, net: new Map() }).get(l.transactionHash)
     tx.net.set(f, (tx.net.get(f) || 0n) - v)
     tx.net.set(t, (tx.net.get(t) || 0n) + v)
-    if (dev && f === getAddress(dev) && t !== POOL_MANAGER) fromDev.add(t)
+    if (dev && f === getAddress(dev) && !markets.has(t)) fromDev.add(t)
   }
   const burned = (bal.get(DEAD) || 0n) + (bal.get(ZERO) || 0n)
   const supply = minted - burned
   if (partial(minted, bal) || supply <= 0n) return null // history starts after the launch, shares would be wrong
-  const skip = new Set([ZERO, DEAD, POOL_MANAGER])
+  const skip = new Set([ZERO, DEAD, ...markets])
   const dust = supply / 100000n // under 0.001% is noise
   const wallets = [...bal].filter(([w, v]) => v > dust && !skip.has(w)).sort((a, b) => (b[1] > a[1] ? 1 : -1))
   const launch = list.length ? Number(BigInt(list[0].blockNumber)) : fromBlock
@@ -54,10 +58,10 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
   const top = wallets.slice(0, 10)
   const codes = top.length ? await rpc(top.map(([w]) => ['eth_getCode', [w, 'latest']])) : []
   for (const { block, net } of txs.values()) {
-    const pm = net.get(POOL_MANAGER) || 0n
+    const pm = held(net)
     if (pm === 0n) continue
     for (const [w, d] of net) {
-      if (w === POOL_MANAGER || w === ZERO) continue
+      if (markets.has(w) || w === ZERO) continue
       if (pm < 0n && d > 0n) note(buys, w, block)
       if (pm > 0n && d < 0n) note(sells, w, block)
     }
@@ -72,7 +76,7 @@ export async function holders(token, fromBlock, toBlock, dev = null) {
     transfers: list.length,
     holders: wallets.length,
     supply: supply.toString(),
-    inPool: pct(bal.get(POOL_MANAGER) || 0n, supply),
+    inPool: pct(held(bal), supply),
     dev: pct(devBal, supply),
     top10: pct(sum(wallets.slice(0, 10)), supply),
     launchBlockBuyers: early.length,

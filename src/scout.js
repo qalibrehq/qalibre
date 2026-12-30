@@ -70,7 +70,7 @@ export function scouts(db) {
   const useCatches = (c) => { caught = c }
   const withCatches = (f) => (caught && f?.token ? Object.assign(f, caught.about(f.token, f.creator || f.deployer || null)) : f)
 
-  const info = (token) => db.get('SELECT address, first_block, symbol, name, creator, creator_src FROM tokens WHERE address = ? COLLATE NOCASE', token)
+  const info = (token) => db.get('SELECT address, first_block, symbol, name, creator, creator_src, curve FROM tokens WHERE address = ? COLLATE NOCASE', token)
 
   /** The builder's record, from the places Qali already visited: how many tokens this wallet launched, and how often it sold. */
   function record(creator, token) {
@@ -97,11 +97,11 @@ export function scouts(db) {
     const creator = row?.creator || born?.maker || null
     const [code, h, blk] = await Promise.all([
       inspect(token).catch(() => null),
-      holders(token, from, top, creator).catch(() => null),
+      holders(token, from, top, creator, row?.curve ? [row.curve] : []).catch(() => null),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
     ])
     const f = {
-      token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons',
+      token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons', moona: row?.creator_src === 'moona' || undefined,
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
@@ -194,7 +194,7 @@ export function scouts(db) {
     const top = await head()
     const seen = new Set(db.all("SELECT DISTINCT token FROM scouts WHERE kind = 'first' AND src IS NULL").map((r) => r.token.toLowerCase()))
     const hush = new Set(db.all('SELECT token FROM quiet WHERE at > ?', now() - 3 * 3600).map((r) => r.token.toLowerCase()))
-    const todo = db.all("SELECT address FROM tokens WHERE creator_src = 'pons' AND first_block > ? ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks)
+    const todo = db.all("SELECT address FROM tokens WHERE creator_src IN ('pons', 'moona') AND first_block > ? ORDER BY first_block DESC LIMIT 60", top - maxAgeBlocks)
       .map((r) => r.address).filter((a) => !seen.has(a.toLowerCase()) && !hush.has(a.toLowerCase())).slice(0, fresh)
     // A launch with fewer than ten holders has nothing to report yet: look again in three hours, for its first day.
     for (const a of todo) {

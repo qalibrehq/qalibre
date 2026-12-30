@@ -1,5 +1,5 @@
 // The engine: indexes every pool and token, locks claims, fires live alarms, and comes back with receipts.
-import { pools, poolsOf, launches, labels, poolStates, snapshot, stateAt, blockAt, head, ETH, USDG } from './chain.js'
+import { pools, poolsOf, launches, moonaLaunches, MOONA_START, labels, poolStates, snapshot, stateAt, blockAt, head, ETH, USDG } from './chain.js'
 import { readPost } from './x.js'
 import { tokenRef, horizon, readCall } from './claims.js'
 import { judge, VERDICT } from './verdict.js'
@@ -53,10 +53,24 @@ export function engine(db, cfg, push = null) {
       })
       pf = to + 1
     }
+    // Moona launches name the creator and the curve that holds the unsold supply.
+    let mf = Number(db.meta('moona_idx') ?? MOONA_START - 1) + 1
+    for (let i = 0; i < 4 && mf <= top; i++) {
+      const to = Math.min(mf + 5_000_000, top)
+      const found = await moonaLaunches(mf, to)
+      db.tx(() => {
+        for (const l of found) {
+          db.run('INSERT INTO tokens (address, first_block) VALUES (?, ?) ON CONFLICT(address) DO UPDATE SET first_block = MIN(first_block, excluded.first_block)', l.token, l.block)
+          db.run("UPDATE tokens SET creator = ?, creator_src = 'moona', curve = ? WHERE address = ?", l.creator, l.curve, l.token)
+        }
+        db.meta('moona_idx', to)
+      })
+      mf = to + 1
+    }
     // Names for tokens that have none yet, newest first; the owner stands in as creator when nothing better is known.
     // Up to 40 seconds of naming per run: Pons first (it is small and fully indexed), then newest first.
     for (const t0 = Date.now(); Date.now() - t0 < 40_000; ) {
-      const todo = db.all("SELECT address FROM tokens WHERE symbol IS NULL ORDER BY creator_src = 'pons' DESC, first_block DESC LIMIT 120").map((r) => r.address)
+      const todo = db.all("SELECT address FROM tokens WHERE symbol IS NULL ORDER BY creator_src IN ('pons', 'moona') DESC, first_block DESC LIMIT 120").map((r) => r.address)
       if (!todo.length) break
       const got = await labels(todo)
       db.tx(() => {

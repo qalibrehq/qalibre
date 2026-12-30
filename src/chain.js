@@ -16,6 +16,11 @@ const INITIALIZE = '0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e611083
 // Pons factory Launch(address indexed token, address indexed creator, ...)
 const LAUNCH = '0x842c5bda411a0e2bd89d5c6ff6127908991b5ace838b8ffea29341800846f331'
 const POOLS_SLOT = 6n
+// Moona, a launchpad on Robinhood Chain. Each launch gets its own bonding curve, which holds the supply that is not
+// sold yet; the factory logs Launched(address indexed curve, address indexed token, address indexed creator, ...).
+export const MOONA_FACTORY = '0x16d42eCaaA8E9eB675c3055DA932BDFE7e4a46A0'
+export const MOONA_START = 125828167
+const MOONA_LAUNCH = '0x496857090568b5920edfdb8699a24fdb498e1907ae4db296e31a5e8be7e41d0c'
 
 const ERC20 = [
   { type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'uint256' }] },
@@ -99,6 +104,16 @@ export async function launches(from, to) {
   return (await logs({ address: PONS_FACTORY, topics: [LAUNCH] }, from, to)).map((l) => ({
     token: getAddress('0x' + l.topics[1].slice(26)),
     creator: getAddress('0x' + l.topics[2].slice(26)),
+    block: Number(BigInt(l.blockNumber)),
+  }))
+}
+
+/** Moona launches in the range: the token, the wallet that created it, and the curve that sells it. */
+export async function moonaLaunches(from, to) {
+  return (await logs({ address: MOONA_FACTORY, topics: [MOONA_LAUNCH] }, from, to)).map((l) => ({
+    curve: getAddress('0x' + l.topics[1].slice(26)),
+    token: getAddress('0x' + l.topics[2].slice(26)),
+    creator: getAddress('0x' + l.topics[3].slice(26)),
     block: Number(BigInt(l.blockNumber)),
   }))
 }

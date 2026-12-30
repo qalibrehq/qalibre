@@ -700,6 +700,7 @@ export function factLines(s) {
     if (typeof f.devLaunches === 'number' && f.devLaunches < 10) out.push([f.devLaunches <= 1 ? 'First launch from this wallet' : f.devLaunches + ' launches from this wallet', f.devLaunches >= 10 ? 'bad' : f.devLaunches <= 2 ? 'good' : ''])
   }
   if (f.pons) out.push(['Made on Pons: nobody can print or freeze it', 'good'])
+  if (f.moona) out.push(['Launched on Moona', ''])
   else if (Array.isArray(f.livePowers)) out.push(f.livePowers.length ? ['Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', '), 'bad'] : ['No owner powers left in the code', 'good'])
   for (const fl of s.flags) out.push([fl.replace(/\.$/, ''), 'note'])
   // Why Qali turned back comes first, in red; the facts that back it up follow.

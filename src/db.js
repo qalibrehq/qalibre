@@ -77,7 +77,7 @@ CREATE INDEX IF NOT EXISTS events_watch ON events (watch_id, id);
 // stay local and each write goes to Turso. Writes to a replica wait on the network, which is why the index
 // never goes there: thousands of waiting writes froze the server long enough for the host to restart it.
 const CACHE = /\b(tokens|pools)\b/
-const CACHE_META = /^(pools_idx|pons_idx)$/
+const CACHE_META = /^(pools_idx|pons_idx|moona_idx)$/
 
 function prepare(db) {
   db.exec(SCHEMA)
@@ -91,6 +91,8 @@ function prepare(db) {
     // How the promise was read: 'ai' (checked by the rules) or 'rules', and the exact words it rests on.
     'ALTER TABLE watches ADD COLUMN read_by TEXT',
     'ALTER TABLE watches ADD COLUMN promise TEXT',
+    // A launchpad's own market for the token (the Moona curve), which holds the unsold supply.
+    'ALTER TABLE tokens ADD COLUMN curve TEXT',
   ]) {
     try { db.exec(sql) } catch {}
   }
