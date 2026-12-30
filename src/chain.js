@@ -64,16 +64,21 @@ export async function balanceOf(token, holder) {
 }
 export const head = async () => Number(BigInt(await rpc(['eth_blockNumber', []])))
 
-/** Logs in a range, halving the range whenever the RPC says it holds too many. */
-export async function logs(filter, from, to) {
+/** Logs in a range, halving the range whenever the RPC says it holds too many. With a `budget` ({ left: n }),
+ *  reading stops with TOO_MANY_LOGS once more than n logs came back, so one huge token cannot fill the memory. */
+export async function logs(filter, from, to, budget = null) {
+  let got
   try {
-    return await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
+    got = await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
   } catch (e) {
-    if (!/exceeds limit|narrow the block range|too many results/i.test(e.message) || to <= from) throw e
+    if (e.message === TOO_MANY || !/exceeds limit|narrow the block range|too many results/i.test(e.message) || to <= from) throw e
     const mid = Math.floor((from + to) / 2)
-    return [...(await logs(filter, from, mid)), ...(await logs(filter, mid + 1, to))]
+    return [...(await logs(filter, from, mid, budget)), ...(await logs(filter, mid + 1, to, budget))]
   }
+  if (budget && (budget.left -= got.length) < 0) throw new Error(TOO_MANY)
+  return got
 }
+export const TOO_MANY = 'TOO_MANY_LOGS'
 
 const parsePool = (l) => ({
     id: l.topics[1],

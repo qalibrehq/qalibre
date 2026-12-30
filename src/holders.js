@@ -3,6 +3,8 @@
 import { getAddress } from 'viem'
 import { logs, rpc, POOL_MANAGER, DEAD } from './chain.js'
 
+// Past this many transfers the history is too big to rebuild on the server: Qali says it could not see who holds it.
+export const MAX_TRANSFERS = 60_000
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 const ZERO = '0x0000000000000000000000000000000000000000'
 const who = (t) => getAddress('0x' + t.slice(26))
@@ -22,7 +24,7 @@ export function partial(minted, bal) {
 export async function holders(token, fromBlock, toBlock, dev = null, curves = []) {
   const markets = new Set([POOL_MANAGER, ...curves.filter(Boolean).map((c) => getAddress(c))])
   const held = (m) => [...markets].reduce((s, a) => s + (m.get(a) || 0n), 0n)
-  const list = await logs({ address: token, topics: [TRANSFER] }, fromBlock, toBlock)
+  const list = await logs({ address: token, topics: [TRANSFER] }, fromBlock, toBlock, { left: MAX_TRANSFERS })
   const bal = new Map()
   const firstIn = new Map() // wallet -> first block it received tokens
   const fromDev = new Set()
