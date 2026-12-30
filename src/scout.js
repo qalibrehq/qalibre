@@ -3,7 +3,7 @@
 // (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
-import { head, rpc, labels } from './chain.js'
+import { head, rpc, labels, TOO_MANY } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { origin, isCollection } from './origin.js'
@@ -81,6 +81,19 @@ export function scouts(db) {
     return { devLaunches: launched, devRugRate: seen.length ? sold / seen.length : 0, devSeen: seen.length }
   }
 
+  /** A chain read that fails is tried once more after a pause, because the RPC refuses reads while the scout is
+   *  busy, and a failed read turns into "Qali could not see" on a postcard. Each failure goes to the log with its
+   *  reason. A token too big to read is not tried again. */
+  async function again(what, fn) {
+    for (let i = 0; ; i++) {
+      try { return await fn() } catch (e) {
+        console.log(`read ${what} failed${i ? ' again' : ''}:`, e.message)
+        if (i || e.message === TOO_MANY) return null
+        await new Promise((r) => setTimeout(r, 4000))
+      }
+    }
+  }
+
   /** Read one place from the chain. Facts Qali could not read stay missing, and gate.js counts a missing fact as a failed check. */
   async function read(address) {
     if (places?.isPlace(address)) return withCatches(await places.read(address))
@@ -88,7 +101,7 @@ export function scouts(db) {
     const row = info(token)
     const top = await head()
     // A place Qali never watched launch: find its first mint and read everything from there.
-    const born = row ? null : await origin(token, top).catch(() => null)
+    const born = row ? null : await again('origin ' + token, () => origin(token, top))
     const tag = row ? null : (await labels([token]).catch(() => []))[0] || null
     if (!row && places && await isCollection(token)) {
       return withCatches(await places.read(token, born && { type: 'nft', block: born.block, deployer: born.maker, at: born.at, name: tag?.name || null }))
@@ -97,7 +110,7 @@ export function scouts(db) {
     const creator = row?.creator || born?.maker || null
     const [code, h, blk] = await Promise.all([
       inspect(token).catch(() => null),
-      holders(token, from, top, creator, row?.curve ? [row.curve] : []).catch(() => null),
+      again('holders ' + token, () => holders(token, from, top, creator, row?.curve ? [row.curve] : [])),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
     ])
     const f = {
@@ -170,8 +183,9 @@ export function scouts(db) {
   /** Visit a place unless Qali was there in the last hour, in which case the same postcard comes back. */
   async function look(address) {
     const token = getAddress(address)
-    const fresh = db.get('SELECT id FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
-    if (fresh) return get(fresh.id)
+    // A look from the last hour is shown again, unless Qali could not read the place then: that one is tried afresh.
+    const fresh = db.get('SELECT id, reasons FROM scouts WHERE token = ? AND at > ? ORDER BY at DESC LIMIT 1', token, now() - 3600)
+    if (fresh && !/could not/i.test(fresh.reasons || '')) return get(fresh.id)
     const firsts = ofToken(token).filter((x) => x.kind === 'first')
     const before = firsts.find((x) => x.go) || firsts[0]
     // Never in yet (every earlier look turned back): this look is a first visit, not a "still fine".
