@@ -48,6 +48,13 @@ export async function rpc(calls, url = RPC_URL) {
     if (!res?.ok) throw new Error(`rpc ${res?.status ?? 'unreachable'}`)
     const out = await res.json()
     const list = Array.isArray(out) ? out.sort((a, b) => a.id - b.id) : [out]
+    // A private RPC can answer 200 and still refuse items (throughput caps, a batch too big, a method it lacks).
+    // Anything other than a contract revert goes to the public RPC, which is what Qali reads locally.
+    const refused = url !== PUBLIC_RPC && (list.length !== body.length || list.some((r) => r?.error && !/revert/i.test(r.error.message || '') && r.error.code !== 3))
+    if (refused) {
+      console.log('private rpc refused, using public:', (list.find((r) => r?.error)?.error?.message || 'short batch').slice(0, 120))
+      return rpc(calls, PUBLIC_RPC)
+    }
     if (!batch && list[0].error) {
       if (/too many/i.test(list[0].error.message) && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }
       throw new Error(list[0].error.message)
