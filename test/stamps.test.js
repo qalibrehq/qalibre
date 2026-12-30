@@ -25,8 +25,16 @@ test('a visit with nothing to add ends on one full stop', () => {
 })
 
 test('counts read like a person wrote them', () => {
-  const one = postcard({ ...place, facts: { holders: 1, flags: [] } }, 'sunset')
-  assert.match(one, /1 wallet holds it/)
+  const lots = postcard({ ...place, facts: { holders: 1234, flags: [] } }, 'sunset')
+  assert.match(lots, /1,234 wallets hold it/)
   const many = postcard({ ...place, facts: { type: 'nft', uses: 7796, flags: [] } }, 'sunset')
   assert.match(many, /7,796 transactions so far/)
+})
+
+test('a brand-new place shows no wallet counts, only that Qali got there early', () => {
+  const fresh = postcard({ ...place, facts: { holders: 2, top10: 0.7, creator: '0x' + 'cd'.repeat(20), devSold: false, pons: true, flags: [] } }, 'sunset')
+  assert.doesNotMatch(fresh, /wallets? (hold|here)/)
+  assert.doesNotMatch(fresh, /top 10/i)
+  assert.match(fresh, /I got here early, and nothing on the chain worried me\./)
+  assert.match(fresh, /Made on Pons/)
 })

@@ -680,12 +680,18 @@ function placeLines(s) {
   return [...[...bad].map((r) => [r.replace(/\.$/, ''), 'bad why']), ...out.filter(([t, c]) => !(c === 'bad' && [...bad].length))]
 }
 
+/** Below this many wallets a place is too new for its counts to mean anything, so the card leaves them out. */
+const EARLY_HOLDERS = 30
+const early = (f) => typeof f?.holders === 'number' && f.holders < EARLY_HOLDERS
+
 export function factLines(s) {
   if (s.facts?.type) return placeLines(s)
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
-  if (typeof f.holders === 'number' && f.holders > 0) out.push([big(f.holders) + (f.holders === 1 ? ' wallet holds it' : ' wallets hold it'), f.holders >= 30 ? 'good' : ''])
-  if (typeof f.top10 === 'number' && f.holders > 0 && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
+  if (typeof f.holders === 'number' && !early(f)) {
+    out.push([big(f.holders) + ' wallets hold it', 'good'])
+    if (typeof f.top10 === 'number' && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
+  }
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
     if (typeof f.devSold === 'boolean') out.push([f.devSold ? 'The builder has sold' : 'The builder has not sold', f.devSold ? 'bad' : 'good'])
@@ -693,7 +699,7 @@ export function factLines(s) {
     if (typeof f.fromDev === 'number' && f.fromDev > 0) out.push(['The builder sent tokens to ' + f.fromDev + ' wallet' + (f.fromDev === 1 ? '' : 's') + ', holding ' + pct(f.fromDevShare) + '%', f.dev + f.fromDevShare >= 15 ? 'bad' : 'note'])
     if (typeof f.devLaunches === 'number' && f.devLaunches < 10) out.push([f.devLaunches <= 1 ? 'First launch from this wallet' : f.devLaunches + ' launches from this wallet', f.devLaunches >= 10 ? 'bad' : f.devLaunches <= 2 ? 'good' : ''])
   }
-  if (f.pons) out.push(['Made on Pons: nobody can print more or freeze it', 'good'])
+  if (f.pons) out.push(['Made on Pons: nobody can print or freeze it', 'good'])
   else if (Array.isArray(f.livePowers)) out.push(f.livePowers.length ? ['Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', '), 'bad'] : ['No owner powers left in the code', 'good'])
   for (const fl of s.flags) out.push([fl.replace(/\.$/, ''), 'note'])
   // Why Qali turned back comes first, in red; the facts that back it up follow.
@@ -729,9 +735,11 @@ export function said(s) {
     const u = typeof f.uses === 'number' ? `${big(f.uses)} transaction${f.uses === 1 ? '' : 's'} here so far` : 'People are already using it'
     return s.kind === 'return' ? `I came back a week later. ${u}, and nothing on the chain has changed for the worse.` : `${u}. ${f.swap === null ? 'Nobody can swap its code, and nothing' : 'Nothing'} on the chain worried me.`
   }
-  const who = typeof n === 'number' && n > 0 ? `${big(n)} wallet${n === 1 ? '' : 's'} here so far` : ''
+  const who = typeof n === 'number' && !early(f) ? `${big(n)} wallets here so far` : ''
   if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim() + (s.reasons.length > 1 ? ` ${s.reasons.length - 1} more thing${s.reasons.length > 2 ? 's' : ''} worried me too.` : '')
   if (s.kind === 'return') return `I came back a week later. ${who ? who.charAt(0).toUpperCase() + who.slice(1) + ', and' : 'And'} nothing on the chain has changed for the worse.`
+  // A brand-new place: the facts below say the rest, so Qali only says it got there early.
+  if (!who && early(f) && n > 0) return 'I got here early, and nothing on the chain worried me.'
   return `${who ? who.charAt(0).toUpperCase() + who.slice(1) + '. ' : ''}${f.devSold === false ? "The builder hasn't sold, and " : ''}${f.devSold === false ? 'nothing' : 'Nothing'} on the chain worried me.`
 }
 
