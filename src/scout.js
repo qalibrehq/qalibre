@@ -7,6 +7,7 @@ import { head, rpc, labels, TOO_MANY, MOONA_START } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { snapshot } from './snapshot.js'
+import { sellTest, poolsAmong } from './selltest.js'
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -143,6 +144,13 @@ export function scouts(db) {
       Object.assign(f, { holders: h.holders, top10: h.top10, inPool: h.inPool, launchBlockShare: h.launchBlockShare, flippers: h.trades.flippers, buyers: h.trades.buyers, sellers: h.trades.sellers })
       // Builder facts only mean something when Qali knows who the builder is.
       if (creator) Object.assign(f, { dev: h.dev, locked: h.locked || undefined, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
+      // The sell test: a simulated sale by a fresh wallet, with tokens from a real holder (not the builder, whom a
+      // token can quietly exempt). Only what the simulation proves is kept; a test that could not run stays missing.
+      const top = h.top || []
+      const wallets = top.filter((x) => !x.contract && x.wallet !== creator).map((x) => x.wallet)
+      const pools = await poolsAmong(top.filter((x) => x.contract).map((x) => x.wallet)).catch(() => [])
+      const sale = await sellTest(token, wallets, [...pools, ...curves]).catch(() => null)
+      if (sale?.tested) Object.assign(f, { sellBlocked: sale.blocked, sellTax: sale.sellTax, walletTax: sale.walletTax })
     }
     return withCatches(f)
   }

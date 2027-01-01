@@ -29,6 +29,14 @@ const CHECKS = [
     return null
   }],
   ['powers', (f) => (!Array.isArray(f.livePowers) ? 'Qali could not read what the code can do.' : f.livePowers.length ? 'Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null)],
+  // The sell test (selltest.js) turns back only on what it proved. It cannot always run (a place nobody holds yet),
+  // and the other checks still stand then, so a test that did not run is not a failure.
+  ['sells', (f) => {
+    if (f.sellBlocked) return 'Qali tried selling and the token would not let it.'
+    if (num(f.sellTax) && f.sellTax >= 10) return 'Qali tried selling and the token kept ' + Math.round(f.sellTax) + '% of it.'
+    if (num(f.walletTax) && f.walletTax >= 10) return 'The token keeps ' + Math.round(f.walletTax) + '% of every transfer.'
+    return null
+  }],
   ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
   ['caught', caught],
 ]
