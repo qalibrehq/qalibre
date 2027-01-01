@@ -68,6 +68,28 @@ export function discovery(db) {
   db.run('CREATE INDEX IF NOT EXISTS contracts_status ON contracts (status, at)')
   db.run('CREATE INDEX IF NOT EXISTS contracts_deployer ON contracts (deployer, at)')
   db.run('CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, address TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1)')
+  // Tokens and copies: only kept so Qali does not look at them twice. They live in the local cache (db.js), and a
+  // restart that wipes the cache costs nothing, because Qali only reads new blocks from then on.
+  db.run('CREATE TABLE IF NOT EXISTS seen_contracts (address TEXT PRIMARY KEY COLLATE NOCASE, at INTEGER NOT NULL, kind TEXT NOT NULL)')
+  db.run('CREATE INDEX IF NOT EXISTS seen_kind ON seen_contracts (kind, at)')
+  // After a wipe, the fingerprints of real places come back from the places themselves, so copies still count as copies.
+  if (!db.get('SELECT 1 FROM codes LIMIT 1')) {
+    for (const r of db.all("SELECT code, address, copies FROM contracts WHERE code IS NOT NULL AND status IN ('new', 'visited', 'quiet')")) {
+      db.run('INSERT OR IGNORE INTO codes (code, address, n) VALUES (?, ?, ?)', r.code, r.address, (r.copies || 0) + 1)
+    }
+  }
+  // Once: tokens and copies written to Turso before this move are dropped from it, a few thousand at a time, so the
+  // database a fresh start has to pull shrinks. They are rebuildable chain data; no postcard or account refers to them.
+  if (!db.meta('contracts_slim_v1')) {
+    const slim = () => {
+      try {
+        const r = db.run("DELETE FROM contracts WHERE rowid IN (SELECT rowid FROM contracts WHERE status IN ('token', 'copy') LIMIT 5000)")
+        if (r.changes > 0) return setTimeout(slim, 5000)
+        db.meta('contracts_slim_v1', 1)
+      } catch (e) { console.log('contracts slim failed', e.message) }
+    }
+    setTimeout(slim, 60_000)
+  }
   // Once: places turned back only because their maker shipped many contracts are looked at again under the fairer rule
   // (busy builders are a note now). Their old postcards leave the feeds, and the place goes back in the queue.
   if (!db.meta('spree_v2')) {
@@ -82,7 +104,10 @@ export function discovery(db) {
     } catch {}
   }
 
-  const known = (a) => !!db.get('SELECT 1 FROM contracts WHERE address = ? COLLATE NOCASE', a) || !!db.get('SELECT 1 FROM tokens WHERE address = ? COLLATE NOCASE', a)
+  const known = (a) => !!db.get('SELECT 1 FROM seen_contracts WHERE address = ? COLLATE NOCASE', a) || !!db.get('SELECT 1 FROM contracts WHERE address = ? COLLATE NOCASE', a) || !!db.get('SELECT 1 FROM tokens WHERE address = ? COLLATE NOCASE', a)
+  // How many copies of a place's code went live. Counted in the cache; a place kept from before the move may carry its
+  // own count, so the larger one wins.
+  const copiesOf = (row) => Math.max(row?.copies || 0, row?.code ? (db.get('SELECT n FROM codes WHERE code = ?', row.code)?.n || 1) - 1 : 0)
 
   /** Look at contracts that just came to life and keep the new ones. */
   async function sniff(logs, top) {
@@ -108,12 +133,11 @@ export function discovery(db) {
           const clone = code.match(/^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/i)
           // The same logic behind a different address is the same place: clones and proxies count as copies.
           const id = clone ? 'impl:' + clone[1].toLowerCase() : word(impl) ? 'impl:' + word(impl).toLowerCase() : keccak256(code)
-          if (decimals && decimals.length === 66) return db.run("INSERT OR IGNORE INTO contracts (address, block, at, type, code, status) VALUES (?,?,?,'token',?,'token')", a, Number(BigInt(l.blockNumber)), at, id)
+          if (decimals && decimals.length === 66) return db.run("INSERT OR IGNORE INTO seen_contracts (address, at, kind) VALUES (?, ?, 'token')", a, at)
           const seen = db.get('SELECT address FROM codes WHERE code = ?', id)
           if (seen) {
             db.run('UPDATE codes SET n = n + 1 WHERE code = ?', id)
-            db.run('UPDATE contracts SET copies = copies + 1 WHERE address = ? COLLATE NOCASE', seen.address)
-            return db.run("INSERT OR IGNORE INTO contracts (address, block, at, type, code, status) VALUES (?,?,?,'app',?,'copy')", a, Number(BigInt(l.blockNumber)), at, id)
+            return db.run("INSERT OR IGNORE INTO seen_contracts (address, at, kind) VALUES (?, ?, 'copy')", a, at)
           }
           db.run('INSERT INTO codes (code, address) VALUES (?, ?)', id, a)
           db.run("INSERT OR IGNORE INTO contracts (address, block, at, type, code, status) VALUES (?,?,?,'app',?,'new')", a, Number(BigInt(l.blockNumber)), at, id)
@@ -185,7 +209,7 @@ export function discovery(db) {
     // `hint` is a place Qali was sent to but never indexed (an older collection): where it began and who made it.
     const row = db.get('SELECT * FROM contracts WHERE address = ? COLLATE NOCASE', a) || (hint && { copies: 0, name: null, ...hint })
     const code = await inspect(a).catch(() => null)
-    const f = { token: a, type: row?.type || 'app', name: row?.name || null, symbol: null, deployer: row?.deployer || null, copies: row?.copies || 0 }
+    const f = { token: a, type: row?.type || 'app', name: row?.name || null, symbol: null, deployer: row?.deployer || null, copies: copiesOf(row) }
     f.ageHours = row?.at ? Math.max(0, (now() - row.at) / 3600) : null
     f.uses = row ? await uses(a, row.block).catch(() => null) : null
     f.swap = code?.contract ? await swapper(code).catch(() => undefined) : undefined
@@ -203,14 +227,15 @@ export function discovery(db) {
    * ones nobody used in three days are let go.
    */
   async function settle(visit, { perRun = 6 } = {}) {
-    const due = db.all(`SELECT address, block, copies FROM contracts WHERE status = 'new' AND at < ? AND (checked IS NULL OR checked < ?)
-      ORDER BY copies DESC, at ASC LIMIT ?`, now() - SETTLE, now() - SETTLE, perRun)
+    const due = db.all(`SELECT address, block, code, copies, at FROM contracts WHERE status = 'new' AND at < ? AND (checked IS NULL OR checked < ?)
+      ORDER BY at ASC LIMIT 500`, now() - SETTLE, now() - SETTLE)
+      .map((c) => ({ ...c, copies: copiesOf(c) })).sort((x, y) => y.copies - x.copies || x.at - y.at).slice(0, perRun)
     let went = 0
     for (const c of due) {
       const n = await uses(c.address, c.block).catch(() => null)
       if (n === null) continue
-      const row = db.get('SELECT at, copies, name FROM contracts WHERE address = ? COLLATE NOCASE', c.address)
-      if (n >= MIN_USES || (row.name && row.copies >= MIN_USES)) {
+      const row = db.get('SELECT at, name FROM contracts WHERE address = ? COLLATE NOCASE', c.address)
+      if (n >= MIN_USES || (row.name && c.copies >= MIN_USES)) {
         db.run("UPDATE contracts SET status = 'visited', uses = ?, checked = ? WHERE address = ? COLLATE NOCASE", n, now(), c.address)
         await visit(c.address).catch((e) => console.log('place visit failed', c.address, e.message))
         went++
@@ -220,8 +245,13 @@ export function discovery(db) {
   }
 
   /** What Qali found today, by kind. */
-  const today = () => db.get(`SELECT COUNT(*) AS seen, SUM(status = 'copy') AS copies, SUM(status IN ('new', 'visited', 'quiet')) AS fresh
-    FROM contracts WHERE type != 'token' AND at > ?`, now() - 86400)
+  const today = () => {
+    const day = now() - 86400
+    const p = db.get(`SELECT COUNT(*) AS seen, SUM(status = 'copy') AS copies, SUM(status IN ('new', 'visited', 'quiet')) AS fresh
+      FROM contracts WHERE type != 'token' AND at > ?`, day)
+    const c = db.get("SELECT COUNT(*) AS n FROM seen_contracts WHERE kind = 'copy' AND at > ?", day).n
+    return { seen: (p.seen || 0) + c, copies: (p.copies || 0) + c, fresh: p.fresh || 0 }
+  }
 
   return { index, settle, read, isPlace, today, uses }
 }

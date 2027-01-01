@@ -76,8 +76,12 @@ CREATE INDEX IF NOT EXISTS events_watch ON events (watch_id, id);
 // follows, the bot's threads) is kept for good: with Turso set, that store is an embedded replica, so reads
 // stay local and each write goes to Turso. Writes to a replica wait on the network, which is why the index
 // never goes there: thousands of waiting writes froze the server long enough for the host to restart it.
-const CACHE = /\b(tokens|pools)\b/
-const CACHE_META = /^(pools_idx|pons_idx|moona_idx)$/
+//
+// Discovery follows the same rule. Robinhood Chain deploys dozens of contracts an hour and nearly all are tokens or
+// copies of code Qali already knows, so those rows, the code fingerprints and the read position stay in the cache too.
+// Only real places (new code) are kept on Turso. Sending every copy there used up the free monthly reads in December.
+const CACHE = /\b(?:FROM|INTO|UPDATE|JOIN|EXISTS|ON)\s+(?:tokens|pools|codes|quiet|seen_contracts)\b/i
+const CACHE_META = /^(pools_idx|pons_idx|moona_idx|disc_idx)$/
 
 function prepare(db) {
   db.exec(SCHEMA)
@@ -110,7 +114,9 @@ export function open(path = process.env.DB_PATH || './data/qalibre.sqlite') {
   let store, cache
   if (url) {
     // The replica gets its own file name, so it never collides with a plain file left by an earlier run.
-    store = new Database(path.replace(/(\.sqlite)?$/, '.replica.sqlite'), { syncUrl: url, authToken: process.env.TURSO_AUTH_TOKEN, syncPeriod: 60, readYourWrites: true })
+    // Only this server writes, and readYourWrites already brings each of its writes back, so the timed pull is a slow
+    // safety net (every 15 minutes) rather than a pull every minute.
+    store = new Database(path.replace(/(\.sqlite)?$/, '.replica.sqlite'), { syncUrl: url, authToken: process.env.TURSO_AUTH_TOKEN, syncPeriod: 900, readYourWrites: true })
     try { store.sync() } catch (e) { console.log('TURSO SYNC FAILED at start, serving the last local copy:', e.message) }
     cache = new Database(path.replace(/(\.sqlite)?$/, '.cache.sqlite'))
     prepare(cache)
