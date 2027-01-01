@@ -8,6 +8,7 @@ import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { snapshot } from './snapshot.js'
 import { sellTest, poolsAmong } from './selltest.js'
+import { liquidity } from './liquidity.js'
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -129,14 +130,17 @@ export function scouts(db) {
         return snapshot(token, from, top, creator, curves)
       }
     }
-    const [code, h, blk] = await Promise.all([
+    const [code, h, blk, liq] = await Promise.all([
       inspect(token).catch(() => null),
       again('holders ' + token, readHolders),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
+      // Who can pull the money out of its main pool (liquidity.js). A read that failed stays missing.
+      liquidity(token, top, creator).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); return null }),
     ])
     const f = {
       token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons', moona: row?.creator_src === 'moona' || undefined,
       sampled: h?.sampled || undefined,
+      ...(liq && !liq.empty ? { liqWallet: liq.walletShare, liqWalletIsBuilder: liq.walletIsBuilder || undefined, liqBuilderPulled: liq.builderPulled || undefined, liqInContracts: liq.inContracts } : {}),
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,

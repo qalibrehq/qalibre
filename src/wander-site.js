@@ -439,6 +439,7 @@ export function buildersPage(recent = []) {
  <li><b>Funded wallets</b><span>Tokens you sent out count as yours. Together you need to hold under 15%.</span></li>
  <li><b>Your record</b><span>Qali reads every token the same wallet launched. Ten or more from one wallet, or a habit of selling, turns it back.</span></li>
  <li><b>The code</b><span>Outside Pons, any live power to print, freeze or replace the code turns it back.</span></li>
+ <li><b>The liquidity</b><span>Qali reads every position in your main pool. If one wallet can pull half of it or more, or you took half of yours back out, it turns back.</span></li>
  <li><b>A real sale</b><span>Qali tries selling your token in a simulation on the chain. A blocked sale, or a tax of 10% or more, turns it back.</span></li>
 </ul></div>
 <div><div class="k">Checked just now</div><h2 style="font-size:clamp(28px,3vw,40px)">Live from <em>the chain.</em></h2>
@@ -663,7 +664,7 @@ body.me-app .links span{color:var(--blue)}
 const pct = (x) => (Math.round(x * 10) / 10).toString()
 const ago = (t) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago' }
 /** A reason short enough for one line in a list. */
-const brief = (r = '') => r.replace(/\.$/, '').replace(/^A handful of wallets own most of it/, 'A few wallets own most of it').replace(/^The builder has already sold/, 'The builder already sold').replace(/^The builder and the wallets it sent tokens to hold too much/, "The builder's wallets hold too much").replace(/^The builder has launched (\d+) tokens from this wallet/, 'The builder has launched $1 tokens').replace(/^The builder keeps launching tokens and selling them/, 'The builder launches and sells, again and again').replace(/^Nobody is there/, 'Nobody holds it yet').replace(/^Qali tried selling and the token would not let it/, 'Selling is blocked').replace(/^Qali tried selling and the token kept (\d+)% of it/, 'It keeps $1% of every sale')
+const brief = (r = '') => r.replace(/\.$/, '').replace(/^A handful of wallets own most of it/, 'A few wallets own most of it').replace(/^The builder has already sold/, 'The builder already sold').replace(/^The builder and the wallets it sent tokens to hold too much/, "The builder's wallets hold too much").replace(/^The builder has launched (\d+) tokens from this wallet/, 'The builder has launched $1 tokens').replace(/^The builder keeps launching tokens and selling them/, 'The builder launches and sells, again and again').replace(/^Nobody is there/, 'Nobody holds it yet').replace(/^Qali tried selling and the token would not let it/, 'Selling is blocked').replace(/^(One wallet|The builder) can pull ([\d.]+)% of the money out of its market/, '$1 can pull $2% of the liquidity').replace(/^Qali tried selling and the token kept (\d+)% of it/, 'It keeps $1% of every sale')
 
 /** The facts on the back of a postcard, in plain words. Each line is green (good), red (a failed check) or amber (a note). */
 const KIND = { app: 'A new app', nft: 'A new collection', multi: 'A new collection' }
@@ -707,6 +708,10 @@ export function factLines(s) {
   if (f.sellBlocked === false) {
     const tax = Math.max(f.sellTax || 0, f.walletTax || 0)
     out.push([tax < 0.5 ? 'Qali tried selling: it works, with no tax' : 'Qali tried selling: it works, with a ' + pct(tax) + '% tax', tax >= 10 ? 'bad' : tax < 0.5 ? 'good' : 'note'])
+  }
+  if (typeof f.liqWallet === 'number') {
+    if (f.liqWallet < 5) out.push([f.liqInContracts >= 95 ? 'No wallet can pull its liquidity: it sits in a contract' : 'No single wallet holds much of its liquidity', 'good'])
+    else out.push([(f.liqWalletIsBuilder ? 'The builder' : 'One wallet') + ' can pull ' + pct(f.liqWallet) + '% of its liquidity', f.liqWallet >= 50 ? 'bad' : 'note'])
   }
   if (f.pons) out.push(['Made on Pons: nobody can print or freeze it', 'good'])
   if (f.moona) out.push(['Launched on Moona', ''])
@@ -1052,6 +1057,7 @@ const FIXES = {
   hidden: 'Hold less, or move tokens to a burn or a lock: the builder and the wallets it funded need to hold under 15% together.',
   record: 'Launch from a wallet with a clean record. Qali reads every token the same wallet made before.',
   powers: 'Give up ownership, or remove the functions that print, freeze or swap the code.',
+  pull: 'Lock or burn the liquidity position, or add it through a launchpad that holds it, so no wallet can pull it.',
   sells: 'Let every holder sell, and keep any tax under 10%. Qali tries a real sale on every visit.',
   empty: 'No one holds it yet. Qali will look again once people do.',
   used: 'Get people using it. Qali goes in once it has ten transactions.',

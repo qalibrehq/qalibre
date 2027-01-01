@@ -37,6 +37,12 @@ const CHECKS = [
     if (num(f.walletTax) && f.walletTax >= 10) return 'The token keeps ' + Math.round(f.walletTax) + '% of every transfer.'
     return null
   }],
+  // Liquidity (liquidity.js): turned back only on what the chain shows. A token with no ETH or USDG pool has nothing to read.
+  ['pull', (f) => {
+    if (num(f.liqWallet) && f.liqWallet >= 50) return (f.liqWalletIsBuilder ? 'The builder' : 'One wallet') + ' can pull ' + Math.floor(f.liqWallet * 10) / 10 + '% of the money out of its market.'
+    if (num(f.liqBuilderPulled) && f.liqBuilderPulled >= 50) return 'The builder has already taken back ' + Math.round(f.liqBuilderPulled) + '% of the liquidity it put in.'
+    return null
+  }],
   ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
   ['caught', caught],
 ]
