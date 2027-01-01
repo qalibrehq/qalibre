@@ -23,6 +23,7 @@ const CHECKS = [
   }],
   ['record', (f) => {
     if (!num(f.devLaunches) || !num(f.devRugRate)) return 'Qali could not read the builder\'s record.'
+    if (f.launcher) return 'It was made by a launch service that has launched ' + f.devLaunches.toLocaleString('en-US') + ' tokens, so Qali cannot see the real builder.'
     if (f.devLaunches >= 5 && f.devRugRate >= 0.8) return 'The builder keeps launching tokens and selling them.'
     if (f.devLaunches >= 10) return 'The builder has launched ' + f.devLaunches + ' tokens from this wallet.'
     return null

@@ -6,6 +6,7 @@ import { getAddress } from 'viem'
 import { head, rpc, labels, TOO_MANY, MOONA_START } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
+import { snapshot } from './snapshot.js'
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -14,6 +15,7 @@ const now = () => Math.floor(Date.now() / 1000)
 const num = (x) => typeof x === 'number' && Number.isFinite(x)
 // Illustrations Qali can send home from. The scene is picked from the token address, so a place always looks the same.
 export const SCENES = ['market', 'harbour', 'garden']
+export const LAUNCHER = 100
 
 // Paintings for places that are not tokens. Picked from the address, so a place always looks the same.
 const PLACE_SCENES = {
@@ -78,7 +80,9 @@ export function scouts(db) {
     const seen = db.all("SELECT token, facts FROM scouts WHERE kind = 'first' AND token != ? COLLATE NOCASE", token)
       .map((r) => JSON.parse(r.facts)).filter((f) => f.creator && f.creator.toLowerCase() === creator.toLowerCase())
     const sold = seen.filter((f) => f.devSold).length
-    return { devLaunches: launched, devRugRate: seen.length ? sold / seen.length : 0, devSeen: seen.length }
+    // A wallet that has launched a hundred tokens or more is a launch service making tokens for other people, not the
+    // builder: Qali says so instead of blaming the service for every token it made.
+    return { devLaunches: launched, devRugRate: seen.length ? sold / seen.length : 0, devSeen: seen.length, launcher: launched >= LAUNCHER || undefined }
   }
 
   /** A chain read that fails is tried once more after a pause, because the RPC refuses reads while the scout is
@@ -100,21 +104,37 @@ export function scouts(db) {
     const token = getAddress(address)
     const row = info(token)
     const top = await head()
-    // A place Qali never watched launch: find its first mint and read everything from there.
-    const born = row ? null : await again('origin ' + token, () => origin(token, top))
+    // Pons and Moona name the builder and the launch block in their own launch logs. Anything else (a token Qali only
+    // met through a pool, with the contract owner as its "creator"): find its first mint, which gives the real launch
+    // block and the wallet that deployed it, and read everything from there.
+    const launchpad = row?.creator_src === 'pons' || row?.creator_src === 'moona'
+    const born = launchpad ? null : await again('origin ' + token, () => origin(token, top))
     const tag = row ? null : (await labels([token]).catch(() => []))[0] || null
     if (!row && places && await isCollection(token)) {
       return withCatches(await places.read(token, born && { type: 'nft', block: born.block, deployer: born.maker, at: born.at, name: tag?.name || null }))
     }
-    const from = row?.first_block ?? born?.block ?? Math.max(0, top - 5_250_000)
-    const creator = row?.creator || born?.maker || null
+    const from = launchpad ? row.first_block : born?.block ?? row?.first_block ?? Math.max(0, top - 5_250_000)
+    const creator = launchpad ? row.creator : born?.maker || row?.creator || null
+    const curves = row?.curve ? [row.curve] : []
+    // A token too busy to rebuild from its whole history is read another way (snapshot.js): the builder's own
+    // transfers and today's balances. The builder answer is exact there; the holder count is a floor.
+    const readHolders = async () => {
+      try {
+        const h = await holders(token, from, top, creator, curves)
+        return h || (born ? await snapshot(token, from, top, creator, curves) : null)
+      } catch (e) {
+        if (e.message !== TOO_MANY) throw e
+        return snapshot(token, from, top, creator, curves)
+      }
+    }
     const [code, h, blk] = await Promise.all([
       inspect(token).catch(() => null),
-      again('holders ' + token, () => holders(token, from, top, creator, row?.curve ? [row.curve] : [])),
+      again('holders ' + token, readHolders),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
     ])
     const f = {
       token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons', moona: row?.creator_src === 'moona' || undefined,
+      sampled: h?.sampled || undefined,
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
@@ -180,6 +200,8 @@ export function scouts(db) {
   const ofToken = (token) => db.all('SELECT * FROM scouts WHERE token = ? COLLATE NOCASE ORDER BY at ASC', token).map(shape)
   const mine = (userId, n = 40) => db.all('SELECT s.* FROM scouts s JOIN sent v ON v.scout_id = s.id WHERE v.user_id = ? ORDER BY v.at DESC LIMIT ?', userId, n).map(shape)
 
+  /** A look that found nothing to judge. `unread` is set, so the caller can show the message instead of an error. */
+  const unread = (msg) => Object.assign(new Error(msg), { unread: true })
   /** Visit a place unless Qali was there in the last hour, in which case the same postcard comes back. */
   async function look(address) {
     const token = getAddress(address)
@@ -188,8 +210,14 @@ export function scouts(db) {
     if (fresh && !/could not/i.test(fresh.reasons || '')) return get(fresh.id)
     const firsts = ofToken(token).filter((x) => x.kind === 'first')
     const before = firsts.find((x) => x.go) || firsts[0]
-    // Never in yet (every earlier look turned back): this look is a first visit, not a "still fine".
-    if (!before || !before.go) return visit(token, 'first', 'sent')
+    // Never in yet (every earlier look turned back): this look is a first visit, not a "still fine". A read that
+    // failed, or a launch too young to judge, is said plainly and kept off the record, never a "Turned back" card.
+    if (!before || !before.go) {
+      const f = await read(token)
+      if (!f.type && !num(f.holders)) throw unread('Qali could not read this place right now. Try again in a little while.')
+      if (!f.type && f.holders < 10 && (f.ageHours ?? 0) < 24) throw unread('It is too early to tell: fewer than ten wallets are in yet. Send Qali again in a few hours.')
+      return keep(f, 'first', 'sent')
+    }
     // Someone sent Qali back to a place it knows: a second look, said as such, never "a week later".
     const f = await read(token)
     f.milestone = { key: 'again', was: before.facts?.type ? before.facts.uses ?? null : before.facts?.holders ?? null, since: before.at }

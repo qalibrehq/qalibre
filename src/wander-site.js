@@ -692,7 +692,8 @@ export function factLines(s) {
   const f = s.facts, out = []
   const bad = new Set(s.reasons)
   if (typeof f.holders === 'number' && !early(f)) {
-    out.push([big(f.holders) + ' wallets hold it', 'good'])
+    // A busy token read from a snapshot (snapshot.js): the count is a floor, so the card says "at least".
+    out.push([(f.sampled ? 'At least ' : '') + big(f.holders) + ' wallets hold it', 'good'])
     if (typeof f.top10 === 'number' && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
   }
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
@@ -739,7 +740,7 @@ export function said(s) {
     const u = typeof f.uses === 'number' ? `${big(f.uses)} transaction${f.uses === 1 ? '' : 's'} here so far` : 'People are already using it'
     return s.kind === 'return' ? `I came back a week later. ${u}, and nothing on the chain has changed for the worse.` : `${u}. ${f.swap === null ? 'Nobody can swap its code, and nothing' : 'Nothing'} on the chain worried me.`
   }
-  const who = typeof n === 'number' && !early(f) ? `${big(n)} wallets here so far` : ''
+  const who = typeof n === 'number' && !early(f) ? `${f.sampled ? 'At least ' : ''}${big(n)} wallets here so far` : ''
   if (!s.go) return `I stopped at the gate and came home. ${s.reasons[0] || ''}`.trim() + (s.reasons.length > 1 ? ` ${s.reasons.length - 1} more thing${s.reasons.length > 2 ? 's' : ''} worried me too.` : '')
   if (s.kind === 'return') return `I came back a week later. ${who ? who.charAt(0).toUpperCase() + who.slice(1) + ', and' : 'And'} nothing on the chain has changed for the worse.`
   // A brand-new place: the facts below say the rest, so Qali only says it got there early.

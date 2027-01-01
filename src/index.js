@@ -288,7 +288,7 @@ const server = createServer(async (req, res) => {
         const t = s.go && ex.active(user.id) ? await ex.visit(user.id, s).catch(() => null) : null
         const trip = t?.ok ? t : null
         return out(200, { html: postcard(s, w.scarf, { trip, explorer: QCHAIN.explorer }), row: row(s), stamp: passStamp(s, trip), token: s.token, id: s.id, visited: !!trip })
-      } catch (e) { console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
+      } catch (e) { if (e.unread) return out(422, { error: e.message }); console.log('send failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/today') return html(todayPage(sc.latest(30)))
     // Send Qali anywhere, no account: a page any app can link to, and the call it makes.
@@ -299,7 +299,7 @@ const server = createServer(async (req, res) => {
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return out(400, { error: 'That is not an address. It starts with 0x and has 40 letters and numbers after it.' })
       if (!allowed('look:' + ip, 15)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
       if (await isWallet(a)) return out(400, { error: WALLET })
-      try { const s = await sc.look(a); return out(200, { id: s.id, token: s.token, passed: s.go }) } catch (e) { console.log('look failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
+      try { const s = await sc.look(a); return out(200, { id: s.id, token: s.token, passed: s.go }) } catch (e) { if (e.unread) return out(422, { error: e.message }); console.log('look failed', e.message); return out(502, { error: 'Qali could not read that place right now. Try again in a minute.' }) }
     }
     if (WANDER && p === '/explorers') return html(explorersPage((() => { const n = ck.counts(); return jr.ranking(50).map((r) => ({ ...r, caught: n.get(r.user_id) || 0 })) })(), { me: user && db.get('SELECT name FROM wanderers WHERE user_id = ?', user.id) }))
     if (WANDER && p === '/api/qali/taste/forget' && req.method === 'POST') {
@@ -370,7 +370,7 @@ const server = createServer(async (req, res) => {
       const a = String(b.address || '').trim()
       if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return out(400, { error: 'That is not a token address. It starts with 0x and has 40 letters and numbers after it.' })
       if (!allowed('visit:' + ip, 8)) return out(429, { error: 'Qali needs a rest. Try again in a little while.' })
-      try { const s = await sc.look(a); return out(200, { token: s.token, id: s.id }) } catch (e) { console.log('visit failed', e.message); return out(502, { error: 'Qali could not read that token right now. Try again in a minute.' }) }
+      try { const s = await sc.look(a); return out(200, { token: s.token, id: s.id }) } catch (e) { if (e.unread) return out(422, { error: e.message }); console.log('visit failed', e.message); return out(502, { error: 'Qali could not read that token right now. Try again in a minute.' }) }
     }
     if (WANDER && /^\/p\/\d+$/.test(p)) {
       const s = sc.get(Number(p.slice(3)))
@@ -543,7 +543,7 @@ async function sendQali(m, address) {
   if (!allowed('tg:' + m.chat.id, 20)) return send(m.chat.id, 'Qali needs a rest. Try again in a little while.', m.message_id)
   if (await isWallet(address)) return send(m.chat.id, WALLET, m.message_id)
   let s
-  try { s = await sc.look(address) } catch (e) { console.log('tg look failed', e.message); return send(m.chat.id, 'Qali could not read that place right now. Try again in a minute.', m.message_id) }
+  try { s = await sc.look(address) } catch (e) { if (e.unread) return send(m.chat.id, e.message, m.message_id); console.log('tg look failed', e.message); return send(m.chat.id, 'Qali could not read that place right now. Try again in a minute.', m.message_id) }
   const c = postcardText(s)
   const text = [`<b>${tgEsc(c.title)}</b>${c.symbol ? ` $${tgEsc(c.symbol)}` : ''}`, `${c.go ? 'Every check passed.' : 'Qali turned back.'}`, '', tgEsc(c.note), '', ...c.facts.slice(0, 4).map((f) => '· ' + tgEsc(f))].join('\n')
   const kb = buttons([[{ text: 'Open the postcard', url: `${cfg.BASE_URL}/p/${c.id}` }], [{ text: 'Get your own Qali', url: `${cfg.BASE_URL}/wanderer` }]])
