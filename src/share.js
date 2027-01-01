@@ -40,7 +40,9 @@ export async function postcardCard(s, art = null) {
   const name = clip(drawable(placeName(s)) || 'A new place', 34)
   // On a turned-back card, the reasons Qali turned back are marked red.
   const bad = new Set((s.reasons || []).map((r) => r.replace(/\.$/, '')))
-  const lines = factLines(s).slice(0, 3).map(([t, c]) => [t, bad.has(t) ? 'bad' : c])
+  // The card keeps three facts. The sell test is the one people trust most, so it always makes the cut when it ran.
+  const all = factLines(s), sale = all.find(([t]) => t.startsWith('Qali tried selling'))
+  const lines = (sale && !all.slice(0, 3).includes(sale) ? [...all.slice(0, 2), sale] : all.slice(0, 3)).map(([t, c]) => [t, bad.has(t) ? 'bad' : c])
   const back = s.kind === 'return'
   const tone = s.go ? C.ok : C.no
   const stamp = s.go ? (back ? ['BACK', 'Still fine', 'ON CHAIN'] : ['CHECKS', 'Passed', 'ON CHAIN']) : ['QALI', 'Turned back', 'ON CHAIN']

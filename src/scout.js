@@ -110,7 +110,8 @@ export function scouts(db) {
     // block and the wallet that deployed it, and read everything from there.
     const launchpad = row?.creator_src === 'pons' || row?.creator_src === 'moona'
     const born = launchpad ? null : await again('origin ' + token, () => origin(token, top))
-    const tag = row ? null : (await labels([token]).catch(() => []))[0] || null
+    // The index often has a pool for a token before it has its name, so read the name whenever it is missing.
+    const tag = row?.symbol && row?.name ? null : (await labels([token]).catch(() => []))[0] || null
     if (!row && places && await isCollection(token)) {
       return withCatches(await places.read(token, born && { type: 'nft', block: born.block, deployer: born.maker, at: born.at, name: tag?.name || null }))
     }
