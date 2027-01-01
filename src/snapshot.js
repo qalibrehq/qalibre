@@ -69,7 +69,7 @@ async function walletTransfers(token, wallet, from, to) {
 }
 
 export const MAX_EXACT = 3_000_000 // transfers walked before Qali falls back to a sample
-const EXACT_MS = 180_000
+const EXACT_MS = 360_000
 /** Every balance, from a walk over the whole Transfer history that keeps only running totals. Also the wallets that
  *  received tokens in the launch block or the one after. Null when the walk would be too long. */
 export async function exact(token, from, to, now = () => Date.now()) {
@@ -182,6 +182,8 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
     locked: 0,
     // From a sample, the top-ten share means something only when the wallets Qali saw hold most of the supply.
     top10: all || covered >= 80 ? pct(sum(top), supply) : undefined,
+    // Otherwise the sampled top ten is only a floor: the real ten hold at least this much.
+    top10Floor: pct(sum(top), supply),
     covered,
     launchBlockBuyers: earlyHeld.length,
     launchBlockShare: pct(sum(earlyHeld), supply),

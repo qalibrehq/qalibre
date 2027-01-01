@@ -18,7 +18,12 @@ const caught = (f) => {
 
 /** The checks, in the order Qali explains them. Each returns null when it passes, or the plain reason it fails. */
 const CHECKS = [
-  ['crowd', (f) => (!num(f.top10) ? 'Qali could not see who holds it.' : f.top10 >= 60 ? 'A handful of wallets own most of it.' : null)],
+  // From a sample, the top-ten share Qali saw is a floor: it still turns back when even the floor is 60% or more.
+  ['crowd', (f) => {
+    const share = num(f.top10) ? f.top10 : num(f.top10Floor) ? f.top10Floor : null
+    if (share === null) return 'Qali could not see who holds it.'
+    return share >= 60 ? 'A handful of wallets own most of it.' : null
+  }],
   ['sold', (f) => (typeof f.devSold !== 'boolean' ? 'Qali could not see whether the builder sold.' : f.devSold ? 'The builder has already sold.' : null)],
   ['hidden', (f) => {
     if (!num(f.dev) || !num(f.fromDevShare)) return 'Qali could not see the builder\'s wallets.'

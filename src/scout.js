@@ -154,7 +154,7 @@ export function scouts(db) {
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
     }
     if (h) {
-      Object.assign(f, { holders: h.holders, top10: h.top10, inPool: h.inPool, launchBlockShare: h.launchBlockShare, flippers: h.trades.flippers, buyers: h.trades.buyers, sellers: h.trades.sellers })
+      Object.assign(f, { holders: h.holders, top10: h.top10, ...(h.sampled ? { top10Floor: h.top10Floor } : {}), inPool: h.inPool, launchBlockShare: h.launchBlockShare, flippers: h.trades.flippers, buyers: h.trades.buyers, sellers: h.trades.sellers })
       // Builder facts only mean something when Qali knows who the builder is.
       if (creator) Object.assign(f, { dev: h.dev, locked: h.locked || undefined, fromDev: h.fromDev, fromDevShare: h.fromDevShare, devSold: h.trades.devSold }, record(creator, token))
       // The sell test: a simulated sale by a fresh wallet, with tokens from a real holder (not the builder, whom a

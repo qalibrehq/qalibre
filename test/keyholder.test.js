@@ -37,3 +37,12 @@ test('a token is judged by who holds its upgrade key, not by being upgradeable',
   assert.equal(check({ ...base, livePowers: up }).go, false)
   assert.equal(check({ ...base, livePowers: [...up, { key: 'mint', label: 'Can mint new tokens' }], key: { kind: 'timelock', delay: 86400 * 2 } }).go, false)
 })
+
+test('a sampled token with no exact top-ten share is judged on its floor', async () => {
+  const { check } = await import('../src/gate.js')
+  const crowd = (f) => check(f).failed.includes('crowd')
+  assert.equal(crowd({ top10Floor: 17 }), false)
+  assert.equal(crowd({ top10Floor: 70 }), true)
+  assert.equal(crowd({ top10: 20 }), false)
+  assert.equal(crowd({}), true)
+})
