@@ -500,7 +500,7 @@ server.listen(port, () => console.log(`qalibre on :${port}`))
 function every(ms, name, fn) {
   const run = async () => {
     const t = Date.now()
-    await fn().catch((e) => console.log(name, 'failed', e.message))
+    await Promise.resolve().then(fn).catch((e) => console.log(name, 'failed', e.message))
     setTimeout(run, Math.max(1000, ms - (Date.now() - t)))
   }
   run()

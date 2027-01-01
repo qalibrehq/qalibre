@@ -3,13 +3,13 @@
 // (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
-import { head, rpc, labels, TOO_MANY, MOONA_START } from './chain.js'
+import { head, rpc, labels, onLane, TOO_MANY, MOONA_START } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { snapshot } from './snapshot.js'
 import { sellTest, poolsAmong } from './selltest.js'
 import { liquidity } from './liquidity.js'
-import { fundingTrail } from './funding.js'
+import { fundingTrail, paidLane } from './funding.js'
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -136,7 +136,7 @@ export function scouts(db) {
       again('holders ' + token, readHolders),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
       // Who can pull the money out of its main pool (liquidity.js). A read that failed stays missing.
-      liquidity(token, top, creator).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); return null }),
+      onLane(paidLane(db), () => liquidity(token, top, creator)).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); return null }),
     ])
     const f = {
       token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons', moona: row?.creator_src === 'moona' || undefined,
@@ -154,8 +154,10 @@ export function scouts(db) {
       // token can quietly exempt). Only what the simulation proves is kept; a test that could not run stays missing.
       const top = h.top || []
       const wallets = top.filter((x) => !x.contract && x.wallet !== creator).map((x) => x.wallet)
-      const pools = await poolsAmong(top.filter((x) => x.contract).map((x) => x.wallet)).catch(() => [])
-      const sale = await sellTest(token, wallets, [...pools, ...curves]).catch(() => null)
+      // The sale test and the liquidity check read through the paid lane when there is one: the public RPC turns
+      // busy servers away, and a check that cannot be read is left off the postcard.
+      const pools = await onLane(paidLane(db), () => poolsAmong(top.filter((x) => x.contract).map((x) => x.wallet))).catch(() => [])
+      const sale = await onLane(paidLane(db), () => sellTest(token, wallets, [...pools, ...curves])).catch(() => null)
       if (sale?.tested) Object.assign(f, { sellBlocked: sale.blocked, sellTax: sale.sellTax, walletTax: sale.walletTax })
       // Who paid for the builder's wallet (funding.js), read within a hard spending cap. Skipped for launch services,
       // whose wallet says nothing about the person behind a token.

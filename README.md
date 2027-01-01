@@ -1,53 +1,72 @@
 # Qalibre
 
-Every call gets a receipt. Paste a call about a Robinhood Chain token from X, and Qalibre checks it against the chain from the block the post went out, then prints what actually happened, block numbers included.
+Your own explorer on Robinhood Chain. Each person gets their own Qali, which visits every new token, app and collection on the chain before they do. It comes home with a painted postcard and a stamp in their Passport with their visitor number, so when a place takes off, they can show they were there at the start.
+
+A postcard is only as good as what Qali read. Every fact on it comes from the chain, and a model writes only the two sentences in Qali's voice, never a number.
+
+## What Qali checks
+
+Before it stamps a place, Qali reads it from the chain and turns back from anything that fails. Each check ends up on the postcard in plain words.
+
+- **Who holds it.** Holders are rebuilt from the token's Transfer logs: the top 10 wallets' share, the builder's own share, the wallets the builder sent tokens to, and wallets that bought in the launch block. Very busy tokens are read from a sample of their history, and the postcard says "at least" for the count (`holders.js`, `snapshot.js`).
+- **Whether the builder sold.** Qali looks for a swap in the same transaction as any of the builder's outgoing transfers, on Uniswap v2, v3 and v4, for every token however busy.
+- **A real sale.** Qali simulates a holder sending some tokens to a fresh wallet, and that wallet selling them into every market the token trades in (`eth_simulateV1`, nothing is sent). A token that blocks the sale, or keeps 10% or more of it, is turned back (`selltest.js`).
+- **Who can pull the liquidity.** From the pool's ModifyLiquidity logs, Qali works out who controls each position in the token's main pool. If one wallet, or the builder, can pull 50% or more, or the builder has already taken back half or more of what it put in, Qali turns back (`liquidity.js`).
+- **Who paid for the builder's wallet.** Qali follows the first ETH the builder's wallet ever received. A bridge is named when Qali can recognise it (Across today). When the funder is a person's wallet, Qali reads that wallet's own launch record, and turns back when it keeps launching tokens and selling them (`funding.js`).
+- **The builder's record.** The builder's past launches and how many of them went bad. A launch service that has made 100 or more tokens says nothing about the person behind this one, so Qali says so instead.
+- **What the code can do.** The bytecode, and the implementation behind a proxy, is checked for powers that matter to a holder: minting, pausing, blacklisting, changing fees or limits, upgrading. No source code or explorer is needed (`inspect.js`).
+
+A read that fails is never shown as a failed check. Qali says it could not read the place and to try again, or, for the sale test and the liquidity check, leaves that line off the postcard. A smart wallet (EIP-7702) counts as a person's wallet, not a contract, in every check.
 
 ## How it works
 
-- **Read the post.** Qalibre reads a public X post through X's oEmbed endpoint (the one websites use to embed posts), so no paid API is needed. The time comes from the post's ID: X IDs carry the millisecond they were created.
-- **Lock it in the past.** It finds the last block at or before that time, then rebuilds the token's state at that block. The public RPC keeps state for only the last few thousand blocks but keeps every log, so balances are today's minus every transfer since, and the price is the one the pool's last swap left behind. Rebuilt state matches the node's own answer exactly wherever both exist.
-- **Old calls settle at once.** When a call's window (24 hours by default, or "in 3 days", "by Friday") has already closed, Qalibre rebuilds the state at the closing block too and prints the verdict straight away. Newer calls are watched live.
-- **Watched live.** Every 20 seconds each open call is checked. A target that is hit, a burn that happens or a "dev won't sell" that breaks is settled early. In Telegram, a dev wallet moving out 1% of supply or more, more than half the pool's liquidity pulled, or the price halving is also posted in the thread as it happens.
-- **Reply on X.** Every receipt has a page at `/r/<id>` and a picture at `/r/<id>.png`. One button opens a reply under the original post, from the visitor's own account.
-- **Pages for everyone.** Every X handle (`/@handle`), token (`/t/<address>`) and creator wallet (`/c/<address>`) has a page with its full record.
-- **Index.** A rolling week of every Uniswap v4 pool on Robinhood Chain, every Pons launch, and names for all of them. Any older token is found on demand by its contract address. Prices come from the deepest pool paired with ETH, then USDG.
-- **Copies.** If an earlier token uses the same ticker, the receipt says so. A ticker shared by several tokens is never guessed: the visitor picks, deepest pool first.
-- **Every language.** Receipt pictures fetch just the characters they need from Google Fonts when a post is written in Chinese, Japanese, Korean, Thai, Arabic, Hebrew or Hindi.
-- **Accounts.** Checking a call needs no account. Signing in, with a wallet signature (free, nothing moves) or with X, gives a feed of followed callers and tokens, saved receipts and browser notifications on every device linked to the account. Callers prove a handle is theirs by posting a short code; their page then shows it as verified.
-- **Tag it on X.** Reply under any call and tag the bot account: it replies with the receipt, then comes back to the same thread with the verdict. It only answers people who tag it, never posts a link (X bills those many times higher), and stops at a daily reply cap.
-- **Open API.** `/api/v1/token/{address}`, `/api/v1/caller/{handle}` and `/api/v1/receipt/{id}` return the same facts as JSON for apps and agents. See `/developers`.
-- **Telegram, optionally.** With a bot token set, replying `/remember` under a call in a Telegram group works too.
-
-Verdicts: `HELD UP`, `DIDN'T HOLD`, or `ON RECORD` when the claim can't be checked (for example "dev won't sell" when the creator held nothing).
+- **Discovery.** Qali watches every Pons and Moona launch and every new Uniswap v4 pool, and finds apps, collections and games from the logs new contracts write when they go live (`discover.js`). Copies of code it has already seen are not new places.
+- **Visits.** `scout.js` reads a place, `gate.js` decides, and `visit.js` writes the postcard and paints the place. `share.js` draws the card X and Telegram show under a link.
+- **Journeys.** Qali goes back when something real happens at a place it stamped: it grows past 100 or 1,000 wallets, it is still standing a month later, or it now fails a check (`journey.js`).
+- **Catches.** Anyone can paste a transaction showing that a place Qali passed went bad. Qali reads it on the chain, and if it holds up, goes back with an honest postcard (`catches.js`).
+- **Builders.** The wallet that launched a token can claim its place and add a souvenir for every visiting Qali (`places.js`).
+- **Stamps.** A Qali stamps its Passport from its own smart account, under a trip permission its owner grants, limited on-chain to the trip's contracts and time (`trip.js`, `explore.js`).
+- **Receipts.** The original Qalibre still runs alongside: paste a call about a token from X, and it prints what the chain shows happened since the post went out (`engine.js`, `verdict.js`).
 
 ## Run it
 
 ```
 npm install
-npm start                   # http://127.0.0.1:8787: site, indexer and watcher in one process
+npm start                   # http://127.0.0.1:8787: site, indexer and Qali in one process
 npm test
 ```
 
-`TELEGRAM_BOT_TOKEN` in `.env` turns on the Telegram bot.
+## Settings
 
-## Deploy
+All reads work on Robinhood Chain's public RPC with no keys. In production:
 
-One Node process with a SQLite file. In production set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` so the file is a replica of a Turso database and survives restarts, `BASE_URL` to the public site, and `PUBLIC_URL` on hosts that sleep when idle. `X_CLIENT_ID` (and `X_CLIENT_SECRET` for a confidential app) turns on "Continue with X"; the callback is `<BASE_URL>/auth/x/callback`. `X_BOT_ON=1` with `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN` and `X_ACCESS_SECRET` (the bot account's keys, read and write) turns on the X reply bot; `X_DAILY_REPLIES` caps its replies a day (default 40). `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on the AI classifier (Cloudflare Workers AI), which also reads calls written in other languages.
+- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` keep the SQLite file as a replica of a Turso database, so it survives restarts.
+- `BASE_URL` is the public site, and `PUBLIC_URL` is needed on hosts that sleep when idle.
+- `RPC_URL` is an optional private RPC for everyday reads. `LOGS_RPC_URL` is for wide log searches, and defaults to the public RPC.
+- `ARCHIVE_RPC_URL` is an Alchemy endpoint for Robinhood Chain. It turns on the funding trail, and carries the sale test and the liquidity check when the public RPC is busy. Its use has a hard cap kept in the database, in Alchemy compute units: `ARCHIVE_CU_LIFETIME` (default 60,000,000) and `ARCHIVE_CU_DAILY` (default 300,000). Past either cap those reads go back to the public RPC, and the funding trail is skipped. The sale test and the liquidity check stop 30,000 units before the daily cap, so the funding trail always has room.
+- `CF_ACCOUNT_ID` and `CF_AI_TOKEN` turn on Cloudflare Workers AI, which writes Qali's sentences and paints the places.
+- `QALI_PASSPORT`, `QALI_TRIPS` and `QALI_RELAYER_KEY` are the Passport and trip contracts and the relayer that sends stamps.
+- `WANDERER_ON=0` turns Qali off and serves only receipts.
+- `TELEGRAM_BOT_TOKEN` turns on the Telegram bot.
+- `X_BOT_ON=1`, with the X keys, turns on the X reply bot.
 
 ## Files
 
-- `src/index.js` web server, routes, loops, optional bot
-- `src/x.js` reading a public X post
-- `src/accounts.js` sign-in, sessions, follows, saves, handle verification
-- `src/xbot.js` the X reply bot
-- `src/api.js` the public read API
-- `src/engine.js` index, calls from X and Telegram, live alarms, receipts
-- `src/chain.js` JSON-RPC reads, block by time, state rebuilt at past blocks
-- `src/alarms.js` when to speak up before the deadline
-- `src/claims.js` token, kind of promise, when to check
-- `src/verdict.js` facts and verdicts from two snapshots
-- `src/pages.js` every page
-- `src/card.js` receipt pictures
+- `src/index.js` web server, routes and loops
+- `src/scout.js` a visit: every read, then the decision
+- `src/gate.js` the checks and the reasons Qali turns back
+- `src/holders.js`, `src/snapshot.js` holders, the builder's share and sales
+- `src/selltest.js` the simulated sale
+- `src/liquidity.js` who can pull a pool's liquidity
+- `src/funding.js` who paid for the builder's wallet, and the spending cap
+- `src/inspect.js` what a contract's code can do
+- `src/origin.js` where a place Qali never saw launch came from
+- `src/discover.js` new apps, collections and games
+- `src/visit.js` the postcard and the painting
+- `src/journey.js`, `src/catches.js`, `src/places.js`, `src/explore.js`, `src/trip.js` return visits, catches, claims and stamps
+- `src/wander-site.js`, `src/share.js` the site and its share cards
+- `src/chain.js` JSON-RPC reads, pools, launches and the paid lane
+- `src/engine.js`, `src/verdict.js`, `src/pages.js`, `src/card.js` receipts
 - `src/db.js` SQLite / Turso storage
 
 ## License

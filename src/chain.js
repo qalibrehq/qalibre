@@ -1,5 +1,6 @@
 // Robinhood Chain reads over plain JSON-RPC: every Uniswap v4 pool, Pons launches, token labels,
 // balances and pool state. Batches stay small and retries back off, because the public RPC rate-limits.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { encodeAbiParameters, encodeFunctionData, decodeFunctionResult, keccak256, getAddress, hexToString, toHex } from 'viem'
 
 const PUBLIC_RPC = 'https://rpc.mainnet.chain.robinhood.com'
@@ -37,9 +38,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let seq = 0
 let privateRestUntil = 0
+// A paid lane: work run inside onLane() reads through a paid RPC ({ url, spend(cu) }), each request charged first
+// at Alchemy's rate (rounded up). Once spend() says no, or the paid RPC refuses, reads go back to the usual RPC.
+const lane = new AsyncLocalStorage()
+export const onLane = (l, fn) => (l ? lane.run(l, fn) : fn())
+const CU = { eth_getLogs: 75, eth_call: 26, eth_simulateV1: 150, eth_getCode: 26, eth_getBalance: 20, eth_getTransactionReceipt: 20, eth_getStorageAt: 20, eth_blockNumber: 10 }
+const cost = (calls) => (Array.isArray(calls[0]) ? calls : [calls]).reduce((s, [m]) => s + (CU[m] || 50), 0)
 /** One request, or a batch when given an array of [method, params]. Retries rate limits with backoff. */
-export async function rpc(calls, url = RPC_URL) {
+export async function rpc(calls, url = RPC_URL, paid = true) {
   const batch = Array.isArray(calls[0])
+  const l = paid && lane.getStore()
+  if (l && (url === RPC_URL || url === LOGS_URL) && Date.now() >= privateRestUntil && l.spend(cost(calls))) url = l.url
   const body = (batch ? calls : [calls]).map(([method, params]) => ({ jsonrpc: '2.0', id: ++seq, method, params }))
   if (url !== PUBLIC_RPC && Date.now() < privateRestUntil) url = PUBLIC_RPC
   for (let attempt = 0; ; attempt++) {
@@ -56,7 +65,7 @@ export async function rpc(calls, url = RPC_URL) {
     const refused = url !== PUBLIC_RPC && (list.length !== body.length || list.some((r) => r?.error && !/revert/i.test(r.error.message || '') && r.error.code !== 3))
     if (refused) {
       console.log('private rpc refused, using public:', (list.find((r) => r?.error)?.error?.message || 'short batch').slice(0, 120))
-      return rpc(calls, PUBLIC_RPC)
+      return rpc(calls, PUBLIC_RPC, false)
     }
     if (!batch && list[0].error) {
       if (/too many/i.test(list[0].error.message) && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }

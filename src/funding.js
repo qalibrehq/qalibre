@@ -26,6 +26,16 @@ export function budget(db, now = () => Date.now()) {
   }
 }
 
+/** A paid lane for a visit's sale test and liquidity reads (chain.js onLane), on the same budget. It stops a
+ *  little before the daily cap, so the funding trail, the one check with no free route, always has room. */
+export const RESERVE_CU = 30_000
+export function paidLane(db) {
+  const url = URL_()
+  if (!url) return null
+  const b = budget(db)
+  return { url, spend: (cu) => { const u = b.used(); return u.today + cu <= DAILY_CU - RESERVE_CU && u.total + cu <= LIFETIME_CU - RESERVE_CU && b.spend(cu) } }
+}
+
 async function call(b, method, params) {
   const url = URL_()
   if (!url) throw new Error('NO_ARCHIVE')
