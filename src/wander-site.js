@@ -2,7 +2,8 @@
 // Served unless WANDERER_ON=0. Every link goes to a different page; the current page is never a link.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { check, checkPlace } from './gate.js'
+import { check, checkPlace, others } from './gate.js'
+import { keyLine } from './keyholder.js'
 /** The app script's version: pages link /wanderer.js?v=WANDER_V, so browsers keep it until a deploy changes the file. */
 export const WANDER_V = createHash('sha1').update(readFileSync(new URL('../assets/wanderer.js', import.meta.url))).digest('hex').slice(0, 10)
 
@@ -678,7 +679,8 @@ function placeLines(s) {
   out.push([{ app: 'An app, not a token', nft: 'An NFT collection', multi: 'A collection of items' }[f.type] || 'A new contract', ''])
   if (typeof f.uses === 'number') out.push([big(f.uses) + ' transaction' + (f.uses === 1 ? '' : 's') + ' so far', f.uses >= 50 ? 'good' : f.uses < 10 && !(f.name && f.copies >= 10) ? 'bad' : ''])
   if (f.copies) out.push(['Its code now runs in ' + f.copies + ' other contract' + (f.copies === 1 ? '' : 's'), 'note'])
-  if (f.swap === null) out.push(['Nobody can replace its code', 'good'])
+  if ('key' in f) { const l = f.key === undefined ? null : keyLine(f.key); if (l) out.push(l) }
+  else if (f.swap === null) out.push(['Nobody can replace its code', 'good'])
   else if (f.swap === 'group') out.push(['A group wallet can change the code', 'note'])
   else if (f.swap === 'wallet') out.push(['One wallet can replace its code', 'bad'])
   if (typeof f.deployerNew === 'number') out.push([f.deployerNew <= 1 ? 'The first new contract from its maker this week' : f.deployerNew + ' new contracts from its maker this week', f.deployerNew >= 10 ? 'bad' : f.deployerNew <= 2 ? 'good' : ''])
@@ -720,7 +722,13 @@ export function factLines(s) {
   }
   if (f.pons) out.push(['Made on Pons: nobody can print or freeze it', 'good'])
   if (f.moona) out.push(['Launched on Moona', ''])
-  else if (Array.isArray(f.livePowers)) out.push(f.livePowers.length ? ['Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', '), 'bad'] : ['No owner powers left in the code', 'good'])
+  else if (Array.isArray(f.livePowers)) {
+    const p = others(f.livePowers), up = f.livePowers.some((x) => x.key === 'upgrade')
+    if (p.length) out.push(['Someone can still ' + p.map((x) => x.label.replace(/^Can /, '').toLowerCase()).join(', '), 'bad'])
+    const l = up ? (f.key === undefined ? ['Someone can still replace the contract code', 'bad'] : keyLine(f.key)) : null
+    if (l) out.push(l)
+    if (!p.length && !up) out.push(['No owner powers left in the code', 'good'])
+  }
   for (const fl of s.flags) out.push([fl.replace(/\.$/, ''), 'note'])
   // Why Qali turned back comes first, in red; the facts that back it up follow.
   return [...[...bad].map((r) => [r.replace(/\.$/, ''), 'bad why']), ...out]
@@ -1069,6 +1077,7 @@ const FIXES = {
   used: 'Get people using it. Qali goes in once it has ten transactions.',
   lookalike: 'Use a name in plain letters. Names that imitate known ones with lookalike letters are always turned back.',
   swap: 'Put the upgrade rights behind a group wallet or a timelock, or give them up, so one wallet cannot swap the code.',
+  upgrade: 'Put the upgrade key behind a multisig that needs two or more signers, or a timelock of at least a day, or give it up.',
   caught: 'This stays on the record. An explorer proved it on the chain, and every place from the same wallet is turned back after it.',
   spree: 'Ship the real contract rather than many small throwaway ones. Ten or more small contracts from one wallet in a week turns it back; full contracts, however many, never do.',
 }

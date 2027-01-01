@@ -7,7 +7,7 @@ import { rpc, isContract } from './chain.js'
 
 const URL_ = () => process.env.ARCHIVE_RPC_URL || null
 export const LIFETIME_CU = Number(process.env.ARCHIVE_CU_LIFETIME || 60_000_000) // about $27 at Alchemy's rate
-export const DAILY_CU = Number(process.env.ARCHIVE_CU_DAILY || 300_000) // about $0.14 a day
+export const DAILY_CU = Number(process.env.ARCHIVE_CU_DAILY || 1_500_000) // about $0.67 a day
 // What Alchemy charges per call, rounded up so the cap is never passed by accident.
 const COST = { alchemy_getAssetTransfers: 150, eth_getBalance: 25, eth_getTransactionCount: 30, eth_getBlockByNumber: 25, eth_getCode: 25, eth_getTransactionByHash: 25 }
 
@@ -29,11 +29,11 @@ export function budget(db, now = () => Date.now()) {
 /** A paid lane for a visit's sale test and liquidity reads (chain.js onLane), on the same budget. It stops a
  *  little before the daily cap, so the funding trail, the one check with no free route, always has room. */
 export const RESERVE_CU = 30_000
-export function paidLane(db) {
+export function paidLane(db, only = null) {
   const url = URL_()
   if (!url) return null
   const b = budget(db)
-  return { url, spend: (cu) => { const u = b.used(); return u.today + cu <= DAILY_CU - RESERVE_CU && u.total + cu <= LIFETIME_CU - RESERVE_CU && b.spend(cu) } }
+  return { url, only, spend: (cu) => { const u = b.used(); return u.today + cu <= DAILY_CU - RESERVE_CU && u.total + cu <= LIFETIME_CU - RESERVE_CU && b.spend(cu) } }
 }
 
 async function call(b, method, params) {

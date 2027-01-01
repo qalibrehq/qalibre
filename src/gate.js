@@ -1,8 +1,11 @@
 // Qali's checks before a trip. A place that fails any check is turned back: Qali is never given a trip key for it.
 // The facts come from the chain (inspect.js, holders.js). A check Qali could not read counts as failed, so missing data
 // can never wave a place through.
+import { keyReason } from './keyholder.js'
 
 const num = (x) => typeof x === 'number' && Number.isFinite(x)
+/** Code powers other than replacing the code, which the upgrade check judges by who holds the key. */
+export const others = (powers) => powers.filter((p) => p.key !== 'upgrade')
 
 // Catches: an explorer proved on the chain that a place Qali passed went bad (catches.js). The place itself is turned
 // back from then on, and so is every other place from the same maker. No catch is never a failed read.
@@ -28,7 +31,10 @@ const CHECKS = [
     if (f.devLaunches >= 10) return 'The builder has launched ' + f.devLaunches + ' tokens from this wallet.'
     return null
   }],
-  ['powers', (f) => (!Array.isArray(f.livePowers) ? 'Qali could not read what the code can do.' : f.livePowers.length ? 'Someone can still ' + f.livePowers.map((p) => p.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null)],
+  ['powers', (f) => { if (!Array.isArray(f.livePowers)) return 'Qali could not read what the code can do.'; const p = others(f.livePowers); return p.length ? 'Someone can still ' + p.map((x) => x.label.replace(/^Can /, '').toLowerCase()).join(', ') + '.' : null }],
+  // Code that can be replaced is judged by who holds the key (keyholder.js): one wallet, a group where one signer is
+  // enough, a wait under a day, or a contract Qali cannot read turns it back. A real multisig or a timelock is a note.
+  ['upgrade', (f) => (Array.isArray(f.livePowers) && f.livePowers.some((p) => p.key === 'upgrade') ? keyReason(f.key) : null)],
   // The sell test (selltest.js) turns back only on what it proved. It cannot always run (a place nobody holds yet),
   // and the other checks still stand then, so a test that did not run is not a failure.
   ['sells', (f) => {
@@ -71,7 +77,8 @@ const PLACE_CHECKS = [
   // Used means ten transactions of its own, or a named place whose code others copied ten times (a factory).
   ['used', (f) => (!num(f.uses) ? 'Qali could not count who uses it.' : f.uses >= 10 || (f.name && (f.copies || 0) >= 10) ? null : 'Hardly anyone has used it yet.')],
   ['lookalike', (f) => (f.lookalike ? 'Its name copies a known one with lookalike letters.' : null)],
-  ['swap', (f) => (f.swap === undefined ? 'Qali could not see who can change the code.' : f.swap === 'wallet' ? 'One wallet can replace its code at any time.' : null)],
+  // Who holds the key (keyholder.js). Places read before it existed still carry the older `swap` answer.
+  ['swap', (f) => ('key' in f ? keyReason(f.key, false) : f.swap === undefined ? 'Qali could not see who can change the code.' : f.swap === 'wallet' ? 'One wallet can replace its code at any time.' : null)],
   // A maker shipping many contracts is usually a developer iterating, so on its own that is only a note. Qali turns back
   // only when this place is itself a small throwaway contract (under 2 KB of code) from a wallet spraying them out.
   ['caught', caught],
@@ -79,7 +86,7 @@ const PLACE_CHECKS = [
 ]
 const SMALL = 2048
 const PLACE_FLAGS = [
-  ['group', (f) => (f.swap === 'group' ? 'A group wallet can change the code.' : null)],
+  ['group', (f) => (!('key' in f) && f.swap === 'group' ? 'A group wallet can change the code.' : null)],
   ['busy', (f) => (num(f.deployerNew) && f.deployerNew >= 10 && !(num(f.size) && f.size < SMALL) ? 'Its maker deployed ' + f.deployerNew + ' new contracts this week, often a sign they are still building.' : null)],
 ]
 

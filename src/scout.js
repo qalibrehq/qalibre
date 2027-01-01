@@ -10,6 +10,9 @@ import { snapshot } from './snapshot.js'
 import { sellTest, poolsAmong } from './selltest.js'
 import { liquidity } from './liquidity.js'
 import { fundingTrail, paidLane } from './funding.js'
+import { keyHolder } from './keyholder.js'
+
+const HOLDER_READS = ['eth_getLogs', 'eth_getCode', 'eth_getTransactionReceipt', 'eth_blockNumber']
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -133,7 +136,9 @@ export function scouts(db) {
     }
     const [code, h, blk, liq] = await Promise.all([
       inspect(token).catch(() => null),
-      again('holders ' + token, readHolders),
+      // Holder history is log searches: cheap on the paid lane, and the public RPC turns busy servers away. The wide
+      // batches of balance reads in a snapshot stay off it, since they are most of the cost.
+      onLane(paidLane(db, HOLDER_READS), () => again('holders ' + token, readHolders)),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
       // Who can pull the money out of its main pool (liquidity.js). A read that failed stays missing.
       onLane(paidLane(db), () => liquidity(token, top, creator)).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); return null }),
@@ -144,6 +149,8 @@ export function scouts(db) {
       ...(liq && !liq.empty ? { liqWallet: liq.walletShare, liqWalletIsBuilder: liq.walletIsBuilder || undefined, liqBuilderPulled: liq.builderPulled || undefined, liqInContracts: liq.inContracts } : {}),
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
+      // Who holds the upgrade key (keyholder.js): null when nobody can replace the code, missing when the read failed.
+      ...(code?.contract && code.live.some((p) => p.key === 'upgrade') ? { key: await keyHolder(code, creator).catch(() => undefined) } : {}),
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
     }
     if (h) {

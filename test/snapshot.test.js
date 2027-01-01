@@ -22,3 +22,11 @@ test('a swap in some other transaction does not count', () => {
 test('a missing receipt is not a sale', () => {
   assert.equal(soldIn([out('0xa')], [null]), false)
 })
+
+test('exact balances count only when they add up to the supply', async () => {
+  const { fromExact } = await import('../src/snapshot.js')
+  const Z = '0x0000000000000000000000000000000000000000', A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40)
+  assert.deepEqual(fromExact(new Map([[Z, -100n], [A, 60n], [B, 40n]]), 100n), [[A, 60n], [B, 40n]])
+  assert.equal(fromExact(new Map([[Z, -100n], [A, 60n]]), 100n), null) // 40% unaccounted for: balances move without logs
+  assert.equal(fromExact(new Map([[A, -5n], [B, 105n]]), 100n), null) // a wallet below zero: the walk missed something
+})

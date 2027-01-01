@@ -42,19 +42,32 @@ let privateRestUntil = 0
 // at Alchemy's rate (rounded up). Once spend() says no, or the paid RPC refuses, reads go back to the usual RPC.
 const lane = new AsyncLocalStorage()
 export const onLane = (l, fn) => (l ? lane.run(l, fn) : fn())
+// A lane can be kept to some methods (`only`), so cheap searches use it and wide batches of balance reads do not.
+const fits = (l, calls) => !l.only || (Array.isArray(calls[0]) ? calls : [calls]).every(([m]) => l.only.includes(m))
+// What an RPC says when a log search holds too much: the search is halved (logs()) and stays where it is.
+const TOO_WIDE = /exceed|narrow the block range|too many results|block range|response size/i
 const CU = { eth_getLogs: 75, eth_call: 26, eth_simulateV1: 150, eth_getCode: 26, eth_getBalance: 20, eth_getTransactionReceipt: 20, eth_getStorageAt: 20, eth_blockNumber: 10 }
 const cost = (calls) => (Array.isArray(calls[0]) ? calls : [calls]).reduce((s, [m]) => s + (CU[m] || 50), 0)
 /** One request, or a batch when given an array of [method, params]. Retries rate limits with backoff. */
 export async function rpc(calls, url = RPC_URL, paid = true) {
   const batch = Array.isArray(calls[0])
   const l = paid && lane.getStore()
-  if (l && (url === RPC_URL || url === LOGS_URL) && Date.now() >= privateRestUntil && l.spend(cost(calls))) url = l.url
+  if (l && (url === RPC_URL || url === LOGS_URL) && Date.now() >= privateRestUntil && fits(l, calls) && l.spend(cost(calls))) url = l.url
   const body = (batch ? calls : [calls]).map(([method, params]) => ({ jsonrpc: '2.0', id: ++seq, method, params }))
+  // A wide log search or a simulation can take a while on any RPC; a quick read that takes long means trouble.
+  const searches = body.some((b) => b.method === 'eth_getLogs' || b.method === 'eth_simulateV1')
   if (url !== PUBLIC_RPC && Date.now() < privateRestUntil) url = PUBLIC_RPC
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(url === PUBLIC_RPC ? 30000 : 8000) }).catch(() => null)
-    // A private RPC that is down, slow, out of allowance or refusing its key hands over to the public one at once.
-    if (url !== PUBLIC_RPC && !res?.ok) { privateRestUntil = Date.now() + 5 * 60_000; url = PUBLIC_RPC; continue }
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(url === PUBLIC_RPC || searches ? 30000 : 8000) }).catch(() => null)
+    // A private RPC that is briefly over its rate waits a moment and tries again. One that is down, slow, out of
+    // allowance or refusing its key hands over to the public one, and rests for five minutes.
+    if (url !== PUBLIC_RPC && res?.status === 429 && attempt < 3) { await wait(500 * 2 ** attempt); continue }
+    // Alchemy answers a log search that holds too much with a 400: that search is halved (logs()), not a broken RPC.
+    if (url !== PUBLIC_RPC && res?.status === 400 && !batch) {
+      const msg = await res.clone().json().then((j) => j?.error?.message || '').catch(() => '')
+      if (TOO_WIDE.test(msg)) throw new Error(msg)
+    }
+    if (url !== PUBLIC_RPC && !res?.ok) { privateRestUntil = Date.now() + (res?.status === 429 || !res ? 30_000 : 5 * 60_000); url = PUBLIC_RPC; continue }
     const limited = !res || res.status === 429 || res.status >= 500
     if (limited && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }
     if (!res?.ok) throw new Error(`rpc ${res?.status ?? 'unreachable'}`)
@@ -63,6 +76,8 @@ export async function rpc(calls, url = RPC_URL, paid = true) {
     // A private RPC can answer 200 and still refuse items (throughput caps, a batch too big, a method it lacks).
     // Anything other than a contract revert goes to the public RPC, which is what Qali reads locally.
     const refused = url !== PUBLIC_RPC && (list.length !== body.length || list.some((r) => r?.error && !/revert/i.test(r.error.message || '') && r.error.code !== 3))
+    // A log search that is too wide for the private RPC is halved there (logs()), not sent to the public one.
+    if (url !== PUBLIC_RPC && !batch && list[0]?.error && TOO_WIDE.test(list[0].error.message || '')) throw new Error(list[0].error.message)
     if (refused) {
       console.log('private rpc refused, using public:', (list.find((r) => r?.error)?.error?.message || 'short batch').slice(0, 120))
       return rpc(calls, PUBLIC_RPC, false)
@@ -90,7 +105,7 @@ export async function logs(filter, from, to, budget = null) {
   try {
     got = await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
   } catch (e) {
-    if (e.message === TOO_MANY || !/exceeds limit|narrow the block range|too many results/i.test(e.message) || to <= from) throw e
+    if (e.message === TOO_MANY || !(/exceeds limit|narrow the block range|too many results/i.test(e.message) || TOO_WIDE.test(e.message)) || to <= from) throw e
     const mid = Math.floor((from + to) / 2)
     return [...(await logs(filter, from, mid, budget)), ...(await logs(filter, mid + 1, to, budget))]
   }

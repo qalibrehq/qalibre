@@ -9,6 +9,7 @@
 import { keccak256, getAddress } from 'viem'
 import { rpc, head, logs, isContract } from './chain.js'
 import { inspect } from './inspect.js'
+import { keyHolder } from './keyholder.js'
 
 const now = () => Math.floor(Date.now() / 1000)
 const OWNED = '0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0' // OwnershipTransferred(address,address)
@@ -190,19 +191,6 @@ export function discovery(db) {
     return new Set(list.map((l) => l.transactionHash)).size
   }
 
-  /** Who can replace the code: null when nobody can, 'group' for a contract such as a multisig, 'wallet' for one person. */
-  async function swapper(code) {
-    if (!code.live?.some((p) => p.key === 'upgrade')) return null
-    const by = code.proxy?.admin || code.owner
-    if (!by) return code.renounced === true ? null : code.proxy?.type === 'upgradeable' ? 'wallet' : null
-    const [c, o] = await rpc([['eth_getCode', [by, 'latest']], ['eth_call', [{ to: by, data: '0x8da5cb5b' }, 'latest']]])
-    if (!isContract(c)) return 'wallet'
-    // A contract that only forwards for one owner (an upgrade admin) is that owner.
-    const owner = word(o)
-    if (owner) { const oc = await rpc(['eth_getCode', [owner, 'latest']]); return !isContract(oc) ? 'wallet' : 'group' }
-    return 'group'
-  }
-
   /** Read one place from the chain. Facts Qali could not read stay missing, and the checks count those as failed. */
   async function read(address, hint = null) {
     const a = getAddress(address)
@@ -212,7 +200,7 @@ export function discovery(db) {
     const f = { token: a, type: row?.type || 'app', name: row?.name || null, symbol: null, deployer: row?.deployer || null, copies: copiesOf(row) }
     f.ageHours = row?.at ? Math.max(0, (now() - row.at) / 3600) : null
     f.uses = row ? await uses(a, row.block).catch(() => null) : null
-    f.swap = code?.contract ? await swapper(code).catch(() => undefined) : undefined
+    f.key = code?.contract ? await keyHolder(code, f.deployer).catch(() => undefined) : undefined
     f.size = code?.size ?? null
     f.lookalike = lookalike(f.name)
     f.deployerNew = f.deployer ? db.get("SELECT COUNT(*) AS n FROM contracts WHERE deployer = ? COLLATE NOCASE AND status IN ('new', 'visited', 'quiet') AND at > ?", f.deployer, now() - 7 * 86400).n : null
