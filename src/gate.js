@@ -43,6 +43,9 @@ const CHECKS = [
     if (num(f.liqBuilderPulled) && f.liqBuilderPulled >= 50) return 'The builder has already taken back ' + Math.round(f.liqBuilderPulled) + '% of the liquidity it put in.'
     return null
   }],
+  // The wallet that paid for the builder's wallet (funding.js). Only a funder with a record of launching and selling
+  // turns it back; a funder Qali could not read, or one with no launches, is not held against the builder.
+  ['funded', (f) => (num(f.funderLaunches) && f.funderLaunches >= 5 && num(f.funderRugRate) && f.funderRugRate >= 0.8 ? 'The wallet that paid for the builder\'s wallet keeps launching tokens and selling them.' : null)],
   ['empty', (f) => (f.holders === 0 ? 'Nobody is there.' : null)],
   ['caught', caught],
 ]

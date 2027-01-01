@@ -1,7 +1,7 @@
 // Who really holds a token, rebuilt from its Transfer logs: the dev's share, the top wallets,
 // wallets the dev handed tokens to, and wallets that bought in the launch block (bundles and snipers).
 import { getAddress } from 'viem'
-import { logs, rpc, POOL_MANAGER, DEAD } from './chain.js'
+import { logs, rpc, isContract, POOL_MANAGER, DEAD } from './chain.js'
 
 // Past this many transfers the history is too big to rebuild on the server: Qali says it could not see who holds it.
 export const MAX_TRANSFERS = 60_000
@@ -93,6 +93,6 @@ export async function holders(token, fromBlock, toBlock, dev = null, curves = []
     launchBlockShare: pct(sum(early), supply),
     fromDev: insiders.length,
     fromDevShare: pct(sum(insiders), supply),
-    top: top.map(([w, v], i) => ({ wallet: w, share: pct(v, supply), contract: !!codes[i] && codes[i] !== '0x', early: early.some(([e]) => e === w), fromDev: fromDev.has(w) })),
+    top: top.map(([w, v], i) => ({ wallet: w, share: pct(v, supply), contract: isContract(codes[i]), early: early.some(([e]) => e === w), fromDev: fromDev.has(w) })),
   }
 }

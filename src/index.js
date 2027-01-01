@@ -8,7 +8,7 @@ import { open } from './db.js'
 import { engine } from './engine.js'
 import { pusher } from './push.js'
 import { poll, send, tg, buttons, esc as tgEsc } from './telegram.js'
-import { head, rpc } from './chain.js'
+import { head, rpc, isContract } from './chain.js'
 import { judge } from './verdict.js'
 import { home, receiptPage, roll, notFound, tokenPage, callerPage, creatorPage, needToken, pasteError, board, howPage, faqPage, devPage, errorPage, legalPage, signinPage, welcomePage, feedPage, settingsPage } from './pages.js'
 import { accounts } from './accounts.js'
@@ -58,7 +58,7 @@ const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWi
 const pl = WANDER ? places(db, { rpc: QCHAIN.rpc, chainId: QCHAIN.id, trips: process.env.QALI_TRIPS || null, relayerKey: rk, host: new URL(cfg.BASE_URL).host, avoid: [process.env.QALI_PASSPORT] }) : null
 // An address with no code is a person's wallet, not a place Qali can visit. A failed read is not taken as a wallet.
 const WALLET = 'That address is a wallet, not a token, app or collection. Paste the address of the place itself.'
-const isWallet = async (a) => { try { const c = await rpc(['eth_getCode', [a, 'latest']]); return c === '0x' } catch { return false } }
+const isWallet = async (a) => { try { const c = await rpc(['eth_getCode', [a, 'latest']]); return typeof c === 'string' && !isContract(c) } catch { return false } }
 // After the first stamp: milestone returns, streaks, the early-finders ranking and picking where Qali goes next.
 const jr = WANDER ? journey(db, { scouts: sc }) : null
 // Explorers catch what Qali missed, with a transaction as proof; every Qali then reads those catches on every visit.

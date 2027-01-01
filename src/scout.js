@@ -9,6 +9,7 @@ import { holders } from './holders.js'
 import { snapshot } from './snapshot.js'
 import { sellTest, poolsAmong } from './selltest.js'
 import { liquidity } from './liquidity.js'
+import { fundingTrail } from './funding.js'
 import { origin, isCollection } from './origin.js'
 import { check, checkPlace } from './gate.js'
 import { format, imagine, paint } from './visit.js'
@@ -156,6 +157,12 @@ export function scouts(db) {
       const pools = await poolsAmong(top.filter((x) => x.contract).map((x) => x.wallet)).catch(() => [])
       const sale = await sellTest(token, wallets, [...pools, ...curves]).catch(() => null)
       if (sale?.tested) Object.assign(f, { sellBlocked: sale.blocked, sellTax: sale.sellTax, walletTax: sale.walletTax })
+      // Who paid for the builder's wallet (funding.js), read within a hard spending cap. Skipped for launch services,
+      // whose wallet says nothing about the person behind a token.
+      if (creator && !f.launcher) {
+        const trail = await fundingTrail(db, creator, (w) => record(w, token)).catch((e) => { if (!/NO_ARCHIVE|ARCHIVE_BUDGET/.test(e.message)) console.log('funding ' + token + ' failed:', e.message); return null })
+        if (trail) Object.assign(f, trail)
+      }
     }
     return withCatches(f)
   }

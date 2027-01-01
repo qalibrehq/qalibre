@@ -440,6 +440,7 @@ export function buildersPage(recent = []) {
  <li><b>Your record</b><span>Qali reads every token the same wallet launched. Ten or more from one wallet, or a habit of selling, turns it back.</span></li>
  <li><b>The code</b><span>Outside Pons, any live power to print, freeze or replace the code turns it back.</span></li>
  <li><b>The liquidity</b><span>Qali reads every position in your main pool. If one wallet can pull half of it or more, or you took half of yours back out, it turns back.</span></li>
+ <li><b>Who paid for your wallet</b><span>Qali follows the first ETH your wallet received. If the wallet that sent it keeps launching tokens and selling them, it turns back.</span></li>
  <li><b>A real sale</b><span>Qali tries selling your token in a simulation on the chain. A blocked sale, or a tax of 10% or more, turns it back.</span></li>
 </ul></div>
 <div><div class="k">Checked just now</div><h2 style="font-size:clamp(28px,3vw,40px)">Live from <em>the chain.</em></h2>
@@ -703,6 +704,10 @@ export function factLines(s) {
     if (typeof f.devSold === 'boolean') out.push([f.devSold ? 'The builder has sold' : 'The builder has not sold', f.devSold ? 'bad' : 'good'])
     if (typeof f.dev === 'number' && f.dev > 0) out.push(['The builder holds ' + pct(f.dev) + '%' + (f.locked ? (f.locked >= f.dev ? ', all locked by Moona for now' : ', ' + pct(f.locked) + '% of it locked by Moona') : ''), f.dev + (f.fromDevShare || 0) >= 15 ? 'bad' : 'note'])
     if (typeof f.fromDev === 'number' && f.fromDev > 0) out.push(['The builder sent tokens to ' + f.fromDev + ' wallet' + (f.fromDev === 1 ? '' : 's') + ', holding ' + pct(f.fromDevShare) + '%', f.dev + f.fromDevShare >= 15 ? 'bad' : 'note'])
+    if (f.funder) {
+      if (f.funderIsContract) out.push([f.funderVia ? "The builder's wallet was first paid through the " + f.funderVia + ' bridge' : "The builder's wallet was first paid by a contract, not a person", 'note'])
+      else if (typeof f.funderLaunches === 'number') out.push([f.funderLaunches === 0 ? "The wallet that paid for the builder's wallet has launched no token Qali has seen" : "The wallet that paid for the builder's wallet has launched " + f.funderLaunches + ' token' + (f.funderLaunches === 1 ? '' : 's') + ' Qali has seen', f.funderLaunches === 0 ? 'good' : f.funderLaunches >= 5 && f.funderRugRate >= 0.8 ? 'bad' : 'note'])
+    }
     if (typeof f.devLaunches === 'number' && f.devLaunches < 10) out.push([f.devLaunches <= 1 ? 'First launch from this wallet' : f.devLaunches + ' launches from this wallet', f.devLaunches >= 10 ? 'bad' : f.devLaunches <= 2 ? 'good' : ''])
   }
   if (f.sellBlocked === false) {
@@ -1057,6 +1062,7 @@ const FIXES = {
   hidden: 'Hold less, or move tokens to a burn or a lock: the builder and the wallets it funded need to hold under 15% together.',
   record: 'Launch from a wallet with a clean record. Qali reads every token the same wallet made before.',
   powers: 'Give up ownership, or remove the functions that print, freeze or swap the code.',
+  funded: 'This stays on the record: it is about the wallet that first paid for yours. Launch from a wallet funded from a clean source.',
   pull: 'Lock or burn the liquidity position, or add it through a launchpad that holds it, so no wallet can pull it.',
   sells: 'Let every holder sell, and keep any tax under 10%. Qali tries a real sale on every visit.',
   empty: 'No one holds it yet. Qali will look again once people do.',

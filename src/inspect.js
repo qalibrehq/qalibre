@@ -3,7 +3,7 @@
 // that matter to a holder: minting, pausing, blacklisting, changing fees or limits, upgrading.
 // No source code or explorer API needed, so it works for every contract on the chain.
 import { keccak256, toHex, getAddress, encodeFunctionData } from 'viem'
-import { rpc } from './chain.js'
+import { rpc, isContract } from './chain.js'
 
 const SLOT = {
   impl: '0x360894a13ba1a3210667c828492db98dca3e2076c3732ed3e7b6c2a0b6d4fe1e', // EIP-1967 implementation
@@ -62,7 +62,7 @@ export async function inspect(address) {
     ['eth_getStorageAt', [a, SLOT.beacon, 'latest']],
     ['eth_call', [{ to: a, data: encodeFunctionData({ abi: OWNER, functionName: 'owner' }) }, 'latest']],
   ])
-  if (!code || code === '0x') return { address: a, contract: false }
+  if (!isContract(code)) return { address: a, contract: false }
 
   let proxy = null
   const minimal = code.match(/^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/i)
@@ -82,7 +82,7 @@ export async function inspect(address) {
       const vals = await rpc(slots.map((s) => ['eth_getStorageAt', [a, s, 'latest']]))
       const cands = vals.map(addr).filter(Boolean)
       const codes = cands.length ? await rpc(cands.map((c) => ['eth_getCode', [c, 'latest']])) : []
-      const i = codes.findIndex((c) => c && c !== '0x')
+      const i = codes.findIndex((c) => isContract(c))
       if (i >= 0) proxy = { type: 'upgradeable', impl: cands[i], admin: null }
     }
   }

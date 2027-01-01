@@ -11,6 +11,9 @@ export const PONS_FACTORY = '0x134216de473810945cd63d6c874e7a5c42e64ced'
 export const ETH = '0x0000000000000000000000000000000000000000'
 export const USDG = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168'
 export const DEAD = '0x000000000000000000000000000000000000dEaD'
+// Code at an address means a contract, except a person's wallet upgraded to a smart wallet (EIP-7702):
+// its code is only a 23-byte pointer, 0xef0100 and an address, and a person still holds its key.
+export const isContract = (code) => !!code && code !== '0x' && !/^0xef0100/i.test(code)
 // Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)
 const INITIALIZE = '0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438'
 // Pons factory Launch(address indexed token, address indexed creator, ...)

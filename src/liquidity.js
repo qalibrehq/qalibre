@@ -5,7 +5,7 @@
 // one wallet's hands. So the facts are: how much of the main pool one wallet could pull, whether that wallet is the
 // builder, and whether the builder already took liquidity out.
 import { getAddress, keccak256, toHex, encodeFunctionData } from 'viem'
-import { rpc, logs, poolsOf, poolStates, POOL_MANAGER, ETH, USDG } from './chain.js'
+import { rpc, logs, isContract, poolsOf, poolStates, POOL_MANAGER, ETH, USDG } from './chain.js'
 
 export const POSITION_MANAGER = '0x58daec3116aae6d93017baaea7749052e8a04fa7'
 const MODIFY = keccak256(toHex('ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)'))
@@ -85,10 +85,10 @@ export async function liquidity(token, top, builder = null) {
   const owners = byOwner(list, ownerOf)
   const total = [...owners.values()].reduce((s, o) => s + o.open, 0n)
   if (total <= 0n) return { pool: pool.id, empty: true }
-  // Which owners are plain wallets (no code): those can pull whenever they like.
+  // Which owners are people's wallets (no code, or a smart-wallet pointer): those can pull whenever they like.
   const named = [...owners.keys()].filter((w) => w.startsWith('0x'))
   const codes = await rpc(named.map((w) => ['eth_getCode', [w, 'latest']]))
-  const wallet = new Set(named.filter((_, i) => codes[i] === '0x'))
+  const wallet = new Set(named.filter((_, i) => codes[i] && !isContract(codes[i])))
   const wallets = [...owners].filter(([w]) => wallet.has(w)).sort((a, b) => (b[1].open > a[1].open ? 1 : -1))
   const top1 = wallets[0]
   const mine = dev ? owners.get(dev) : null

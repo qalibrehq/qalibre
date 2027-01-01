@@ -97,7 +97,7 @@ export function places(db, { rpc, chainId, trips, relayerKey, host, avoid = [] }
     if (c.target) {
       if ([trips, ...avoid].filter(Boolean).some((a) => getAddress(a) === c.target)) throw new Error('Pick a contract of your own.')
       const code = client ? await client.getCode({ address: c.target }).catch(() => null) : '0x00'
-      if (!code || code === '0x') throw new Error('There is no contract at that address on Robinhood Chain.')
+      if (!code || code === '0x' || /^0xef0100/i.test(code)) throw new Error('There is no contract at that address on Robinhood Chain.')
     }
     db.run(`INSERT INTO places (token, creator, souvenir, target, fn, message, signature, at, live) VALUES (?,?,?,?,?,?,?,?,0)
       ON CONFLICT(token) DO UPDATE SET souvenir = excluded.souvenir, target = excluded.target, fn = excluded.fn, message = excluded.message,

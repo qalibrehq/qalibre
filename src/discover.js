@@ -7,7 +7,7 @@
 // code, seen for the first time. It is only visited once people use it: Qali waits, counts the transactions, and then
 // runs the checks made for apps (gate.js, checkPlace).
 import { keccak256, getAddress } from 'viem'
-import { rpc, head, logs } from './chain.js'
+import { rpc, head, logs, isContract } from './chain.js'
 import { inspect } from './inspect.js'
 
 const now = () => Math.floor(Date.now() / 1000)
@@ -128,7 +128,7 @@ export function discovery(db) {
       db.tx(() => {
         part.forEach(([a, l], k) => {
           const [code, impl, decimals] = res.slice(k * 3, k * 3 + 3)
-          if (!code || code === '0x') return
+          if (!isContract(code)) return
           const at = now() - Math.round((top - Number(BigInt(l.blockNumber))) / 10)
           const clone = code.match(/^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/i)
           // The same logic behind a different address is the same place: clones and proxies count as copies.
@@ -196,10 +196,10 @@ export function discovery(db) {
     const by = code.proxy?.admin || code.owner
     if (!by) return code.renounced === true ? null : code.proxy?.type === 'upgradeable' ? 'wallet' : null
     const [c, o] = await rpc([['eth_getCode', [by, 'latest']], ['eth_call', [{ to: by, data: '0x8da5cb5b' }, 'latest']]])
-    if (!c || c === '0x') return 'wallet'
+    if (!isContract(c)) return 'wallet'
     // A contract that only forwards for one owner (an upgrade admin) is that owner.
     const owner = word(o)
-    if (owner) { const oc = await rpc(['eth_getCode', [owner, 'latest']]); return !oc || oc === '0x' ? 'wallet' : 'group' }
+    if (owner) { const oc = await rpc(['eth_getCode', [owner, 'latest']]); return !isContract(oc) ? 'wallet' : 'group' }
     return 'group'
   }
 

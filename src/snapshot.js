@@ -8,7 +8,7 @@
 // So "did the builder sell", the builder's share and the share of the wallets it handed tokens to are exact. The
 // holder count is a floor and the top-ten share comes from the wallets Qali could see, and the postcard says so.
 import { getAddress, encodeFunctionData } from 'viem'
-import { logs, rpc, POOL_MANAGER, DEAD } from './chain.js'
+import { logs, rpc, isContract, POOL_MANAGER, DEAD } from './chain.js'
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 const ZERO = '0x0000000000000000000000000000000000000000'
@@ -100,7 +100,7 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
   const dust = supply / 100000n
   const held = [...balances].filter(([, v]) => v > dust).sort((a, b) => (b[1] > a[1] ? 1 : -1))
   const codes = await rpc(held.slice(0, 20).map(([w]) => ['eth_getCode', [w, 'latest']]))
-  const contracts = held.slice(0, 20).filter((_, i) => codes[i] && codes[i] !== '0x').map(([w]) => w)
+  const contracts = held.slice(0, 20).filter((_, i) => isContract(codes[i])).map(([w]) => w)
   const t0 = contracts.length ? await rpc(contracts.map((c) => ['eth_call', [{ to: c, data: encodeFunctionData({ abi: ABI, functionName: 'token0' }) }, 'latest']])) : []
   const pools = new Set(contracts.filter((_, i) => t0[i] && t0[i] !== '0x'))
   const holders = held.filter(([w]) => !pools.has(w))
