@@ -286,5 +286,18 @@ export function scouts(db) {
   /** Would this place pass now? The same checks as a first visit. */
   const judge = (f) => (f.type ? checkPlace(f) : check(f))
 
-  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, useCatches, judge, keepAs: keep }
+  /** Once: postcards saved before the name fix, with no token name, get it from the chain. Only empty names change. */
+  async function fillNames() {
+    if (db.meta('names_filled_v1')) return
+    const todo = db.all("SELECT DISTINCT token FROM scouts WHERE (name IS NULL OR symbol IS NULL) AND json_extract(facts, '$.type') IS NULL LIMIT 300").map((r) => r.token)
+    let n = 0
+    for (const t of todo.length ? await labels(todo) : []) {
+      if (!t?.symbol && !t?.name) continue
+      n += db.run("UPDATE scouts SET symbol = COALESCE(symbol, ?), name = COALESCE(name, ?), facts = json_set(facts, '$.symbol', COALESCE(json_extract(facts, '$.symbol'), ?), '$.name', COALESCE(json_extract(facts, '$.name'), ?)) WHERE token = ? COLLATE NOCASE AND (name IS NULL OR symbol IS NULL)",
+        t.symbol || null, t.name || null, t.symbol || null, t.name || null, t.token).changes || 0
+    }
+    db.meta('names_filled_v1', String(Date.now()))
+    console.log('names filled on', n, 'postcards of', todo.length, 'tokens')
+  }
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, useCatches, judge, keepAs: keep, fillNames }
 }

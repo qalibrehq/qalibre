@@ -51,6 +51,7 @@ const sc = WANDER ? scouts(db) : null
 // Qali also discovers places that are not tokens: new apps and collections, read from the chain (discover.js).
 const dc = WANDER ? discovery(db) : null
 if (WANDER) sc.usePlaces(dc)
+if (WANDER) setTimeout(() => sc.fillNames().catch((e) => console.log('fill names failed', e.message)), 30_000)
 // Qali's visits run on Robinhood Chain testnet until mainnet is switched on. Off until QALI_PASSPORT is set.
 const QCHAIN = process.env.WANDERER_CHAIN === 'mainnet' ? { id: 4663, rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://explorer.chain.robinhood.com' } : { id: 46630, rpc: process.env.EXPLORE_RPC || 'https://rpc.testnet.chain.robinhood.com', explorer: 'https://explorer.testnet.chain.robinhood.com' }
 const rk = process.env.QALI_RELAYER_KEY ? (process.env.QALI_RELAYER_KEY.startsWith('0x') ? process.env.QALI_RELAYER_KEY : '0x' + process.env.QALI_RELAYER_KEY) : null
