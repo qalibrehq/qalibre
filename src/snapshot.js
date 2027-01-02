@@ -14,7 +14,7 @@
 // without logging it), does Qali fall back to the wallets it sampled, and then the postcard says "at least" and the
 // top-ten share is left out unless those wallets cover most of the supply.
 import { getAddress, encodeFunctionData } from 'viem'
-import { logs, rpc, isContract, POOL_MANAGER, DEAD, TOO_MANY } from './chain.js'
+import { logs, rpc, sortOut, POOL_MANAGER, DEAD, TOO_MANY } from './chain.js'
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 const ZERO = '0x0000000000000000000000000000000000000000'
@@ -164,12 +164,11 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
   // Pools (v2 pairs, v3 pools) hold supply nobody owns: a contract that answers token0() is not a holder.
   const dust = supply / 100000n
   const held = [...balances].filter(([, v]) => v > dust).sort((a, b) => (b[1] > a[1] ? 1 : -1))
-  const codes = await rpc(held.slice(0, 20).map(([w]) => ['eth_getCode', [w, 'latest']]))
-  const contracts = held.slice(0, 20).filter((_, i) => isContract(codes[i])).map(([w]) => w)
-  const t0 = contracts.length ? await rpc(contracts.map((c) => ['eth_call', [{ to: c, data: encodeFunctionData({ abi: ABI, functionName: 'token0' }) }, 'latest']])) : []
-  const pools = new Set(contracts.filter((_, i) => t0[i] && t0[i] !== '0x'))
-  const holders = held.filter(([w]) => !pools.has(w))
+  // Pools and contracts built for this token (staking vaults) hold for many people, so they are not holders.
+  const { pools, vaults, contract } = await sortOut(token, held)
+  const holders = held.filter(([w]) => !pools.has(w) && !vaults.has(w))
   const inPools = held.filter(([w]) => pools.has(w)).reduce((s, [, v]) => s + v, 0n)
+  const inVaults = held.filter(([w]) => vaults.has(w)).reduce((s, [, v]) => s + v, 0n)
 
   // Receipts of the builder's outgoing transactions, oldest first, to tell a sale from a gift or liquidity.
   const txs = [...new Set(outgoing.map((l) => l.transactionHash))].slice(0, MAX_RECEIPTS)
@@ -193,6 +192,8 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
     holders: holders.length,
     supply: supply.toString(),
     inPool: pct(inMarkets + inPools, supply),
+    inVaults: pct(inVaults, supply),
+    bigVault: pct(held.filter(([w]) => vaults.has(w)).reduce((m, [, v]) => (v > m ? v : m), 0n), supply),
     dev: pct(big(devRaw) * (builder ? 1n : 0n), supply),
     locked: 0,
     // From a sample, the top-ten share means something only when the wallets Qali saw hold most of the supply.
@@ -204,6 +205,6 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
     launchBlockShare: pct(sum(earlyHeld), supply),
     fromDev: insiders.length,
     fromDevShare: pct(sum(insiders), supply),
-    top: top.map(([w, v]) => ({ wallet: w, share: pct(v, supply), contract: contracts.includes(w), early: early.has(w), fromDev: gifts.has(w) })),
+    top: top.map(([w, v]) => ({ wallet: w, share: pct(v, supply), contract: contract(w), early: early.has(w), fromDev: gifts.has(w) })),
   }
 }

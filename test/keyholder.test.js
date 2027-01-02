@@ -46,3 +46,10 @@ test('a sampled token with no exact top-ten share is judged on its floor', async
   assert.equal(crowd({ top10: 20 }), false)
   assert.equal(crowd({}), true)
 })
+
+test('one vault holding over half the supply turns Qali back', async () => {
+  const { check } = await import('../src/gate.js')
+  assert.equal(check({ bigVault: 58 }).failed.includes('vault'), true)
+  assert.equal(check({ bigVault: 40 }).failed.includes('vault'), false)
+  assert.equal(check({}).failed.includes('vault'), false)
+})

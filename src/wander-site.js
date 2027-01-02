@@ -700,6 +700,8 @@ export function factLines(s) {
     // A busy token read from a snapshot (snapshot.js): the count is a floor, so the card says "at least".
     out.push([(f.sampled ? 'At least ' : '') + big(f.holders) + ' wallets hold it', 'good'])
     if (typeof f.top10 === 'number' && pct(f.top10) !== '0') out.push(['The top 10 hold ' + pct(f.top10) + '%', f.top10 >= 60 ? 'bad' : f.top10 < 35 ? 'good' : ''])
+    // Left out of the top ten: contracts made for this token, like staking, which hold for many people.
+    if (typeof f.inVaults === 'number' && f.inVaults >= 1) out.push([pct(f.inVaults) + '% sits in contracts made for this token, like staking', ''])
   }
   if (!f.creator) out.push(['Qali could not find who built it', 'bad'])
   else {
@@ -1066,6 +1068,7 @@ const PLACE_CSS = `
 
 const FIXES = {
   crowd: 'Spread the supply: when the top 10 wallets hold under 60%, this check passes.',
+  vault: 'Keep under half of the supply in any one contract made for the token, like staking.',
   sold: 'This one stays on the record. Qali counts it on every launch from the same wallet.',
   hidden: 'Hold less, or move tokens to a burn or a lock: the builder and the wallets it funded need to hold under 15% together.',
   record: 'Launch from a wallet with a clean record. Qali reads every token the same wallet made before.',

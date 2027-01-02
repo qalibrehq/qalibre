@@ -19,6 +19,9 @@ const caught = (f) => {
 /** The checks, in the order Qali explains them. Each returns null when it passes, or the plain reason it fails. */
 const CHECKS = [
   // From a sample, the top-ten share Qali saw is a floor: it still turns back when even the floor is 60% or more.
+  // A contract made for the token (a staking vault) is left out of the top ten, so one that holds over half the
+  // supply could hide a builder's stash: Qali turns back rather than take it on trust.
+  ['vault', (f) => (num(f.bigVault) && f.bigVault > 50 ? 'One contract made for this token holds over half of it.' : null)],
   ['crowd', (f) => {
     const share = num(f.top10) ? f.top10 : num(f.top10Floor) ? f.top10Floor : null
     if (share === null) return 'Qali could not see who holds it.'

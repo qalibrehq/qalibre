@@ -1,7 +1,7 @@
 // Who really holds a token, rebuilt from its Transfer logs: the dev's share, the top wallets,
 // wallets the dev handed tokens to, and wallets that bought in the launch block (bundles and snipers).
 import { getAddress } from 'viem'
-import { logs, rpc, isContract, POOL_MANAGER, DEAD } from './chain.js'
+import { logs, rpc, isContract, sortOut, POOL_MANAGER, DEAD } from './chain.js'
 
 // Past this many transfers the history is too big to rebuild on the server: Qali says it could not see who holds it.
 export const MAX_TRANSFERS = 60_000
@@ -64,8 +64,11 @@ export async function holders(token, fromBlock, toBlock, dev = null, curves = []
   const lockBal = [...locks].reduce((s, w) => s + (bal.get(w) || 0n), 0n)
   const devBal = (dev ? bal.get(getAddress(dev)) || 0n : 0n) + lockBal
   const insiders = wallets.filter(([w]) => fromDev.has(w))
-  const top = wallets.slice(0, 10)
-  const codes = top.length ? await rpc(top.map(([w]) => ['eth_getCode', [w, 'latest']])) : []
+  // Pools and contracts built for this token (staking vaults) hold for many people, so they are not holders.
+  const { pools, vaults, contract } = await sortOut(token, wallets)
+  const poolBal = sum(wallets.filter(([w]) => pools.has(w))), vaultBal = sum(wallets.filter(([w]) => vaults.has(w)))
+  const people = wallets.filter(([w]) => !pools.has(w) && !vaults.has(w))
+  const top = people.slice(0, 10)
   for (const { block, net } of txs.values()) {
     const pm = held(net)
     if (pm === 0n) continue
@@ -83,16 +86,18 @@ export async function holders(token, fromBlock, toBlock, dev = null, curves = []
   return {
     trades,
     transfers: list.length,
-    holders: wallets.length,
+    holders: people.length,
     supply: supply.toString(),
-    inPool: pct(held(bal), supply),
+    inPool: pct(held(bal) + poolBal, supply),
+    inVaults: pct(vaultBal, supply),
+    bigVault: pct(wallets.filter(([w]) => vaults.has(w)).reduce((m, [, v]) => (v > m ? v : m), 0n), supply),
     dev: pct(devBal, supply),
     locked: pct(lockBal, supply),
-    top10: pct(sum(wallets.slice(0, 10)), supply),
+    top10: pct(sum(top), supply),
     launchBlockBuyers: early.length,
     launchBlockShare: pct(sum(early), supply),
     fromDev: insiders.length,
     fromDevShare: pct(sum(insiders), supply),
-    top: top.map(([w, v], i) => ({ wallet: w, share: pct(v, supply), contract: isContract(codes[i]), early: early.some(([e]) => e === w), fromDev: fromDev.has(w) })),
+    top: top.map(([w, v]) => ({ wallet: w, share: pct(v, supply), contract: contract(w), early: early.some(([e]) => e === w), fromDev: fromDev.has(w) })),
   }
 }

@@ -63,7 +63,13 @@ export async function rpc(calls, url = RPC_URL, paid = true) {
   if (url !== PUBLIC_RPC && Date.now() < privateRestUntil) url = PUBLIC_RPC
   let rescued = false
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(url === PUBLIC_RPC || searches ? 30000 : 8000) }).catch(() => null)
+    // The timer covers waiting for the answer to start, not reading it: on a small server a big answer takes a while
+    // to parse, and aborting it only makes Qali download it again. A stalled body still gives up after two minutes.
+    const ac = new AbortController()
+    let timer = setTimeout(() => ac.abort(), url === PUBLIC_RPC || searches ? 30000 : 8000)
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: ac.signal })
+      .then((r) => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), 120_000); return r })
+      .catch(() => { clearTimeout(timer); return null })
     // A private RPC that is briefly over its rate waits a moment and tries again. One that is down, slow, out of
     // allowance or refusing its key hands over to the public one, and rests for five minutes.
     if (url !== PUBLIC_RPC && res?.status === 429 && attempt < 3) { await wait(500 * 2 ** attempt); continue }
@@ -80,7 +86,7 @@ export async function rpc(calls, url = RPC_URL, paid = true) {
     }
     if (limited && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }
     if (!res?.ok) throw new Error(`rpc ${res?.status ?? 'unreachable'}`)
-    const out = await res.json()
+    const out = await res.json().finally(() => clearTimeout(timer))
     const list = Array.isArray(out) ? out.sort((a, b) => a.id - b.id) : [out]
     // A private RPC can answer 200 and still refuse items (throughput caps, a batch too big, a method it lacks).
     // Anything other than a contract revert goes to the public RPC, which is what Qali reads locally.
@@ -124,8 +130,23 @@ export async function logs(filter, from, to, budget = null) {
   return got
 }
 export const TOO_MANY = 'TOO_MANY_LOGS'
+
+/** Which of the biggest balances belong to nobody in particular: a pool (answers token0()), or a contract built
+ *  for this very token, like a staking vault (answers token() with the token's address). Neither is a holder. */
+export async function sortOut(token, wallets, n = 30) {
+  const cand = wallets.slice(0, n).map(([w]) => w)
+  const codes = cand.length ? await rpc(cand.map((w) => ['eth_getCode', [w, 'latest']])) : []
+  const code = new Map(cand.map((w, i) => [w, codes[i]]))
+  const cons = cand.filter((w) => isContract(code.get(w)))
+  const got = cons.length ? await rpc(cons.flatMap((c) => [['eth_call', [{ to: c, data: '0x0dfe1681' }, 'latest']], ['eth_call', [{ to: c, data: '0xfc0c546a' }, 'latest']]])) : []
+  const word = (r) => (r && r.length >= 66 ? '0x' + r.slice(26, 66).toLowerCase() : null)
+  const pools = new Set(), vaults = new Set()
+  cons.forEach((c, i) => { if (word(got[2 * i])) pools.add(c); else if (word(got[2 * i + 1]) === token.toLowerCase()) vaults.add(c) })
+  return { pools, vaults, contract: (w) => isContract(code.get(w)) }
+}
 // At most SEARCHES log searches in flight across the process, so parallel reads never flood an RPC.
-const SEARCHES = 16
+// QALI_SEARCHES lowers it on a small server, where many big answers at once run out of CPU and memory.
+const SEARCHES = Number(process.env.QALI_SEARCHES) || (process.env.RENDER ? 4 : 16)
 let inFlight = 0
 const queue = []
 async function slot(fn) {
