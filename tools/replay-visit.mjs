@@ -17,7 +17,8 @@ const rec = JSON.parse(gunzipSync(readFileSync(file)))
 const key = (m, p) => m + ' ' + JSON.stringify(p)
 const real = globalThis.setTimeout
 globalThis.setTimeout = (fn, _ms, ...a) => real(fn, 0, ...a) // every wait and backoff happens at once
-const misses = new Set(), seen = { lane: 0, public: 0 }
+const misses = new Set(), seen = { lane: 0, public: 0 }, byMethod = {}, started = Date.now()
+let requests = 0
 let n = 0
 const hex = (n) => '0x' + n.toString(16)
 // The public RPC answers any range. Where the recording only holds the paid RPC's "too wide" refusal, the answer is
@@ -45,6 +46,9 @@ globalThis.fetch = async (url, init = {}) => {
   url = String(url)
   const onLane = url === LANE
   seen[onLane ? 'lane' : 'public']++
+  // QALI_LATENCY=ms gives every request a network delay, to see how long a visit takes for real.
+  if (process.env.QALI_LATENCY) await new Promise((r) => real(r, Number(process.env.QALI_LATENCY)))
+  { const m = JSON.parse(init.body); for (const b of Array.isArray(m) ? m : [m]) byMethod[b.method] = (byMethod[b.method] || 0) + 1; requests++ }
   if (onLane && (mode === 'laneDown' || mode === 'allDown')) return json(503, { error: 'down' })
   if (!onLane && (mode === 'publicDown' || mode === 'allDown')) return json(503, { error: 'down' })
   if (!onLane && mode === 'publicBusy' && ++n % 3 === 0) return json(429, { error: 'busy' })
@@ -64,5 +68,5 @@ try {
   const c = check(f)
   out = { go: c.go, failed: c.failed, held: sc.unfinished(f, c), unread: f.unread, lines: factLines({ facts: f, reasons: c.reasons, flags: c.flags }).map(([t]) => t) }
 } catch (e) { out = { error: e.message } }
-process.stdout.write('\nREPLAY ' + JSON.stringify({ ...out, misses: [...misses], seen, expected: rec.verdicts }) + '\n')
+process.stdout.write('\nREPLAY ' + JSON.stringify({ ...out, misses: [...misses], seen, requests, byMethod, secs: (Date.now() - started) / 1000, expected: rec.verdicts }) + '\n')
 process.exit(0)

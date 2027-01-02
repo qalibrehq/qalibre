@@ -14,7 +14,7 @@
 // without logging it), does Qali fall back to the wallets it sampled, and then the postcard says "at least" and the
 // top-ten share is left out unless those wallets cover most of the supply.
 import { getAddress, encodeFunctionData } from 'viem'
-import { logs, rpc, isContract, POOL_MANAGER, DEAD } from './chain.js'
+import { logs, rpc, isContract, POOL_MANAGER, DEAD, TOO_MANY } from './chain.js'
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 const ZERO = '0x0000000000000000000000000000000000000000'
@@ -60,40 +60,53 @@ async function stretch(token, from, to, n, backward) {
 /** Every transfer into or out of one wallet, searched across the whole range in spans the RPC accepts. */
 async function walletTransfers(token, wallet, from, to) {
   const t = topic(wallet)
-  let out = []
-  for (let lo = from; lo <= to; lo += SPAN) {
-    const hi = Math.min(to, lo + SPAN - 1)
-    out = out.concat(await logs({ address: token, topics: [TRANSFER, t] }, lo, hi), await logs({ address: token, topics: [TRANSFER, null, t] }, lo, hi))
-  }
-  return out
+  // Every span at once (logs() keeps at most a few searches in flight), joined in order.
+  const spans = []
+  for (let lo = from; lo <= to; lo += SPAN) spans.push([lo, Math.min(to, lo + SPAN - 1)])
+  const got = await Promise.all(spans.map(([lo, hi]) => Promise.all([logs({ address: token, topics: [TRANSFER, t] }, lo, hi), logs({ address: token, topics: [TRANSFER, null, t] }, lo, hi)])))
+  return got.flat(2)
 }
 
 export const MAX_EXACT = 3_000_000 // transfers walked before Qali falls back to a sample
 const EXACT_MS = 360_000
+const PARTS = 24
 /** Every balance, from a walk over the whole Transfer history that keeps only running totals. Also the wallets that
- *  received tokens in the launch block or the one after. Null when the walk would be too long. */
+ *  received tokens in the launch block or the one after. Null when the walk would be too long.
+ *  Sums don't depend on order, so the history is cut into PARTS stretches of blocks, walked at the same time. */
 export async function exact(token, from, to, now = () => Date.now()) {
-  const bal = new Map(), early = new Set(), started = now()
-  let size = 500_000, seen = 0, launch = null
-  for (let lo = from; lo <= to;) {
-    const hi = Math.min(to, lo + size - 1)
-    const got = await logs({ address: token, topics: [TRANSFER] }, lo, hi)
+  const bal = new Map(), started = now(), firsts = []
+  let seen = 0, over = false
+  // Each stretch is one log search, which logs() halves (both halves at once) wherever the RPC says it holds too
+  // much, so busy stretches split themselves. The shared budget stops every stretch once the walk is too long.
+  const budget = { left: Number(process.env.QALI_MAX_EXACT) || MAX_EXACT }
+  const walk = async (start, end) => {
+    if (over) return
+    let got
+    try { got = await logs({ address: token, topics: [TRANSFER] }, start, end, budget) } catch (e) { if (e.message === TOO_MANY) { over = true; return } throw e }
+    if (now() - started > EXACT_MS) over = true
+    let first = null
+    const near = [] // [block, receiver] in this stretch's first two blocks with transfers
     for (const l of got) {
       const v = l.data && l.data !== '0x' ? BigInt(l.data.slice(0, 66)) : 0n
-      const a = who(l.topics[1]), b = who(l.topics[2]), blk = Number(BigInt(l.blockNumber))
-      launch ??= blk
-      bal.set(a, (bal.get(a) || 0n) - v)
-      bal.set(b, (bal.get(b) || 0n) + v)
-      if (blk <= launch + 1) early.add(b)
+      // Plain lowercase while walking: checksumming every address of a busy history costs more than reading it.
+      const x = '0x' + l.topics[1].slice(26), y = '0x' + l.topics[2].slice(26), blk = parseInt(l.blockNumber, 16)
+      first ??= blk
+      bal.set(x, (bal.get(x) || 0n) - v)
+      bal.set(y, (bal.get(y) || 0n) + v)
+      if (blk <= first + 1) near.push([blk, y])
     }
     seen += got.length
-    // QALI_MAX_EXACT lets the replay tests force the sampled path on a recorded token.
-    if (seen > (Number(process.env.QALI_MAX_EXACT) || MAX_EXACT) || now() - started > EXACT_MS) return null
-    lo = hi + 1
-    if (got.length < 2000) size = Math.min(size * 2, 20_000_000)
-    else if (got.length > 8000) size = Math.max(1000, Math.floor(size / 2))
+    if (first !== null) firsts.push({ first, near })
   }
-  return { bal, early, transfers: seen }
+  const step = Math.ceil((to - from + 1) / PARTS)
+  await Promise.all(Array.from({ length: PARTS }, (_, i) => [from + i * step, Math.min(to, from + (i + 1) * step - 1)]).filter(([x, y]) => x <= y).map(([x, y]) => walk(x, y)))
+  if (over) return null
+  const launch = Math.min(...firsts.map((f) => f.first))
+  const early = new Set(firsts.flatMap((f) => f.near).filter(([blk]) => blk <= launch + 1).map(([, w]) => getAddress(w)))
+  // Checksummed only now, and only wallets that hold something (or went below zero, which fromExact must see).
+  const out = new Map()
+  for (const [w, v] of bal) if (v !== 0n) out.set(getAddress(w), v)
+  return { bal: out, early, transfers: seen }
 }
 
 /** Shares from exact balances, or null when they do not add up to the supply. Pure. */
@@ -161,7 +174,8 @@ export async function snapshot(token, fromBlock, toBlock, dev = null, curves = [
   // Receipts of the builder's outgoing transactions, oldest first, to tell a sale from a gift or liquidity.
   const txs = [...new Set(outgoing.map((l) => l.transactionHash))].slice(0, MAX_RECEIPTS)
   const receipts = []
-  for (const part of chunks(txs, 10)) { receipts.push(...(await rpc(part.map((h) => ['eth_getTransactionReceipt', [h]])))); await pause() }
+  // Four batches at a time: quick, and small enough that no RPC turns them away.
+  for (const group of chunks(chunks(txs, 10), 4)) for (const got of await Promise.all(group.map((part) => rpc(part.map((h) => ['eth_getTransactionReceipt', [h]]))))) receipts.push(...got)
   const devSold = builder ? soldIn(outgoing, receipts) : false
 
   const sum = (arr) => arr.reduce((s, [, v]) => s + v, 0n)

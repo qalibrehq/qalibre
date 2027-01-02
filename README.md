@@ -1,5 +1,7 @@
 # Qalibre
 
+![Qalibre: Robinhood Chain, explored for you.](assets/brand/github-preview.png)
+
 Your own explorer on Robinhood Chain. Each person gets their own Qali, which visits every new token, app and collection on the chain before they do. It comes home with a painted postcard and a stamp in their Passport with their visitor number, so when a place takes off, they can show they were there at the start.
 
 A postcard is only as good as what Qali read. Every fact on it comes from the chain, and a model writes only the two sentences in Qali's voice, never a number.

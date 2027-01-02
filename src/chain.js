@@ -112,16 +112,27 @@ export const head = async () => Number(BigInt(await rpc(['eth_blockNumber', []])
 export async function logs(filter, from, to, budget = null) {
   let got
   try {
-    got = await rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL)
+    got = await slot(() => rpc(['eth_getLogs', [{ ...filter, fromBlock: toHex(from), toBlock: toHex(to) }]], LOGS_URL))
   } catch (e) {
     if (e.message === TOO_MANY || !(/exceeds limit|narrow the block range|too many results/i.test(e.message) || TOO_WIDE.test(e.message)) || to <= from) throw e
+    // Both halves at once (the order of the result is kept): a busy token's history is read in parallel.
     const mid = Math.floor((from + to) / 2)
-    return [...(await logs(filter, from, mid, budget)), ...(await logs(filter, mid + 1, to, budget))]
+    const [a, b] = await Promise.all([logs(filter, from, mid, budget), logs(filter, mid + 1, to, budget)])
+    return a.concat(b)
   }
   if (budget && (budget.left -= got.length) < 0) throw new Error(TOO_MANY)
   return got
 }
 export const TOO_MANY = 'TOO_MANY_LOGS'
+// At most SEARCHES log searches in flight across the process, so parallel reads never flood an RPC.
+const SEARCHES = 16
+let inFlight = 0
+const queue = []
+async function slot(fn) {
+  if (inFlight >= SEARCHES) await new Promise((r) => queue.push(r))
+  inFlight++
+  try { return await fn() } finally { inFlight--; queue.shift()?.() }
+}
 
 const parsePool = (l) => ({
     id: l.topics[1],
