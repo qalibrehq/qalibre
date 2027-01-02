@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "test": "node --test",
+    "test:big": "node --test --test-concurrency=1 test/replay.test.js",
     "replay": "node tools/replay.mjs"
   },
   "dependencies": {

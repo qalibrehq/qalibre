@@ -23,6 +23,7 @@ A read that fails is never shown as a failed check. Qali says it could not read 
 
 - **Discovery.** Qali watches every Pons and Moona launch and every new Uniswap v4 pool, and finds apps, collections and games from the logs new contracts write when they go live (`discover.js`). Copies of code it has already seen are not new places.
 - **Visits.** `scout.js` reads a place, `gate.js` decides, and `visit.js` writes the postcard and paints the place. `share.js` draws the card X and Telegram show under a link.
+- **When a server fails.** A read the public RPC keeps turning away goes through the paid one instead, within its cap. If a failed read is still the only reason Qali would turn a place back, no postcard is written: the visit is tried again later. A real red flag is always published, even when another read failed.
 - **Journeys.** Qali goes back when something real happens at a place it stamped: it grows past 100 or 1,000 wallets, it is still standing a month later, or it now fails a check (`journey.js`).
 - **Catches.** Anyone can paste a transaction showing that a place Qali passed went bad. Qali reads it on the chain, and if it holds up, goes back with an honest postcard (`catches.js`).
 - **Builders.** The wallet that launched a token can claim its place and add a souvenir for every visiting Qali (`places.js`).
@@ -35,6 +36,20 @@ A read that fails is never shown as a failed check. Qali says it could not read 
 npm install
 npm start                   # http://127.0.0.1:8787: site, indexer and Qali in one process
 npm test
+```
+
+`npm test` includes replays of real visits (`test/replay.test.js`). `tools/record.mjs` records everything Qali reads while it visits real tokens, and the replay plays each visit back offline under six conditions:
+- every server working;
+- the paid RPC down;
+- the public RPC turning requests away;
+- the holder read forced onto a sample;
+- the public RPC down;
+- both servers down.
+
+Each replay must reach the same verdict as the recorded visit, or hold the postcard back. Recordings over a few MB end in `.big.json.gz` and stay out of the repo. They run separately, one at a time, with `QALI_BIG=1 npm run test:big`.
+
+```
+node --env-file-if-exists=.env tools/record.mjs name=0xTOKEN
 ```
 
 ## Settings
@@ -61,6 +76,7 @@ All reads work on Robinhood Chain's public RPC with no keys. In production:
 - `src/liquidity.js` who can pull a pool's liquidity
 - `src/funding.js` who paid for the builder's wallet, and the spending cap
 - `src/inspect.js` what a contract's code can do
+- `tools/record.mjs`, `tools/replay-visit.mjs` record real visits and replay them under failure
 - `src/keyholder.js` who holds the upgrade key
 - `src/origin.js` where a place Qali never saw launch came from
 - `src/discover.js` new apps, collections and games

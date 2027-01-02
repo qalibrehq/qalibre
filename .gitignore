@@ -5,3 +5,6 @@ _*.mjs
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+
+# Recorded chain answers too big for the repo (tools/record.mjs)
+test/fixtures/*.big.json.gz

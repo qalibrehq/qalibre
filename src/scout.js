@@ -3,7 +3,7 @@
 // (gate.js) and writes a postcard. It goes back when something real happens there (journey.js).
 // Every fact comes from the chain. The model only writes the two sentences in Qali's voice, and never a number.
 import { getAddress } from 'viem'
-import { head, rpc, labels, onLane, TOO_MANY, MOONA_START } from './chain.js'
+import { head, rpc, labels, onLane, setRescue, TOO_MANY, MOONA_START } from './chain.js'
 import { inspect } from './inspect.js'
 import { holders } from './holders.js'
 import { snapshot } from './snapshot.js'
@@ -31,6 +31,7 @@ const PLACE_SCENES = {
 }
 
 export function scouts(db) {
+  setRescue(() => paidLane(db))
   db.run(`CREATE TABLE IF NOT EXISTS scouts (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     token   TEXT NOT NULL,
@@ -134,14 +135,17 @@ export function scouts(db) {
         return snapshot(token, from, top, creator, curves)
       }
     }
+    // Reads that failed because a server did (not because the chain had nothing to say). keep() holds a postcard
+    // back when these are the only reason it would turn a place away.
+    const failed = []
     const [code, h, blk, liq] = await Promise.all([
-      inspect(token).catch(() => null),
+      inspect(token).catch((e) => { console.log('inspect ' + token + ' failed:', e.message); failed.push('code'); return null }),
       // Holder history is log searches: cheap on the paid lane, and the public RPC turns busy servers away. The wide
       // batches of balance reads in a snapshot stay off it, since they are most of the cost.
       onLane(paidLane(db, HOLDER_READS), () => again('holders ' + token, readHolders)),
       rpc(['eth_getBlockByNumber', ['0x' + from.toString(16), false]]).catch(() => null),
       // Who can pull the money out of its main pool (liquidity.js). A read that failed stays missing.
-      onLane(paidLane(db), () => liquidity(token, top, creator)).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); return null }),
+      onLane(paidLane(db), () => liquidity(token, top, creator)).catch((e) => { console.log('liquidity ' + token + ' failed:', e.message); failed.push('liquidity'); return null }),
     ])
     const f = {
       token, symbol: row?.symbol || tag?.symbol || null, name: row?.name || tag?.name || null, creator, pons: row?.creator_src === 'pons', moona: row?.creator_src === 'moona' || undefined,
@@ -150,7 +154,7 @@ export function scouts(db) {
       contract: code?.contract ?? null,
       livePowers: code?.contract ? code.live : undefined,
       // Who holds the upgrade key (keyholder.js): null when nobody can replace the code, missing when the read failed.
-      ...(code?.contract && code.live.some((p) => p.key === 'upgrade') ? { key: await keyHolder(code, creator).catch(() => undefined) } : {}),
+      ...(code?.contract && code.live.some((p) => p.key === 'upgrade') ? { key: await keyHolder(code, creator).catch(() => { failed.push('key'); return undefined }) } : {}),
       ageHours: blk?.timestamp ? Math.max(0, (now() - Number(BigInt(blk.timestamp))) / 3600) : null,
     }
     if (h) {
@@ -173,8 +177,16 @@ export function scouts(db) {
         if (trail) Object.assign(f, trail)
       }
     }
+    if (!h) failed.push('holders')
+    if (!launchpad && !born) failed.push('origin')
+    // Kept off the stored facts (not enumerable), so it never reaches a postcard.
+    Object.defineProperty(f, 'unread', { value: failed, enumerable: false })
     return withCatches(f)
   }
+
+  /** True when a server failure is the only reason Qali would turn a token back: every reason is a "could not"
+   *  and some read failed. That is a visit to finish later, not a finding. A real red flag is always published. */
+  const unfinished = (f, c = check(f)) => !f.type && !c.go && f.unread?.length > 0 && c.reasons.every((r) => /^Qali could not/.test(r))
 
   // A return keeps the painting from the first visit, so the free painting quota goes to new places.
   const reuseArt = (token, id) => {
@@ -186,6 +198,7 @@ export function scouts(db) {
   async function keep(f, kind, src = null) {
     if (f.type) return keepPlace(f, kind, src)
     const c = check(f)
+    if (unfinished(f, c)) throw unread('Qali is still reading this place: a server it reads from was busy. Try again in a few minutes.')
     const fmt = format(f)
     const told = await imagine(f).catch(() => null)
     const story = told?.story || null
@@ -275,7 +288,11 @@ export function scouts(db) {
         // The chain could not be read this time (holders missing): no postcard about a failed read. Look again in three hours.
         if (!num(f.holders)) { db.run('INSERT INTO quiet (token, at) VALUES (?, ?) ON CONFLICT(token) DO UPDATE SET at = excluded.at', a, now()); continue }
         await keep(f, 'first')
-      } catch (e) { console.log('scout failed', a, e.message) }
+      } catch (e) {
+        // Unfinished (a server failed): no postcard, and the place is tried again later instead of being marked seen.
+        if (e.unread) db.run('INSERT INTO quiet (token, at) VALUES (?, ?) ON CONFLICT(token) DO UPDATE SET at = excluded.at', a, now() - 2 * 3600)
+        console.log('scout failed', a, e.message)
+      }
     }
     return { visited: todo.length }
   }
@@ -319,5 +336,5 @@ export function scouts(db) {
     db.meta('names_filled_v1', String(Date.now()))
     console.log('names filled on', n, 'postcards of', todo.length, 'tokens')
   }
-  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, useCatches, judge, keepAs: keep, fillNames }
+  return { read, visit, look, send, tick, get, latest, ofToken, mine, counts, art, place, watch, stats, usePlaces, useCatches, judge, keepAs: keep, fillNames, unfinished }
 }

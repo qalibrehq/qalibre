@@ -87,7 +87,8 @@ export async function exact(token, from, to, now = () => Date.now()) {
       if (blk <= launch + 1) early.add(b)
     }
     seen += got.length
-    if (seen > MAX_EXACT || now() - started > EXACT_MS) return null
+    // QALI_MAX_EXACT lets the replay tests force the sampled path on a recorded token.
+    if (seen > (Number(process.env.QALI_MAX_EXACT) || MAX_EXACT) || now() - started > EXACT_MS) return null
     lo = hi + 1
     if (got.length < 2000) size = Math.min(size * 2, 20_000_000)
     else if (got.length > 8000) size = Math.max(1000, Math.floor(size / 2))

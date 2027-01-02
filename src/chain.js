@@ -42,6 +42,10 @@ let privateRestUntil = 0
 // at Alchemy's rate (rounded up). Once spend() says no, or the paid RPC refuses, reads go back to the usual RPC.
 const lane = new AsyncLocalStorage()
 export const onLane = (l, fn) => (l ? lane.run(l, fn) : fn())
+// A rescue lane: when the public RPC is down or keeps turning a read away, that read goes through the paid one
+// instead (within its spending cap), so an outage there doesn't stop Qali. Set by scout.js.
+let rescue = null
+export const setRescue = (fn) => { rescue = fn }
 // A lane can be kept to some methods (`only`), so cheap searches use it and wide batches of balance reads do not.
 const fits = (l, calls) => !l.only || (Array.isArray(calls[0]) ? calls : [calls]).every(([m]) => l.only.includes(m))
 // What an RPC says when a log search holds too much: the search is halved (logs()) and stays where it is.
@@ -57,6 +61,7 @@ export async function rpc(calls, url = RPC_URL, paid = true) {
   // A wide log search or a simulation can take a while on any RPC; a quick read that takes long means trouble.
   const searches = body.some((b) => b.method === 'eth_getLogs' || b.method === 'eth_simulateV1')
   if (url !== PUBLIC_RPC && Date.now() < privateRestUntil) url = PUBLIC_RPC
+  let rescued = false
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'qalibre/0.1' }, body: JSON.stringify(batch ? body : body[0]), signal: AbortSignal.timeout(url === PUBLIC_RPC || searches ? 30000 : 8000) }).catch(() => null)
     // A private RPC that is briefly over its rate waits a moment and tries again. One that is down, slow, out of
@@ -69,6 +74,10 @@ export async function rpc(calls, url = RPC_URL, paid = true) {
     }
     if (url !== PUBLIC_RPC && !res?.ok) { privateRestUntil = Date.now() + (res?.status === 429 || !res ? 30_000 : 5 * 60_000); url = PUBLIC_RPC; continue }
     const limited = !res || res.status === 429 || res.status >= 500
+    if (limited && paid && attempt >= 1 && !rescued && url === PUBLIC_RPC && Date.now() >= privateRestUntil) {
+      const r = rescue?.()
+      if (r && r.spend(cost(calls))) { rescued = true; url = r.url; continue }
+    }
     if (limited && attempt < 6) { await wait(1000 * 2 ** Math.min(attempt, 3)); continue }
     if (!res?.ok) throw new Error(`rpc ${res?.status ?? 'unreachable'}`)
     const out = await res.json()
